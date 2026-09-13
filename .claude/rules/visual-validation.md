@@ -49,11 +49,11 @@ elements visible around the UI, not peeking out from behind it.
 
 The Playwright module is installed at:
 ```
-/Users/trevormack/.npm/_npx/705bc6b22212b352/node_modules/playwright
+~/.npm/_npx/705bc6b22212b352/node_modules/playwright
 ```
 Chromium headless shell is at:
 ```
-/Users/trevormack/Library/Caches/ms-playwright/chromium_headless_shell-1228/
+~/Library/Caches/ms-playwright/chromium_headless_shell-1228/
 ```
 
 The dev server URL is in `.dev-url` at the repo root.

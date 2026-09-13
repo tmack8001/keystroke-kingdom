@@ -50,7 +50,7 @@
 // per-level-overlay contract).
 //
 // Usage:
-//   python3 -m http.server 8801 --directory /Users/trevormack/dev/keystroke-kingdom
+//   python3 -m http.server 8801 --directory ~/dev/keystroke-kingdom
 //   DEV_URL=http://127.0.0.1:8801 node docs/screenshots/capture-cards.js
 //   # optional filter — capture only specific card ids or levels:
 //   DEV_URL=http://127.0.0.1:8801 node docs/screenshots/capture-cards.js ada-lovelace,pixel

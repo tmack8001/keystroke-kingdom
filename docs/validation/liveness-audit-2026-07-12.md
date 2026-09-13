@@ -136,7 +136,7 @@ rather than a contradiction.
 - Levels 6 (Donkey Kong), 7 (Dragon's Lair), 10 (Zelda), 13 (Myst) were never loaded or read,
   per instructions — they are mid-rework by other agents.
 - No `js/` or `css/` file was edited. No `git commit`, no `go build`. Own static server on
-  port 8110 (`python3 -m http.server 8110 --directory /Users/trevormack/dev/keystroke-kingdom`),
+  port 8110 (`python3 -m http.server 8110 --directory ~/dev/keystroke-kingdom`),
   one browser instance at a time throughout.
 - Sampling script: `/private/tmp/claude-501/-Users-trevormack-dev-keystroke-kingdom/656c2989-19a9-479e-834e-87edec6c3c19/scratchpad/liveness-audit/sample.js` (scratch tooling, not
   committed to the repo).

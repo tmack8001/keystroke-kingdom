@@ -8,7 +8,7 @@ import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
-const REPO = '/Users/trevormack/dev/keystroke-kingdom';
+const REPO = '~/dev/keystroke-kingdom';
 
 // Simple recursive directory walk — no external dependencies
 function findFilesMatching(dir, pattern) {

@@ -1,6 +1,6 @@
 # Playthrough Transcript — Timeline
 
-- **out:** `/Users/trevormack/dev/keystroke-kingdom/docs/keystroke_kingdoms.mov`
+- **out:** `~/dev/keystroke-kingdom/docs/keystroke_kingdoms.mov`
 - **mode:** full  ·  **profile:** kid  ·  **seed:** 1979  ·  **levels:** 1-25  ·  **name:** OONA
 - **result:** ✅ completed
 - **levels won:** 25  ·  **cinematics:** mystery, basement, commandcenter, fullcircle

@@ -13,7 +13,7 @@
 // (verified by reading each file directly, 2026-07-12).
 //
 // Usage:
-//   python3 -m http.server 8190 --directory /Users/trevormack/dev/keystroke-kingdom
+//   python3 -m http.server 8190 --directory ~/dev/keystroke-kingdom
 //   DEV_URL=http://127.0.0.1:8190 node docs/screenshots/capture-cinematics.js
 //   DEV_URL=http://127.0.0.1:8190 node docs/screenshots/capture-cinematics.js mystery,basement
 //

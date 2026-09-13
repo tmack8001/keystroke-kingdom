@@ -70,7 +70,7 @@ Q*bert is winnable and correct (it won cleanly, 0 rejects, `shown==complete`), b
 
 ```bash
 # serve the repo yourself first:
-python3 -m http.server 8210 --directory /Users/trevormack/dev/keystroke-kingdom
+python3 -m http.server 8210 --directory ~/dev/keystroke-kingdom
 # then, per level (steady profile, same seed as this sweep):
 DEV_URL=http://127.0.0.1:8210 node scripts/record-playthrough.js --single-level=1 --profile=steady --seed=1980 --out=/tmp/kk-L01.mov   # L1 Breakout
 DEV_URL=http://127.0.0.1:8210 node scripts/record-playthrough.js --single-level=2 --profile=steady --seed=1981 --out=/tmp/kk-L02.mov   # L2 Space Invaders
