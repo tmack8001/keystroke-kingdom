@@ -52,6 +52,17 @@ HTML, shell, or JavaScript.
    never a request-derived address. Nothing user-identifying ever leaves
    the page — the request carries act/level/characters context only, NEVER
    the player name.
+   *Path-prefix rule (added 2026-09-11):* same-origin `/api/*` paths must be written
+   **RELATIVE** (`api/wordgen/health`), never root-absolute. The game is published as a
+   GitHub Pages PROJECT page under a `/keystroke-kingdom/` prefix; a root-absolute path
+   escapes that prefix and resolves to the DOMAIN root, which on a shared `user.github.io`
+   is a path this game does not own — so a sibling project serving `/api/*` there would be
+   talked to by mistake. Relative keeps every request inside our own prefix, where it 404s
+   and the static fallback engages as designed. This is the same-origin rule taken
+   literally: "same origin" is not sufficient when the origin is shared. Enforced by
+   `scripts/static-host-check.mjs` (`make static-host-check`) and by
+   `tests/unit/wordgen-client.test.mjs`, which asserts the DESIGN CLAUSE (no scheme, no
+   host, no leading slash) rather than a literal spelling.
 7. **LLM-generated words are untrusted input on the content axis.** Anything generated
    for a child to read passes a mandatory validation chain before display: charset
    allowlist (only the level's unlocked keys — structurally enforced), length caps,
@@ -103,10 +114,73 @@ HTML, shell, or JavaScript.
    kid-safety word blocklist is defined in ONE file, `js/word-blocklist.json`, read by
    BOTH languages — the Go server embeds+unmarshals it (`loadChatWordBlocklist` →
    `chatWordBlocklist`) and the client imports it (`js/word-blocklist.js` `BASE_WORDS`).
-   No hard-coded copy exists in either language; editing the JSON changes both at once
-   (journal L41; `TestChatWordBlocklistLoaded` + `word-blocklist-sync.test.mjs` gate that
-   a good file loaded on each side). `BASE_WORDS` is the immovable FLOOR every consumer (coda + chat)
-   enforces. A parent MAY extend it via `settings.blockedWords` (an ADDITIVE layer,
+   The FLOOR has exactly ONE definition and every consumer reads it; editing the JSON
+   changes them all at once (journal L41; `TestChatWordBlocklistLoaded` +
+   `word-blocklist-sync.test.mjs` gate that a good file loaded on each side).
+   *Amended 2026-09-11 after a `/security-review` finding:* this rule previously read
+   "no hard-coded copy exists in either language," which was **not true** — `main.go`
+   carried a second literal list that was the ONLY gate on the `/api/wordgen` path, and it
+   had DRIFTED from the floor (7 floor words — `whiskey`, `liquor`, `murder`, `vodka`,
+   `bitch`, `suicide`, `booze` — passed it, all spellable from L9 onward, and the client
+   applied no blocklist at all). The precise rule is: **the floor has one definition, and a
+   path may ADD to it but may never REPLACE it.** `isBlocked` is now the UNION of the floor
+   (exact-match, on the whole word and on each letter-token so `zig-vodka` cannot smuggle one
+   through) and `wordgenSubstringExtras`, a deliberately-kept ADDITIVE substring layer.
+   **⚠️ SUBSTRING MATCHING WAS REMOVED 2026-09-12 (Trevor) — it was a defect, not a
+   conservative trade.** The earlier note here argued substrings were "only safe on a single
+   generated word" — that was wrong in the direction that matters. `strings.Contains` blocked
+   any word merely CONTAINING a bad string, so **`altitude` was rejected for containing
+   `tit`**, and with it `attitude`, `latitude`, `compass`, `mass`, `class`, `assist`,
+   `passenger`, `speed`, `title`, `competition`, `forward`, `award`, `warm` and `shell`. That
+   silently removes ordinary vocabulary a child should be learning — and `altitude` is the
+   single most on-theme word in the proposed flight act. A test had even written the defect
+   down as a requirement (`main_test.go` asserted `shell` must be blocked, with the comment
+   *"shell contains hell"*).
+   **⚠️ AMENDED AGAIN 2026-09-13 after a `/security-review` — the 09-12 fix was half a fix.**
+   Removing substring matching was right, but it reopened the **COMPOUND PROFANITY** class,
+   which `expandBlockedForms` structurally cannot reach because it only appends SUFFIXES. The
+   review reproduced the generator serving **`asshole shithead bullshit motherfucker dickhead
+   dumbass pornography nazism`** — and the client backstop (`hasBlockedWord`, exact-word over
+   the same floor) caught none of them either, so BOTH layers were open.
+   **The matcher is now TWO-TIER, and the principle is not "substrings are bad" but
+   "substring matching is safe ONLY for strings with no innocent English occurrence":**
+   - **`hardCoreSubstrings`** (main.go) — matched as SUBSTRINGS: `fuck`, `shit`, `cunt`,
+     `porn`, `nazi`, `slut`, `whore`, `piss`, `bitch`. Adding one is a safety decision with
+     real blast radius (it blocks every word containing it, forever) and
+     `TestHardCoreSubstringsHaveNoInnocentOccurrence` pins that each is genuinely never-innocent.
+     **`rape` and `cock` are deliberately NOT here** — `grape`/`drape`/`scrape` and
+     `cocktail`/`peacock`/`cockpit` are ordinary words a child should learn.
+   - **Everything else** — `ass`, `hell`, `tit`, `pee`, `war`, `die`, `gun`, `cock`, `dick` —
+     stays exact-word + inflections, with its compounds **enumerated in the floor**
+     (`asshole`, `dumbass`, `jackass`, `badass`, `smartass`, `dickhead`, `hellhole`, `warzone`,
+     `shotgun`, `bloodbath`, `sexual`). Floor: 41 → 53 words.
+   `TestBlocklistCompoundsAndFalsePositives` pins **both directions**, because either alone is
+   exactly how this bug happened twice.
+   **The rule is now: a word is blocked if it IS a blocked word, or is a blocked word's
+   generated INFLECTION** (`expandBlockedForms` — plural/-ed/-ing/-er/-y/-ly/-ful/-ness, the
+   silent-e drop, CVC doubling, y→ies, and ie→y so `die`→`dying`). Compound smuggling is
+   still stopped by matching each letters-only TOKEN (`zig-vodka`), which is tokenization, not
+   substring matching. **Anything else that should be blocked goes in
+   `js/word-blocklist.json`** — the auditable floor, whose blast radius can be enumerated;
+   a substring rule's cannot. When the change was made, the words it had been catching only
+   incidentally were audited and the genuinely-unsafe ones added explicitly to the floor
+   (`assassin`, `assassinate`, `harass`, `warfare`, `warhead`), along with pre-existing gaps
+   the substring rule never caught either (`molest`, `bastard`, `bugger`, `stupid`, `idiot`).
+   **The client (`js/word-blocklist.js`) was already exact-word only** and its own comment
+   already said *"a substring match would over-block innocent words"* — only the Go wordgen
+   path was wrong. `js/wordgen.js` `takeWords()`
+   now applies `hasBlockedWord` from the same single source as a client backstop.
+   `blocklist_sync_test.go` pins floor-coverage for BOTH consumers, compound smuggling, and
+   extras retention — the ABSENCE of that test is why the drift survived undetected, so any
+   new consumer of the floor must arrive with its coverage test.
+   **Fail closed, never open** *(added 2026-09-11)*: a parseable-but-gutted blocklist
+   (`{"words":[]}`, a renamed key, a one-word list) used to leave the loaded set empty, which
+   silently made every word pass on both sides. `loadChatWordBlocklist` now REFUSES a set
+   below `minSafetyFloorWords`; with no sane floor, `validateWords` serves nothing and
+   `chatOutputOK` rejects everything, so every path lands on the always-available static
+   content. **The safety floor and the One Rule floor never fight:** refusing an unsafe
+   blocklist can never make a level unwinnable.
+   `BASE_WORDS` is the immovable FLOOR every consumer (coda + chat + wordgen) enforces. A parent MAY extend it via `settings.blockedWords` (an ADDITIVE layer,
    `setUserBlockedWords`) but can NEVER remove a floor word — matching the house law that
    a setting only ever makes play safer (Survival opt-in, additive difficulty, the
    unremovable server safety prompt). Those user words are untrusted free text (rule 7):

@@ -82,7 +82,10 @@ func TestIsBlockedCatchesFloorWordInsideCompound(t *testing.T) {
 // The additive substring layer must not be lost while unioning in the floor: these
 // are words the Go literal uniquely catches (they are not in the JSON floor), plus
 // the inflection behavior that is the whole reason a substring layer exists here.
-func TestIsBlockedKeepsSubstringExtras(t *testing.T) {
+// RENAMED + RESCOPED 2026-09-12 (Trevor overruled substring matching; see
+// .claude/rules/security.md rule 7). The extras list is still enforced — as EXACT
+// WORDS plus generated inflections, never as substrings.
+func TestIsBlockedKeepsExtraBlockedWords(t *testing.T) {
 	uniqueToExtras := []string{
 		"ass", "arse", "crap", "butt", "fart", "poop", "pee", "died",
 		"hate", "war", "piss", "cock", "boob", "tit", "slut", "whore",
@@ -92,10 +95,23 @@ func TestIsBlockedKeepsSubstringExtras(t *testing.T) {
 			t.Errorf("isBlocked lost substring-extra coverage for %q", w)
 		}
 	}
-	// Inflections: exact-word matching alone would miss these.
-	for _, w := range []string{"killing", "guns", "deadly", "warlike"} {
+	// Inflections are generated (expandBlockedForms), so these are still caught
+	// without any substring rule.
+	for _, w := range []string{"killing", "guns", "deadly", "dying", "hating", "hateful"} {
 		if !isBlocked(w) {
-			t.Errorf("isBlocked lost inflection coverage for %q (substring layer)", w)
+			t.Errorf("isBlocked lost inflection coverage for %q", w)
+		}
+	}
+	// And the counterpart that is the WHOLE POINT of the change: ordinary words that
+	// merely CONTAIN a blocked string must pass. "warlike" was previously caught by the
+	// substring "war"; it is an ordinary adjective and is deliberately no longer blocked.
+	// If any word here should genuinely be blocked, add it to js/word-blocklist.json —
+	// the auditable floor — never by reinstating substring matching.
+	for _, w := range []string{"altitude", "attitude", "latitude", "compass", "class",
+		"assist", "passenger", "speed", "title", "forward", "warm", "award", "shell",
+		"cockpit", "peacock", "titan", "titanic", "deadline", "warlike"} {
+		if isBlocked(w) {
+			t.Errorf("innocent word %q is blocked — substring over-blocking has returned", w)
 		}
 	}
 }
@@ -144,5 +160,63 @@ func TestSafetyFloorReloadsCleanly(t *testing.T) {
 	}
 	if !isBlocked("whiskey") {
 		t.Error("regression: 'whiskey' (a floor word) is not blocked on the wordgen path")
+	}
+}
+
+// Enforces: security.md rule 7 — the TWO-TIER matcher.
+//
+// History worth keeping, because this gap was created and closed in 24 hours.
+// 2026-09-12 removed substring matching (correctly: "altitude" contains "tit").
+// 2026-09-13's /security-review found that reopened the COMPOUND PROFANITY class,
+// which expandBlockedForms structurally cannot reach because it only appends
+// SUFFIXES — the generator would have served "asshole", "bullshit",
+// "motherfucker", "pornography" to a child. The fix is not "put substrings back":
+// it is that substring matching is safe ONLY for strings with no innocent English
+// occurrence (hardCoreSubstrings), while everything whose letters appear inside
+// ordinary words stays exact+inflection with its compounds enumerated in the floor.
+//
+// This test pins BOTH directions, because either alone is how the bug happened.
+func TestBlocklistCompoundsAndFalsePositives(t *testing.T) {
+	unsafe := []string{
+		"asshole", "shithead", "bullshit", "motherfucker", "dickhead", "dumbass",
+		"jackass", "badass", "hellhole", "pornography", "nazism", "warzone",
+		"sexual", "shotgun", "bullshitting", "shitty", "fucker", "whorehouse",
+	}
+	for _, w := range unsafe {
+		if !isBlocked(w) {
+			t.Errorf("compound profanity reaches a child: %q", w)
+		}
+	}
+	// The words Trevor's 2026-09-12 fix freed. If any of these is blocked again,
+	// someone has reinstated blanket substring matching and two acts' worth of
+	// on-theme vocabulary has silently vanished.
+	innocent := []string{
+		"altitude", "attitude", "latitude", "compass", "mass", "class", "assist",
+		"assembly", "passenger", "passing", "speed", "speedway", "speedometer",
+		"airspeed", "title", "titanium", "competition", "forward", "award", "warm",
+		"cockpit", "cocktail", "peacock", "chassis", "shell", "titan", "titanic",
+		"deadline", "warrior", "analysis", "grape", "drape", "scrape", "brass",
+		"glass", "assign", "assert", "diesel", "scrap", "steward",
+	}
+	for _, w := range innocent {
+		if isBlocked(w) {
+			t.Errorf("false positive returned — substring over-blocking is back: %q", w)
+		}
+	}
+}
+
+// Every hard-core substring must be genuinely never-innocent. If someone adds one
+// whose letters DO appear in an ordinary word, this catches it before children do.
+func TestHardCoreSubstringsHaveNoInnocentOccurrence(t *testing.T) {
+	// Ordinary English words that contain a near-miss of a hard-core string.
+	for _, w := range []string{
+		"grape", "drape", "scrape", "therapist", // "rape" is deliberately NOT hard-core
+		"cocktail", "peacock", "cockpit", // "cock" is deliberately NOT hard-core
+		"shell", "hello", "shelter", // "hell" is deliberately NOT hard-core
+		"altitude", "titan", "compass", "assist", // tit / ass
+	} {
+		if containsHardCore(w) {
+			t.Errorf("hardCoreSubstrings over-reaches: %q would be blocked as a substring", w)
+		}
 	}
 }

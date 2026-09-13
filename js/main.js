@@ -2,7 +2,7 @@ import * as Audio from './audio.js';
 import { LEVELS, FINGER_MAP } from './levels.js';
 import { updateHUD, showFingerHint, displayKey, renderKeyboard, renderPrompt, computeWPM, renderQuarters, flashBonusQuarter } from './ui/hud.js';
 import { showScreen, applyLevelTheme, renderReadyScreen, renderSlotsScreen, renderCollectionScreen, createStars } from './ui/screens.js';
-import { renderSelectScreen, updateSelectHighlight, navigateAct, navigateWithinAct, selectByPosition, isLevelLocked } from './ui/cabinet-art.js';
+import { renderSelectScreen, updateSelectHighlight, navigateAct, navigateWithinAct, selectByPosition, isLevelLocked, focusedDoor, focusedWingEntry, focusDoor, clearDoorFocus } from './ui/cabinet-art.js';
 import { Themes, activeTheme, stopAll } from './themes/index.js';
 import * as KeyboardPreview from './ui/keyboard-preview.js';
 import * as Mystery from './mystery.js';
@@ -254,9 +254,14 @@ const state = {
   // bypass sets selectBypass=true, unlocking every cabinet for dev/parents.
   maxUnlockedLevel: 1,
   selectBypass: false,
-  // Sub-state of the 'select' screen: the back-wall door to Act 6 (Text Worlds)
-  // is focused. Only ever true while on the select screen; any Escape clears it.
-  doorFocused: false,
+  // Sub-state of the 'select' screen: which BONUS ACT the cursor is walking
+  // (null = none, still among the 25 cabinets), and which machine on that act's
+  // wall it is standing at. wingIndex indexes cabinet-art.js's BACK_WALL_DOORS
+  // registry (one row per bonus act) and wingEntry names a machine inside it —
+  // read both through focusedDoor(state)/focusedWingEntry(state), never
+  // directly. Any Escape clears them.
+  wingIndex: null,
+  wingEntry: null,
 
   // Settings screen navigation
   settingsReturn: 'title',   // 'title' | 'pause'
@@ -1821,8 +1826,8 @@ function handleBlockWordsKey(e) {
   // typing mechanic (mirrors the name-entry field).
 }
 
-// ─── Act 6 — Text Worlds: the back-wall door entry/exit ─────────────────────
-// Entered from the select screen's door sub-state (state.doorFocused). Runs as a
+// ─── Act 6 — Text Worlds: the bonus act's entry/exit ────────────────────────
+// Entered from the select screen's bonus-act sub-state (state.wingIndex). Runs as a
 // parallel screen ('textworld') on the shared canvas, like the act cinematics —
 // the pattern engine (handleGameKey) is never involved. No survival timer is ever
 // started here, so the wing inherits zero time pressure (One Rule).
@@ -1838,10 +1843,106 @@ function enterTextWorld() {
 
 function returnToArcadeFromTextWorld() {
   TextWorldHub.stop();
-  state.doorFocused = true;   // land back on the door we came through
+  focusDoor(state, 'textworld');   // land back on the act page we came through
   showScreen('select', state);
   renderSelectScreen(state);
 }
+
+// ─── Act 7 — The Speedway: the second bonus act ─────────────────────────────
+// The exact analogue of enterTextWorld above: a parallel screen ('speedway') on
+// the shared canvas with its own hub, entered from that act's wall of cabinets.
+// The 25-level pattern engine (handleGameKey/buildPatterns) is never involved, and no
+// survival timer is ever started here — the wing inherits zero time pressure.
+//
+// The hub is imported LAZILY rather than statically, for one reason: this wing
+// is a bonus room, and a bonus room must never be able to take the whole game
+// down with it. On static hosting (tmack8001.github.io) a missing or 404'ing
+// js/speedway/* would abort main.js's module graph at load and brick all 25
+// levels; loaded on demand, a failure costs exactly one warm "still under
+// construction" card and the player walks straight back into the arcade. Same
+// silent-static-fallback posture as wordgen (security.md rule 6).
+let Speedway = null;          // the js/speedway/hub.js namespace, once loaded
+let speedwayLoading = false;  // a second Space while it loads must not re-enter
+
+// `trackId` is the cabinet the player walked up to on Act 7's wall (a track id
+// from js/speedway/tracks/*, or null when the act was entered through its door).
+// The hub is the wing's own chooser — this asks it, best-effort, to open standing
+// at the same machine; a hub build without that courtesy simply opens on its own
+// cursor, which is never a failure (feature-detected, silent fallback).
+let pendingTrackId = null;
+
+function enterSpeedway(trackId) {
+  if (speedwayLoading) return;
+  pendingTrackId = trackId || null;
+  stopAll();
+  if (Speedway) { startSpeedwayHub(); return; }
+  speedwayLoading = true;
+  showSpeedwayCard('speedway-loading');
+  // Load the hub AND the track registry together. The hub keeps its injected-registry
+  // shape (it falls back to a built-in TEST OVAL so the door never opens on an empty
+  // room), but a player must actually reach the real era tracks — without this the
+  // placeholder is the whole wing. Both are STATIC specifiers inside the dynamic
+  // import, so scripts/static-host-check.mjs crawls the subtree and a missing track
+  // file is caught by the gate rather than shipping as a live 404 (journal F26).
+  Promise.all([import('./speedway/hub.js'), import('./speedway/tracks/index.js')])
+    .then(([mod, tracksMod]) => {
+      speedwayLoading = false;
+      Speedway = mod;
+      try {
+        if (typeof mod.setTracks === 'function' && Array.isArray(tracksMod.TRACKS)) {
+          mod.setTracks(tracksMod.TRACKS);
+        }
+      } catch { /* a bad registry falls back to the hub's own placeholder, never a trap */ }
+      if (state.screen !== 'speedway') return;   // the player already walked out
+      startSpeedwayHub();
+    })
+    .catch(() => {
+      speedwayLoading = false;
+      if (state.screen !== 'speedway') return;
+      showSpeedwayCard('speedway-unbuilt');
+    });
+}
+
+function startSpeedwayHub() {
+  try {
+    document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+    state.screen = 'speedway';
+    if (typeof Speedway.focusTrack === 'function' && pendingTrackId) {
+      try { Speedway.focusTrack(pendingTrackId); } catch { /* never a trap */ }
+    }
+    Speedway.start($('invaders-canvas'), {
+      onExit: returnToArcadeFromSpeedway,   // ESC from the hub → back to its cabinet
+    });
+  } catch (err) {
+    // A wing that can't start is a disappointment, never a trap (the One Rule).
+    Speedway = null;
+    showSpeedwayCard('speedway-unbuilt');
+  }
+}
+
+// The two states the hub can't draw because it isn't up: warming up, and not
+// built on this build. Both live on #speedway-screen and both walk back out.
+function showSpeedwayCard(id) {
+  showScreen('speedway', state);
+  $('speedway-loading').classList.toggle('hidden', id !== 'speedway-loading');
+  $('speedway-unbuilt').classList.toggle('hidden', id !== 'speedway-unbuilt');
+}
+
+function returnToArcadeFromSpeedway() {
+  if (Speedway) Speedway.stop();
+  focusDoor(state, 'speedway', pendingTrackId);   // land back at the cabinet we came through
+  showScreen('select', state);
+  renderSelectScreen(state);
+}
+
+// The bonus acts → their wings, keyed by the registry row's id and called with
+// the id of the machine the player picked on that act's wall (null when the act
+// is entered through its door). A third wing is a data row in cabinet-art.js's
+// BACK_WALL_DOORS plus one entry here.
+const DOOR_ENTRY = {
+  textworld: enterTextWorld,
+  speedway: enterSpeedway,
+};
 
 // ─── Touch-device notice: this cabinet needs a keyboard ───────────────────
 //
@@ -1887,6 +1988,25 @@ function initKeyboardNotice() {
   // A real physical keypress is the proof we want; capture so it fires before any
   // screen handler can stopPropagation, and once so it costs nothing afterwards.
   document.addEventListener('keydown', dismissKeyboardNotice, { capture: true, once: true });
+}
+
+// The WOPR/joshua bypass is no longer only a dev shortcut — it is the ONLY way to
+// reach Act 6 and Act 7 before Level 25, so real play happens behind it. But typing it
+// on the TITLE screen skips name entry, so no saved game exists, and everything that
+// persists then commits to nothing: the secret WarGames card never lands, and Act 7's
+// ghost, odometer and lap count all evaporate (the wing said "never driven" after three
+// laps). docs/ROADMAP.md had filed this as "fine as a dev path, revisit only if it
+// becomes a real player path" — it became one.
+//
+// So: entering the bypass guarantees a game to write into. If one already exists we use
+// it untouched; otherwise we create one under the default name, exactly as a first-time
+// player's first name-confirm would. Nothing is overwritten, and a player who later
+// names themselves renames this game rather than getting a second one.
+function ensureGameForBypass() {
+  try {
+    if (Slots.getActive()) return;
+    Slots.createSlot(settings.playerName || 'Player One');
+  } catch { /* storage refused — the bypass still works, it just won't persist */ }
 }
 
 document.addEventListener('keydown', (e) => {
@@ -2016,8 +2136,7 @@ document.addEventListener('keydown', (e) => {
             secretBuffer = '';
             $('wopr-text').textContent = '';
             Audio.start();
-            // Secret WarGames card into the active game's collection (no-op if
-            // no game is active yet — the dev bypass before a slot is chosen).
+            ensureGameForBypass();   // so the card — and Act 7's ghosts — have somewhere to land
             Slots.collectCardId(WARGAMES_CARD_ID);
             // WOPR is the dev/parent bypass: every cabinet is selectable,
             // regardless of saved progress.
@@ -2094,6 +2213,7 @@ document.addEventListener('keydown', (e) => {
           e.preventDefault();
           secretBuffer = '';
           Audio.start();
+          ensureGameForBypass();   // so the card — and Act 7's ghosts — have somewhere to land
           Slots.collectCardId(WARGAMES_CARD_ID); // secret WarGames card
           state.selectBypass = true; // WOPR dev/parent bypass — unlock all cabinets
           state.selectedLevel = 1;
@@ -2302,10 +2422,21 @@ document.addEventListener('keydown', (e) => {
       TextWorldHub.handleKey(e);
       break;
 
+    case 'speedway':
+      // Act 7 The Speedway. Same shape as Act 6: the hub owns Escape internally
+      // (track → chooser → arcade); every other key is the wing's input.
+      e.preventDefault();
+      if (Speedway && Speedway.isActive()) { Speedway.handleKey(e); break; }
+      // The hub isn't up — either still loading, or not built on this build. On
+      // the "still building it" card ANY key walks back out to the arcade; while
+      // it's still loading, Escape does. Never a dead end (the One Rule).
+      if (!speedwayLoading || e.key === 'Escape') returnToArcadeFromSpeedway();
+      break;
+
     case 'select':
       e.preventDefault();
       if (e.key === 'f' || e.key === 'F') {
-        if (state.doorFocused) break; // free play doesn't apply at the door
+        if (focusedDoor(state)) break; // free play doesn't apply in a bonus act
         state.freePlay = !state.freePlay;
         renderSelectScreen(state);
       } else if (e.key >= '1' && e.key <= '5') {
@@ -2319,7 +2450,12 @@ document.addEventListener('keydown', (e) => {
       } else if (e.key === 'ArrowDown') {
         navigateAct(state, 1);
       } else if (e.key === 'Enter' || e.key === ' ') {
-        if (state.doorFocused) { enterTextWorld(); break; }
+        const picked = focusedWingEntry(state);
+        if (picked) {
+          const enterWing = DOOR_ENTRY[picked.wing.id];
+          if (enterWing) enterWing(picked.entry && picked.entry.id);
+          break;
+        }
         // Guard: never enter a locked cabinet (belt-and-suspenders — the
         // cursor can't normally land on one, but the WOPR bypass or a stale
         // selection shouldn't slip a locked level through).
@@ -2336,7 +2472,7 @@ document.addEventListener('keydown', (e) => {
         }, 0);
       } else if (e.key === 'Escape') {
         state.freePlay = false;
-        state.doorFocused = false;   // leaving the select screen clears the door sub-state
+        clearDoorFocus(state);       // leaving the select screen clears the bonus-act sub-state
         showScreen('title', state);
       }
       break;
