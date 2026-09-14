@@ -79,6 +79,32 @@ The screenshot must read as a complete scene *with the panels present* (L29, L17
   and `research/wiki/tech/console-hardware-silhouettes.md`, never model memory. (That page
   exists partly because a summariser asserted mid-research that the original PlayStation was
   black. **It is grey.** Black is the PS2.)
+- **Control panels are part of the drawing, and TEXT ALONE IS NOT ENOUGH** *(2026-09-13)*.
+  Every cabinet used to share one generic joystick-and-two-buttons panel while the wiki's own
+  pages said otherwise — Breakout takes a **rotary paddle knob and no joystick at all**,
+  Pac-Man has **no gameplay buttons**, Street Fighter II has **six**, Missile Command a
+  **trackball**, Out Run a **wheel, shifter and pedals**. Per-cabinet descriptors now live in
+  `CABINET_DATA[n].controls`, each with its citation inline; **absence means "not sourced",
+  never "assume a joystick"**. Reference: `research/wiki/tech/arcade-control-panels.md`.
+  **Trevor's standard is text AND imagery:** *"make sure we base them on actual discovered
+  text and imagery of an arcade cabinet."* When photographs were finally found, **all three
+  drawings made from text alone were wrong** — journal **F29** names the three ways
+  (silence filled by default; a cited detail dropped because it was awkward to draw; a rule
+  applied inconsistently within one document). Prefer a **restorer's photographs of an
+  UNRESTORED machine**; treat replicas, mini-cabinets and later revisions as evidence for
+  *themselves only*. **✅ The 25 cabinet SCREENS were audited against their wiki pages on 2026-09-13** and four
+  were wrong — Level 4 was drawing **Street Fighter II** on the Galaga cabinet (the game moved
+  to Level 12 years ago; the art never did), Breakout and Space Invaders had invented colours
+  their monochrome-plus-cellophane screens could not produce, and Dragon's Lair had no dragon.
+  See `docs/ROADMAP.md` §3. Level 13 (Myst) remains weak-but-not-wrong.
+- **Draw the platform the game DEBUTED on** *(Trevor, 2026-09-13)*. Many console games later
+  got arcade cabinets — *Super Mario Bros.* (NES, 13 Sept 1985) became **VS. Super Mario Bros.**
+  (arcade, Feb 1986) — but the debut platform is what this game depicts, because that is where
+  the game was born and where a child met it. So arcade-first titles stay cabinets even when
+  they had famous home ports (Donkey Kong, Street Fighter II, Out Run), and home-first titles
+  stay machines even when they reached an arcade (Mario, Zelda, Sonic, Pokémon, Myst). Where a
+  debut is genuinely contested, say so on the wiki page rather than picking.
+  Reference: `research/wiki/tech/console-hardware-silhouettes.md`.
 - **Era fidelity** — palette/fidelity per the level's act file
   (`.claude/rules/levels/actN.md`). Faithful recreation over gimmick; no key-glyph puns.
 - **Mechanics fidelity, wiki-grounded** (Trevor, 2026-07-12) — the scene must show the

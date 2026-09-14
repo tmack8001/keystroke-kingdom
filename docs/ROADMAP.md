@@ -430,14 +430,17 @@ Turismo WRONG). Q10 is now "which backend fits the two modern tiers," not "can w
 
 **The era, honestly: it was MOSTLY DRILL, and the good ones were exceptions.** The lane refused to romanticise — Math Blaster is a shooting gallery over a worksheet; Clements (ERIC ED436231) reports classroom machines used *"mostly for drill-and-practice"*. It also **explicitly declined to claim Stickybear Typing as a One Rule precedent**, because no source documents its wrong-key behaviour — `error-feedback-pedagogy` remains the only grounding. That restraint is the reason to trust the rest.
 
-**Placement, ranked:** **(1) history cards + (2) era-correct set dressing — do both now.** Cards cost nothing and respect the cabinet rule; set dressing is already authorised by Act 2's own text *and* by the 2026-09-13 **DRAW A REAL THING** rule — an Apple II is real, an invented Stickybear coin-op would violate it. Stickybear → **Act 2** (1983–88 Apple II); Gizmos & Gadgets → **Act 3** (1993 beige PC). **(3) Rocky's Boots as the historical anchor of the learn-to-program act** — §2 literally asked for this research. (4) A full Edutainment Wing (big swing; overlaps Act 6; risks recreating worksheets). (5) Two eggs for the newly-empty Proposed menu.
+**Placement, ranked:** **✅ (1) history cards — SHIPPED 2026-09-13** (5 cards, 55 → 60 total: `reader` L7 · `gadget` L8 · `trail` L8 · `boots` L12 · `stickybear` L13; each played to on screen through a real typed win, not asserted). **(2) era-correct set dressing — STILL OPEN.** Originally: **do both now.** Cards cost nothing and respect the cabinet rule; set dressing is already authorised by Act 2's own text *and* by the 2026-09-13 **DRAW A REAL THING** rule — an Apple II is real, an invented Stickybear coin-op would violate it. Stickybear → **Act 2** (1983–88 Apple II); Gizmos & Gadgets → **Act 3** (1993 beige PC). **(3) Rocky's Boots as the historical anchor of the learn-to-program act** — §2 literally asked for this research. (4) A full Edutainment Wing (big swing; overlaps Act 6; risks recreating worksheets). (5) Two eggs for the newly-empty Proposed menu.
 
-**5 card candidates**, levels computed and blocklist-clean: `stickybear` L13 · `gadget` L8 · `trail` L8 · `logic` L13 · `rabbit` L12. **Hard kid-safety constraint recorded:** no Oregon Trail copy may reference its famous death message — `died`/`death`/`dead` are floor entries.
+**5 card candidates**, levels computed and blocklist-clean: `stickybear` L13 · `gadget` L8 · `trail` L8 · `logic` L13 · `rabbit` L12. **Two were re-picked at build time for POOL BALANCE** (INV-56 fixes a word's level, so the only lever is the word): `rabbit` L12 → **`reader` L7** (L7 held just one card; `reader` is also the product's own name) and `logic` L13 → **`boots` L12** (L13 was already the fullest pool at 6, and *Rocky's Boots* is the actual title a child would remember). **Hard kid-safety constraint recorded:** no Oregon Trail copy may reference its famous death message — `died`/`death`/`dead` are floor entries.
 
 **Corrections:** Stickybear Typing's year is **genuinely ambiguous** (one archived retail copy carries a 1986 disk label, 1985 title screen, 1984 case); the repeated *"1982 first Stickybear title"* is **unsourced**; Oregon Trail has **three defensible "first" years**; Carmen Sandiego *"was not intended as an educational game at release"*; and **"The Learning Company" names two different companies** post-1995, which bears on `slam-dunk-typing`'s 1999 reissue already in the wiki.
 
 **Next: a `product-manager` spec.** |
-| **Act 8(?) — "The Guild Hall" / MMORPG era** (bonus wing) | Trevor, 2026-09-12 | **New direction, unspecced.** The MMORPG era as a typing act. **Why it fits better than it first looks: in an MMO, typing IS the game's social layer.** Chat, `/commands`, emotes, guild coordination, "LFG", calling an incoming pull — the keyboard is how you exist as a person in that world, not just how you move. That is a genuinely different typing motivation from every act so far (accuracy → speed → *expression under a shared goal*), and it is the natural home for the camaraderie Act 6 could only gesture at. **Existing research to build on:** Act 6's grounding pass already produced [[early-graphical-mmorpgs-1990s]], [[neverwinter-nights-1991]] (AOL, March 1991 — widely credited as the first multiplayer online RPG with graphics), [[mud]], [[mangband]] and the LORD/BBS-door family, and it explicitly **ruled these out** as Act 6's grounding — so they are unclaimed and already citation-verified. Era anchors to research properly: Ultima Online 1997, EverQuest 1999, RuneScape 2001, WoW 2004. **Hard constraints:** (a) **no real networking** — security.md is local-only, and this is a children's game, so "other players" are NPCs/ghost-notes/scripted companions, exactly the framing Act 6 landed on; (b) **the One Rule strips the genre's whole punishment economy** — no corpse runs, no XP loss, no gear loss, no PvP defeat, no griefing surface; cooperation and *grouping* are the mechanic, never competition; (c) it must not re-use a cabinet already assigned (arcade-cabinet rule). **Open:** does an MMO act belong before or after Act 7 (Speed/Racing), and does the numbering hold — see the numbering note below. **Next step: `product-manager` spec, then `arcade-historian` for the era pass.** |
+| **THE COMPUTER ROOM (working name) — computer HARDWARE history, and the PC-gaming canon** (bonus wing) | Trevor, 2026-09-13 | **The act now has a purpose, and it absorbs three earlier proposals.** It began as a placement problem: the Apple IIe and the MS-DOS PC were stood at the head of Act 2's and Act 3's cabinet walls as set dressing, and Trevor rejected it on sight — *"on the cabinet selection they look out of place next to traditional cabinets."* **He is right, and the reason is the design:** an arcade cabinet is a tall box you STAND at; a home computer is a low thing you SIT at. Side by side in one row they read as two different KINDS of object, and a row is a row of one kind. The fix was never to restyle them — it was to give them a room. Then he named what the room is FOR: <br><br>*"The idea of this wing/act with has stickybear and gizmo and gadgets is that we will be going through computer hardware history — **history cards discovered here will be all about computer hardware through the ages**."*<br><br>*"And of course we need to have computer pinball, tycoon, sims, age of empires / Warcraft, and other iconic favorites eventually leading to say an mmorpg like EverQuest or World of Warcraft."*<br><br>**Why this is strong:** it is the one wing whose CABINETS ARE THE SUBJECT. Everywhere else the machine is a frame around a game; here the machine IS the history, and the card you pick up is about the hardware you are standing at. It also gives the `DRAW A REAL THING` rule its natural home — `research/wiki/tech/console-hardware-silhouettes.md` now carries sourced, photograph-grounded silhouettes for the Apple IIe and a period beige PC (built 2026-09-13, with the reference photos stored in the vault under `research/wiki/media/`), and both machines are **already drawn and committed** as `HOME_MACHINES` in `js/ui/cabinet-art.js`, waiting for their room. <br><br>**It absorbs / reconciles:** (a) the **educational-software act** proposal above — Stickybear and Gizmos & Gadgets land here rather than as Act 2/3 set dressing; (b) the **Act 8 "Guild Hall" MMORPG** proposal below — an MMO is no longer its own wing, it is **this wing's terminus**, which is better history (the arc genuinely runs hardware → home PC → LAN → online); (c) the open **bonus-act numbering** question, which this makes more urgent, not less. <br><br>**⚠️ CONTENT RATING — a new policy, and the first time this game has had one.** Trevor: *"This is getting into teen/mature content which is fine at this point it is a separate act, but **still shouldn't get into gore, sex or other adult themes**."* Written into `.claude/rules/product.md` §Content Rating. The floor is unchanged and non-negotiable: `js/word-blocklist.json` is the single safety floor every path enforces (security.md rule 7) and **a wing may never lower it** — the same house law as Survival being opt-in and settings only ever making play safer. <br><br>**✅ THE SWAP QUESTION — ANSWERED 2026-09-13, and the answer is DON'T.** Trevor asked: *"Understand that there is some that were already in the top 25 — maybe what we can do is swap out a true arcade game into its spot and slot it into the home computer wing?"* It is a sound mechanism and it is not needed, because **the 25 already tell the arcade→home story, and the design bible already names the exact machine for every level in Acts 2–4.** Audited against the act files: <br><br>· **Act 1 (L1–5)** — five genuine coin-ops. Arcade. <br>· **Act 2 "The Computer Wing"** — *"Computers and consoles from different eras line the walls, each one running a classic game."* Per level it already specifies the object: L8 Tetris *"a computer running the original"*, L9 Mario *"the NES in the center of the room"*, L10 Zelda *"a gold-cartridge NES beside a wooden TV"*. <br>· **Act 3 "The Basement"** — *"neon signs, LAN cables, carpeted floors"*; L11 *"a Genesis console"*, L13 Myst *"a computer running the first great CD-ROM game"*, L14 *"a SNES cartridge"*, L15 *"a Game Boy Pocket on a backlit stand"*. <br>· **Act 4 "The Command Center"** — *"server racks, glowing monitors, the early internet humming."* <br>· **Act 5 (L21–23)** — three real coin-ops, back in the arcade. <br><br>**So swapping arcade titles INTO Acts 2–4 would fight those acts' own premises** — you would be putting coin-ops in a server room. **The real defect is that the ART contradicts the design bible:** the select screen draws roughly twelve of the twenty-five as upright arcade cabinets when the act files say NES, Genesis, SNES, Game Boy, and PC. <br><br>**And that is why the Apple IIe looked out of place.** It was the only machine in the row drawn as a *machine* — everything beside it was a console or a computer wearing a cabinet costume. Fix the costumes and it would have fitted; give it its own room AND fix the costumes and both are right. Tracked as its own item: **"Draw Acts 2–4 as the machines the design bible already names"** (see §3), using `research/wiki/tech/console-hardware-silhouettes.md`, which exists for exactly this and already carries NES, SNES, PlayStation and a period beige PC. <br><br>**⚠️ Which leaves the collision, resolved WITHOUT a swap: Age of Empires stays at Level 18.** The wing takes a different RTS — **Warcraft II / StarCraft / Command & Conquer** are all unassigned and equally iconic, and the cabinet rule is satisfied with nothing moved. Same for the sim slot: L16 is *SimCity 2000*, so the wing should take **The Sims** or **RollerCoaster Tycoon** rather than another Sim*City*. **Original note, kept for the reasoning: Age of Empires is ALREADY Level 18** (Act 4, Command Center). The arcade-cabinet rule is one game per cabinet, never reused. **Warcraft, StarCraft, Command & Conquer, Civilization, RollerCoaster Tycoon, The Sims, SimCity (note SimCity 2000 is Level 16 — a distinct title, so *SimCity* or *The Sims* is allowable, a *SimCity 2000* reskin is not), Myst (Level 13 — taken)** all need checking against the assignment table the same way. <br><br>**Open questions for Trevor (none blocking the research):** the wing's name; where it sits in the back-wall order and what unlocks it (Acts 6 and 7 both gate on finishing Level 25 — is a hardware museum something a player should reach EARLIER?); and **what you DO at a machine** — the cards imply "walk up, and the machine tells you what it was", which is a gallery rather than a game, and that may be exactly right. <br><br>**⚠️ DATA-MODEL QUESTION the card idea raises:** history cards currently attach to a LEVEL, by the earliest level whose unlocked keys can spell the card's word (INV-56). **A bonus wing has no levels**, so a hardware card pool needs a second attachment axis (by machine/station) or an explicit level floor — every key is already unlocked by the time a wing opens, so "earliest typeable" degenerates. Decide before authoring cards. <br><br>**Next step:** a `product-manager` spec (roster + rating policy + card model + unlock), then `arcade-historian` for the hardware era pass. |
+| **THE SERVER ROOM ARC — when the LAN became the internet** (bonus wing) | Trevor, 2026-09-13 | **New direction.** Act 4's *"server racks, glowing monitors, the early internet humming"* is where games **started** talking to servers — client/server, the client still a box in your living room. Trevor: *"We can still evolve into a server room and keep that design for a later arc that has all online played games turning the LAN into an internet one (Xbox Live, Nintendo online, computer games online like EverQuest or Counterstrike, etc)."* <br><br>**This is the act where the OTHER PLAYERS ARE REAL** — which is both its whole point and its hardest constraint, because security.md is local-only and this is a children's game. Act 6 already solved the shape once (companions are NPCs/scripted, never networked), and Act 7 solved it again with **ghosts — you race yourself**. The honest version here is probably the same move a third time: the "server" is a fiction the game runs locally, and what crosses the wire is nothing. <br><br>**Era anchors to research:** Quake/QuakeWorld and the LAN party, Counter-Strike (1999 mod → 2000), EverQuest 1999, Xbox Live 2002, Nintendo Wi-Fi Connection 2005. <br><br>**It supersedes nothing and absorbs one thing:** the MMORPG row below is folded into THE COMPUTER ROOM as *its* terminus; this arc is the broader "everything went online" story, of which an MMO is one branch. Decide whether they are one wing or two before either is built. <br><br>**⚠️ Accuracy guard (Trevor, unverified — cite before use):** a 90s handheld links by **cable**, not wirelessly — wireless handheld play is late-2000s/2010s. Do not draw a wireless 90s handheld. <br><br>**Next step:** `product-manager` spec. |
+| **THE FEED — social games, then mobile** (bonus wing) | Trevor, 2026-09-13 | **New direction, and the only era the game has not touched at all.** Trevor: *"an act we haven't even tried to mimic yet is Farmville (Facebook games) and then the uprise of mobile games — angry birds, clash of clans, candy crush, etc."* <br><br>**Why it belongs:** the curriculum currently ends its historical arc in the late 90s and then goes present-day abstract (L24 name entry, L25 word processor). Social-then-mobile is the **actual next decade** of how most people played, and it is the era Oona's generation was born into — the first act that would be about *her* lifetime rather than her father's. <br><br>**⚠️ And it is the act with the sharpest ETHICAL problem this project has faced, which is a reason to build it THOUGHTFULLY rather than a reason to skip it.** The defining mechanics of this era are the ones `product.md` exists to forbid: energy timers that gate play, streak pressure, daily-login obligation, artificial scarcity, and monetised impatience. *"The game should only ever stop a player's flow with joy, never with punishment"* rules out every one of them. <br><br>**The interesting design question is therefore whether this act can DEPICT that era honestly while refusing its mechanics** — the same trick Act 7 pulled on racing (a genre that punishes for a living) and the rhythm act will have to pull on timing windows. There is also a real teaching opportunity: a child who grows up recognising a manipulative mechanic is better off than one who does not. **Do not build a Skinner box to critique Skinner boxes.** <br><br>**Open:** whether a typing game can represent tapping/swiping at all without the mobile-input problem `research/mobile-touch-typing.md` already ruled out (the game is not playable on touch, and a soft QWERTY is the one option the evidence argues hardest against). This act may be about those games without being played like them. <br><br>**Next step:** `product-manager` spec, then `arcade-historian` for the era pass. |
+| **Act 8(?) — "The Guild Hall" / MMORPG era** (bonus wing) — **⚠️ SUPERSEDED 2026-09-13: folded into THE COMPUTER ROOM above as its TERMINUS, not its own wing.** Kept for the research and constraints below, which still apply. | Trevor, 2026-09-12 | **New direction, unspecced.** The MMORPG era as a typing act. **Why it fits better than it first looks: in an MMO, typing IS the game's social layer.** Chat, `/commands`, emotes, guild coordination, "LFG", calling an incoming pull — the keyboard is how you exist as a person in that world, not just how you move. That is a genuinely different typing motivation from every act so far (accuracy → speed → *expression under a shared goal*), and it is the natural home for the camaraderie Act 6 could only gesture at. **Existing research to build on:** Act 6's grounding pass already produced [[early-graphical-mmorpgs-1990s]], [[neverwinter-nights-1991]] (AOL, March 1991 — widely credited as the first multiplayer online RPG with graphics), [[mud]], [[mangband]] and the LORD/BBS-door family, and it explicitly **ruled these out** as Act 6's grounding — so they are unclaimed and already citation-verified. Era anchors to research properly: Ultima Online 1997, EverQuest 1999, RuneScape 2001, WoW 2004. **Hard constraints:** (a) **no real networking** — security.md is local-only, and this is a children's game, so "other players" are NPCs/ghost-notes/scripted companions, exactly the framing Act 6 landed on; (b) **the One Rule strips the genre's whole punishment economy** — no corpse runs, no XP loss, no gear loss, no PvP defeat, no griefing surface; cooperation and *grouping* are the mechanic, never competition; (c) it must not re-use a cabinet already assigned (arcade-cabinet rule). **Open:** does an MMO act belong before or after Act 7 (Speed/Racing), and does the numbering hold — see the numbering note below. **Next step: `product-manager` spec, then `arcade-historian` for the era pass.** |
 | **Act 9(?) — "Make the Machine Do It" / learn-to-program** (bonus wing) | Trevor, 2026-09-12 | **New direction, unspecced — and arguably the game's thesis completed.** Typing teaches computer-science vocabulary, software-engineering words and practices, and **short one-line code samples that are discovered and assembled into something real over the course of the act** — while staying an **early-reader** experience, not a coding course. The game already says "typing unlocks the world"; this is the act where it unlocks *making*. **It has more existing scaffolding than any other proposed act:** the L20 binary→HELLO beat, the `hello world` history card + easter egg, the Hacker Manifesto coda, the whole hacker-culture card layer — and most of all **Act 6's "YOUR OWN WORLD" maker** (`js/textworld/maker.js`), where the child types words at a prompt and things appear in the scene above, then types `wake` and the world comes alive. That is already a proto-version of this idea; this act is its full expression. **The design tensions to resolve first, honestly:** (a) **real code needs symbols the curriculum unlocks LAST** (`( ) { } ; = < >` — Act 5), so this act either sits after L25 or uses a deliberately symbol-free command vocabulary; (b) an early reader can decode `draw`, `star`, `if`, `dark`, `loop`, `move` — so the language should read as **English imperatives** (`draw star`, `if dark then light`, `repeat 4`) rather than any real syntax, which is also how Logo/Scratch earned their audience; (c) **collect-and-assemble is the hook** — one-liners discovered like history cards, accumulating into a tiny program the child can run and see; the completionist loop is already proven (the Skulltula card system); (d) it must teach *practices* (name things well, small steps, try it and see, fix it — Backspace's "not going back, making it right" framing from L25) without becoming homework. **Do NOT invent the CS history from memory** — route era/attribution claims (Logo, Scratch, `hello world`'s origin, the Hacker Ethic) through `arcade-historian`/the wiki. **Next step: `product-manager` spec.** |
 | More easter eggs | `.claude/rules/easter-eggs.md` "Proposed (unbuilt)" | 10-item curated menu: Grace Hopper moth, sudo, white rabbit, rubber duck, dial-up chirp, Y2K monitor, themed 404, the eighth-key confession, all-your-base, hello-world |
 | Teacher/classroom mode, mobile/tablet, Godot port | tech.md "Future Considerations" | Far future |
@@ -714,6 +717,103 @@ fetch sites are all relative same-origin `/api/*`; `playerName` appears in NO re
   `textContent`, count-only settings row, Escape always exits. An `<img src=x onerror=…>` paste
   reduces to the inert text `imgsrcxonerror`.
 
+### ✅ The 25 cabinet SCREENS audited against their sources *(2026-09-13)*
+
+The standing exposure — *"only the PANELS have been checked against photographs; all 25
+cabinet SCREENS are still text-authored and unverified"* — is now discharged for the whole
+set. Each screen was captured and LOOKED AT beside its wiki page. **Four were wrong, one
+badly.**
+
+1. **Level 4 was drawing STREET FIGHTER II.** Two fighters facing each other with green and
+   red health bars — on the Galaga cabinet, on the home row, in 1981. `levels/act3.md`
+   records the cause in its own words: *"This was originally placed at Level 4, which was
+   wrong — Street Fighter II belongs in the 90s Basement, not on the home row alongside
+   Pac-Man."* **The game moved to Level 12. The cabinet art never did**, and for as long as
+   the project has existed the same game has been on two cabinets — a silent breach of the
+   one-game-per-cabinet rule that no test could see because it is a fact about pixels.
+   Replaced with actual Galaga: a black starfield, three ranks of insectoid aliens in
+   formation, and **the tractor-beam capture** — a boss dived out of formation, beaming down
+   at the player's fighter — which is the signature mechanic `theme-authoring.md` requires
+   the scene to show operating.
+2. **Level 1 Breakout drew four rows of green bricks.** Breakout's screen was monochrome;
+   every colour anyone remembers came from *"colored cellophane strips overlaid to simulate
+   4 colors"* taped over a black-and-white CRT. So the colour arrives in horizontal BANDS,
+   one per row, and the paddle and ball — outside the strips — are plain white. The top row
+   is red, which is the row that halves your paddle.
+3. **Level 2 Space Invaders drew a yellow invader.** *"Black background, white sprites;
+   color achieved via transparent colored cellophane strips over screen regions
+   (orange/green)."* The invader is white; the colour is an orange strip across the top and
+   a green one across the bottom over the cannon. Yellow is a colour that machine could not
+   put anywhere on its screen.
+4. **Level 7 Dragon's Lair was abstract shapes** — a gold blob, a silver bar, a purple
+   rectangle: no visible knight, no dragon. Redrawn as the one image everybody keeps of that
+   cabinet, and the one the wiki describes (*"deep purples, gold torchlight, emerald dragon
+   scales"*): Dirk with his sword raised, facing Singe.
+
+**Still weak but not wrong: Level 13 (Myst).** Its screen is an abstract tan shape where the
+game's iconic image is the island dock or the library. Not a factual error, so not fixed in
+this pass; noted so it is not mistaken for verified.
+
+**The lesson, which is the same one twice in two days:** these were all facts about pixels,
+and the suite cannot see pixels by doctrine (`testing.md` rule 4). The year bug (INV-93) and
+the Street Fighter cabinet were both found by a human-shaped act — taking a screenshot and
+looking at it — during work aimed at something else entirely.
+
+### Draw Acts 2–4 as the machines the design bible already names *(found 2026-09-13)*
+
+**The select screen contradicts its own design bible on roughly twelve of twenty-five
+cabinets.** Every level in Acts 2–4 is drawn as an upright arcade cabinet, while the act files
+specify the actual object per level — L9 *"the NES in the center of the room"*, L10 *"a
+gold-cartridge NES beside a wooden TV"*, L11 *"a Genesis console"*, L13 *"a computer running
+the first great CD-ROM game"*, L14 *"a SNES cartridge"*, L15 *"a Game Boy Pocket on a backlit
+stand"*, and Act 4 an explicit late-90s server room.
+
+This is the **DRAW A REAL THING** rule (`.claude/rules/theme-authoring.md`) applied to the
+levels that have been quietly violating it since Act 2 shipped. It is also the real reason the
+Apple IIe looked out of place: it was the only machine in the row drawn as a machine.
+
+**Costs are contained:** `drawCabinetArt` already dispatches per-cabinet (`drawScreen`,
+`drawExtras`, and now `controls`), and `HOME_MACHINES` proves a non-cabinet shell renders fine
+in the same row. The reference page `research/wiki/tech/console-hardware-silhouettes.md`
+already carries NES, SNES, PlayStation and a period beige PC.
+
+**Hard requirement, per journal F29:** each machine needs a PHOTOGRAPH looked at before it is
+drawn, not just the text silhouette notes — text-only produced three wrong panels in one
+afternoon. Store the reference in `research/wiki/media/` with its licence (research/WIKI.md
+§Media). Gaps still to source: **Genesis, Game Boy Pocket, N64, a wooden-cabinet TV.**
+
+**✅ ACTS 2, 3 AND 4 DONE 2026-09-13 — the sweep is complete.** L9 + L10 NES under a wooden TV, L11 Genesis, L13 a beige
+PC on a **monitor** (a console plugs into a television; a computer has a monitor — drawing
+Myst's 1993 CD-ROM on wood veneer was the first thing that looked wrong once they were on
+screen together), L14 SNES with its two purple switches, L15 a Game Boy Pocket on its stand.
+**L6 Donkey Kong, L7 Dragon's Lair and L12 Street Fighter II correctly stay arcade cabinets** —
+all three are arcade-first, and seeing SF2 stand as a coin-op among Act 3's consoles is the
+debut-platform rule visible on screen. Every machine drawn from an Evan-Amos public-domain
+photograph, stored and credited in `research/wiki/media/console-hardware-silhouettes/`.
+
+**STILL OPEN — two, both deliberate:**
+
+1. ~~**L8 Tetris — a genuine research gap.**~~ **✅ CLOSED 2026-09-13, and it turned into the
+   best station in the act.** The debut machine is a **1984 Elektronika 60**, a Russian
+   PDP-11 clone at the Dorodnitsyn Computing Center — charcoal and bone-grey with a red lamp,
+   nothing beige, nothing western. A photograph was found (CC BY-SA 3.0, stored and credited).
+   **And the screen is the find:** *"Because the Elektronika 60 had no graphical interface,
+   Pajitnov modeled the field and pieces using spaces and brackets"* (Sheff & Eddy 1999 p.299).
+   The original Tetris was **typed characters**. So the Level 8 station shows a well built out
+   of brackets on a monochrome phosphor — on the level that teaches **T and Y**. The coloured
+   tetrominoes belong to the IBM PC port and everything after, and the level the player
+   actually plays keeps them; `drawStationScreen` lets the wall show the 1984 truth without
+   touching `js/themes/tetris.js`.
+2. ~~**Act 4 (L16–20) — needs a decision.**~~ **✅ DECIDED AND BUILT 2026-09-13** — Trevor's
+   client/server framing; see `.claude/rules/levels/act4.md` §"The machines in this room".
+   Original note: **Act 4 (L16–20) — needs a decision, not just drawing.** The games are console and PC
+   titles (SimCity 2000 PC, GoldenEye N64, Age of Empires PC, Final Fantasy VII PS1), and the
+   N64, PlayStation and PC machines are already drawn and photograph-sourced. But **Act 4's
+   premise is a late-90s SERVER ROOM**, not a living room, so a console on a domestic TV may
+   read wrong there in a way it does not in the Basement. It also wants a **plastic 90s CRT**
+   rather than the wood-veneer television, which is a third display variant. Worth Trevor
+   looking at one before the act is swept.
+
 ### Found 2026-09-11 (pre-existing, surfaced by the swarm — not caused by it)
 
 - ~~**Gate: narrow the "no framework" tenet for graphics**~~ **✅ APPLIED 2026-09-12.** The Act 7 PM
@@ -728,15 +828,32 @@ fetch sites are all relative same-origin `/api/*`; `playerName` appears in NO re
   **No vendored byte has landed and none should until Trevor confirms the backend choice (Q10).**
 
 - **Close-out follow-ups from the 2026-09-13 librarian pass:**
-  - **`js/main.js` never passes `onComplete` to `Speedway.start`**, so the hub's `onTrackComplete`
-    credit path is dead code in the shipping game. Not a bug — the ghost record IS the record of
-    play — but it is a wired-for/not-wired gap someone will trip over. One line, in `js/main.js`.
-  - **Cosmetic, Act 7:** the start-line card and pit board draw OUTSIDE the `RESERVED` band and
-    cover the track's right-margin furniture (on Monaco GP they hide the CHARGE rail's caption).
-    The "the engine owns exactly one band" rule holds for the RACING phase only; the other phases
-    need their own scoping.
-  - **Cosmetic, back wall:** with two doors the `▼ THE SPEEDWAY` next-line crowds the unfocused
-    door's `TYPE TO ENTER` hint. Readable now, tighter with a third wing.
+  - ~~**`js/main.js` never passes `onComplete` to `Speedway.start`**~~ **✅ CLOSED 2026-09-13 —
+    by DELETING the hook, not by wiring it.** Investigating it settled the question the note
+    left open: `Ghost.commitLap` already writes the track's record to `kk-slots[i].speedway`
+    from `crossTheLine()` in `track.js` — **the moment the lap finishes, not the moment the
+    player leaves** — so the record is safe on every exit path already. A second credit path
+    would have been redundant, and **dead code that LOOKS wired is worse than an absence**: the
+    next reader assumes completion is tracked through it. Removed `onTrackComplete` and its
+    now-orphaned partner `Track.hasWon()` (the pair existed only for each other), with a note
+    in `hub.js` explaining why Act 7 has no completion hook where Act 6 needs one — Act 6's hub
+    credits on LEAVE, Act 7 records earlier. TF-T1's lesson is honoured by recording sooner,
+    not by a second hook. Speedway integration 17/17 green after.
+  - ~~**Cosmetic, Act 7:** the start-line card and pit board cover the track's right-margin
+    furniture~~ **✅ ALREADY FIXED — the note outlived the fix.** `CARD_SAFE_X = 0.245` in
+    `track.js` exists for precisely this, and its comment names the symptom: *"Monaco GP's
+    CHARGE rail caption used to be sliced in half by the start-line card; that is what this
+    constant exists to prevent."* The per-phase scoping the note asked for is also there
+    (racing/finish draw only inside `RESERVED`; grid/pit draw one centred card kept inside the
+    horizontal safe area). Struck after reading the code and re-racing the track.
+  - ~~**Cosmetic, back wall:** the `▼ THE SPEEDWAY` next-line crowds the door's hint.~~
+    **✅ CLOSED 2026-09-13.** A bonus act's wall is short — one door, or a handful of machines —
+    so its labels end far higher up the screen than a five-cabinet act's, and the ▼ navigation
+    line landed directly under the machine's own hint. Both are small faint grey text, so they
+    read as one block and the eye cannot separate caption from navigation. Fixed with a scoped
+    rule (`.select-cabinets.wing-wall + .select-act-next { margin-top: 34px }`) so only the
+    short walls change and the five-cabinet acts are untouched. The page had the room; it just
+    was not spending it.
   - ~~**`docs/screenshots/capture-cards.js` is broken**~~ **IT IS NOT — CORRECTED TWICE.** Two
     separate doc-audit passes (2026-09-11 and 2026-09-13) reported this script broken. Both were
     wrong, and both times it was verified WORKING by running it (`capture-cards.js L13` → exit 0,

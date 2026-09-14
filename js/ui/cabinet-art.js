@@ -6,6 +6,13 @@ const $ = (id) => document.getElementById(id);
 // browser silently falls back. On screen it rendered as a period, so Acts 4 and 5
 // and the Level 20 cabinet had been shipping "1993–." and "1980–." for months.
 // Journal O11 is precisely this trap: screenshot any symbol you render.
+// A cabinet's `era` is the GAME'S RELEASE YEAR, taken from the assignment table in
+// `.claude/rules/levels.md`. It is NOT `.claude/rules/tech.md`'s "Era Progression"
+// table, which lists the GRAPHICS FIDELITY target per level ("Atari 1977",
+// "NES 1985", "SNES 1991"). Those are two tables of year-shaped numbers for the
+// same 25 levels, and Act 1 shipped filled from the wrong one: Breakout read 1977
+// (it is 1976), Space Invaders 1980 (1978), Pac-Man 1985 (1980), Galaga 1991
+// (1981). Fixed 2026-09-13 and pinned by INV-93 in tests/static/invariants.test.mjs.
 const ACTS = [
   { num: 1, name: 'THE ARCADE',          era: '1976–1982', levels: [1, 2, 3, 4, 5]      },
   { num: 2, name: 'THE COMPUTER WING',   era: '1981–1986', levels: [6, 7, 8, 9, 10]     },
@@ -247,6 +254,147 @@ function drawSpeedwayDoor(canvas, scale = 2) {
   ctx.fillRect(34, 42, 3, 4);
 }
 
+// ─── Act set dressing — the machines standing in the room ───────────────────
+// Act 2's own design text has asked for this since it shipped: "Computers and
+// consoles from different eras line the walls, each one running a classic game"
+// (.claude/rules/levels/act2.md). These are two of those machines, running the
+// two programs Trevor named as childhood favourites.
+//
+// DRAW A REAL THING (.claude/rules/theme-authoring.md). The faithful object for
+// Stickybear is an Apple II with a 5.25-inch disk in the drive, and for Gizmos &
+// Gadgets a beige MS-DOS desktop — never an invented coin-op, because no
+// Stickybear arcade cabinet ever existed and no Stickybear title was ever a
+// side-scroller (research/wiki/pedagogy/bear-on-a-blue-screen.md).
+//
+// Both silhouettes were drawn from PHOTOGRAPHS looked at during authoring, not
+// from memory — the same standard the Stickybear history card was held to, and
+// the exact failure the hardware page warns about ("do not invent hardware
+// detail from feel"). Sources and the detail list:
+// research/wiki/tech/console-hardware-silhouettes.md.
+//
+// They are SET DRESSING, exactly like a wing's back-wall door: no data-level, no
+// onPick, pointer-events:none, and the cursor walks straight past them.
+
+// `deskY` is where the desk surface starts, so each machine can SIT on it
+// instead of floating above it — the first draft left an 11px void under the
+// Apple, which read as a computer hovering in a dark room.
+function drawDeskShell(canvas, scale, deskY) {
+  const w = 56, h = 80;
+  canvas.width = w;
+  canvas.height = h;
+  canvas.style.width = Math.round(w * scale) + 'px';
+  canvas.style.height = Math.round(h * scale) + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#0a0a12';  ctx.fillRect(0, 0, w, h);                 // the dark room
+  ctx.fillStyle = '#2b2016';  ctx.fillRect(0, deskY, w, h - deskY);      // desk top
+  ctx.fillStyle = '#171009';  ctx.fillRect(0, deskY + 5, w, h - deskY - 5); // front edge
+  return ctx;
+}
+
+// Act 2 — an Apple IIe: beige wedge with the keyboard built in, monitor sitting
+// on top of it, Disk II drive alongside. The three details that survive at this
+// size are the RAINBOW apple stripes, the Disk II's BLACK front face, and the
+// blue screen. (The 1987 "Platinum" IIe is light grey — this is the earlier
+// beige one, which is the machine Stickybear's 1982-88 run actually shipped for.)
+function drawAppleIIe(canvas, scale = 2) {
+  const ctx = drawDeskShell(canvas, scale, 62);
+  const BEIGE = '#d6ccb0', SHADE = '#a89e84', KEYCAP = '#8b8370';
+
+  ctx.fillStyle = BEIGE;    ctx.fillRect(9, 4, 34, 34);     // monitor case
+  ctx.fillStyle = SHADE;    ctx.fillRect(9, 36, 34, 2);
+  ctx.fillStyle = '#16161d'; ctx.fillRect(12, 7, 28, 25);    // bezel well
+
+  // The screen is BLUE on purpose: blue is the Stickybear house palette on the
+  // Apple II, verified by viewing the archived screenshots rather than assumed
+  // (research/wiki/pedagogy/bear-on-a-blue-screen.md).
+  ctx.fillStyle = '#1f6fd0'; ctx.fillRect(13, 8, 26, 23);
+  ctx.fillStyle = '#e8622a';                                 // big orange lettering
+  ctx.fillRect(25, 11, 11, 3);
+  ctx.fillRect(27, 15, 7, 2);
+  ctx.fillStyle = '#f0e2c4';                                 // the bear, lower-left
+  ctx.fillRect(15, 20, 10, 9);
+  ctx.fillRect(14, 18, 3, 3);                                // ears
+  ctx.fillRect(23, 18, 3, 3);
+  ctx.fillStyle = '#16161d';                                 // eyes
+  ctx.fillRect(17, 23, 2, 2);
+  ctx.fillRect(21, 23, 2, 2);
+  ctx.fillStyle = '#e8622a';  ctx.fillRect(18, 26, 4, 2);    // muzzle
+
+  ctx.fillStyle = BEIGE;    ctx.fillRect(3, 40, 40, 22);     // the computer = the keyboard
+  ctx.fillStyle = SHADE;    ctx.fillRect(3, 59, 40, 3);
+
+  const APPLE = ['#61bb46', '#fdb827', '#f5821f', '#e03a3e', '#963d97', '#009ddc'];
+  APPLE.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(6 + i, 42, 1, 4); });
+
+  ctx.fillStyle = KEYCAP;                                    // three rows of keycaps
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 11; col++) ctx.fillRect(7 + col * 3, 48 + row * 3, 2, 2);
+  }
+
+  ctx.fillStyle = BEIGE;    ctx.fillRect(45, 44, 10, 18);    // Disk II drive
+  ctx.fillStyle = '#101014'; ctx.fillRect(45, 49, 10, 13);    // its black front face
+  ctx.fillStyle = '#3a3a42'; ctx.fillRect(46, 52, 8, 3);      // the slot
+  ctx.fillStyle = '#e03a3e'; ctx.fillRect(46, 58, 2, 1);      // IN USE lamp
+}
+
+// Act 3 — a beige MS-DOS desktop: horizontal case with the CRT sitting ON TOP of
+// it and the keyboard in front, which is how these actually stood on a desk. The
+// identifying details are the two floppy slots on the front face — a WIDE 5.25
+// inch above a SMALL 3.5 inch — and the power lamp beside them.
+function drawBeigePC(canvas, scale = 2) {
+  const ctx = drawDeskShell(canvas, scale, 62);
+  const BEIGE = '#cec5ac', SHADE = '#9b9480';
+
+  ctx.fillStyle = BEIGE;    ctx.fillRect(12, 3, 32, 27);     // monitor
+  ctx.fillStyle = SHADE;    ctx.fillRect(12, 28, 32, 2);
+  ctx.fillStyle = '#14141b'; ctx.fillRect(15, 6, 26, 19);     // bezel well
+
+  // 1993 is 256-colour VGA — the screen is the game's own loop: a machine you
+  // built, on a bench, about to be raced (research/wiki/games/gizmos-and-gadgets.md).
+  ctx.fillStyle = '#2c6b8f'; ctx.fillRect(16, 7, 24, 17);     // workshop wall
+  ctx.fillStyle = '#b8b0a0'; ctx.fillRect(16, 19, 24, 5);     // the bench
+  ctx.fillStyle = '#d8352a'; ctx.fillRect(20, 13, 13, 5);     // the car you built
+  ctx.fillStyle = '#9fd8ff'; ctx.fillRect(23, 14, 5, 3);      // windscreen
+  ctx.fillStyle = '#16161d'; ctx.fillRect(21, 17, 3, 3);      // wheels
+  ctx.fillRect(29, 17, 3, 3);
+  ctx.fillStyle = '#f2c832';                                  // a cog on the wall
+  ctx.fillRect(35, 9, 4, 4);
+  ctx.fillRect(34, 10, 6, 2);
+  ctx.fillRect(36, 8, 2, 6);
+
+  ctx.fillStyle = BEIGE;    ctx.fillRect(4, 32, 48, 18);      // the desktop case
+  ctx.fillStyle = SHADE;    ctx.fillRect(4, 47, 48, 3);
+  ctx.fillStyle = '#b5ad98';                                  // vents on the left face
+  for (let i = 0; i < 4; i++) ctx.fillRect(8, 36 + i * 3, 12, 1);
+  ctx.fillStyle = '#2a2a30'; ctx.fillRect(28, 36, 18, 3);      // 5.25-inch slot
+  ctx.fillRect(28, 41, 11, 2);                                // 3.5-inch slot
+  ctx.fillStyle = '#5fd35f'; ctx.fillRect(48, 42, 2, 2);       // power lamp
+
+  ctx.fillStyle = BEIGE;    ctx.fillRect(8, 52, 40, 10);      // keyboard
+  ctx.fillStyle = SHADE;    ctx.fillRect(8, 59, 40, 3);
+  ctx.fillStyle = '#8b8370';
+  for (let row = 0; row < 2; row++) {
+    for (let col = 0; col < 12; col++) ctx.fillRect(11 + col * 3, 54 + row * 3, 2, 2);
+  }
+}
+
+// NOT YET PLACED (Trevor, 2026-09-13). These two were first stood at the head of
+// Act 2's and Act 3's walls as set dressing, and on screen they were wrong:
+//
+//   "on the cabinet selection they look out of place next to traditional cabinets"
+//
+// He is right, and the reason is instructive: an arcade cabinet is a tall box you
+// stand at, and a home computer is a low thing you sit at. Side by side in one row
+// they read as two different KINDS of object, and the row is a row of one kind.
+// The fix is not to restyle them — it is to give them their own act, "where
+// different office and home computers and gaming consoles are introduced"
+// (docs/ROADMAP.md §2). They are kept here, drawn and grounded, ready for it.
+export const HOME_MACHINES = {
+  'apple-iie': { art: drawAppleIIe, label: 'APPLE IIe',  hint: 'STICKYBEAR · 1985',        era: '1983' },
+  'msdos-pc':  { art: drawBeigePC,  label: 'MS-DOS PC',  hint: 'GIZMOS & GADGETS · 1993',  era: '1993' },
+};
+
 // ─── The bonus acts' cabinets ───────────────────────────────────────────────
 // Same shape as CABINET_DATA below and drawn by the same cabinet shell, because
 // these ARE cabinets in the same arcade — they just stand in the back room. Keyed
@@ -393,31 +541,48 @@ const CABINET_DATA = {
   1: {
     label: 'LEVEL 1',
     keys: 'J F',
-    era: '1977',
-    colors: { body: '#1a1a2e', screen: '#000', accent: '#39ff14', trim: '#333' },
+    era: '1976',
+    // Breakout: "rotary knob (paddle controller), horizontal movement only" — NO joystick (research/wiki/games/breakout.md)
+    controls: { stick: 'knob',      buttons: 0 },
+    colors: { body: '#1a1a2e', screen: '#000', accent: '#e0c93a', trim: '#333' },
     drawScreen(ctx, x, y, w, h) {
       ctx.fillStyle = '#000';
       ctx.fillRect(x, y, w, h);
-      const brickColors = ['#39ff14', '#2ecc40', '#01ff70', '#7fff00'];
+      // Breakout's screen was MONOCHROME. Every colour you remember came from
+      // "colored cellophane strips overlaid to simulate 4 colors" taped over a
+      // black-and-white CRT (research/wiki/games/breakout.md) — which is why the
+      // colour arrives in horizontal BANDS, one per brick row, and why the paddle
+      // and ball (outside the strips) stay plain white. Drawn as four green rows
+      // until 2026-09-13, which was neither the monochrome truth nor the overlay
+      // one. The TOP row is red on purpose: breaking through it is what halves
+      // the paddle.
+      const bands = ['#d9443a', '#d9443a', '#e08a2e', '#e0c93a'];  // red, red, orange, yellow
       const brickW = Math.floor((w - 4) / 5);
       const brickH = 3;
       for (let r = 0; r < 4; r++) {
         for (let c = 0; c < 5; c++) {
-          ctx.fillStyle = brickColors[r];
+          ctx.fillStyle = bands[r];
           ctx.fillRect(x + 2 + c * brickW, y + 3 + r * (brickH + 2), brickW - 1, brickH);
         }
       }
-      ctx.fillStyle = '#39ff14';
+      ctx.fillStyle = '#f2f2f2';                                    // paddle: plain white
       ctx.fillRect(x + w/2 - 6, y + h - 5, 12, 3);
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(x + w/2 - 1, y + h - 12, 3, 3);
+      ctx.fillRect(x + w/2 - 1, y + h - 12, 3, 3);                  // and the ball
     }
   },
   2: {
     label: 'LEVEL 2',
     keys: 'D K',
-    era: '1980',
-    colors: { body: '#1a1a0e', screen: '#000', accent: '#ffff00', trim: '#444' },
+    era: '1978',
+    // Space Invaders: "two-way joystick (left/right) plus fire button" — and WHICH
+    // cabinet matters. Museum of the Game: "Joystick: 2-way (left, right) - Left/Right
+    // button on the Bally/Midway North American Version." Taito published JP/AS/EU,
+    // Bally/Midway published North America, and the MIDWAY cabinet replaced the stick
+    // with LEFT/RIGHT BUTTONS. We draw the TAITO cabinet — what levels/act1.md
+    // specifies ("Space Invaders — Taito, 1978") and what the restoration photographs
+    // of serial 000871 show. (research/wiki/tech/arcade-control-panels.md)
+    controls: { stick: '2way',      buttons: 1 },
+    colors: { body: '#0e1a0e', screen: '#000', accent: '#3cd25a', trim: '#444' },
     drawScreen(ctx, x, y, w, h) {
       ctx.fillStyle = '#000';
       ctx.fillRect(x, y, w, h);
@@ -432,13 +597,25 @@ const CABINET_DATA = {
         [1,0,1,0,0,0,1,0,1],
         [0,0,0,1,0,1,0,0,0],
       ];
-      ctx.fillStyle = '#ffff00';
+      // The sprites were WHITE. "Black background, white sprites; color achieved
+      // via transparent colored cellophane strips over screen regions
+      // (orange/green)" (research/wiki/games/space-invaders.md). So the invader
+      // is white, and the colour belongs to the STRIPS — orange across the top
+      // where the score and the top rows sit, green across the bottom over the
+      // bases and the player's cannon. Drawn all-yellow until 2026-09-13, which
+      // is a colour the machine could not produce anywhere on its screen.
+      ctx.fillStyle = 'rgba(224,138,46,0.30)';                  // the orange strip
+      ctx.fillRect(x, y, w, 5);
+      ctx.fillStyle = 'rgba(60,210,90,0.30)';                   // the green strip
+      ctx.fillRect(x, y + h - 9, w, 9);
+
+      ctx.fillStyle = '#f2f2f2';
       const ox = x + (w - 9*px)/2;
       const oy = y + (h - 8*px)/2 - 4;
       for (let r = 0; r < invader.length; r++)
         for (let c = 0; c < invader[r].length; c++)
           if (invader[r][c]) ctx.fillRect(ox + c*px, oy + r*px, px, px);
-      ctx.fillStyle = '#ffff00';
+      ctx.fillStyle = '#f2f2f2';                                 // the cannon
       ctx.fillRect(x + w/2 - 3, y + h - 6, 6, 3);
       ctx.fillRect(x + w/2 - 1, y + h - 8, 2, 2);
     }
@@ -446,7 +623,9 @@ const CABINET_DATA = {
   3: {
     label: 'LEVEL 3',
     keys: 'S L',
-    era: '1985',
+    era: '1980',
+    // Pac-Man: "four-way joystick (no diagonals)" — and no buttons at all
+    controls: { stick: '4way',      buttons: 0 },
     colors: { body: '#0e1a2e', screen: '#000', accent: '#6cf', trim: '#335' },
     drawScreen(ctx, x, y, w, h) {
       ctx.fillStyle = '#000';
@@ -474,42 +653,83 @@ const CABINET_DATA = {
   4: {
     label: 'LEVEL 4',
     keys: 'A ?',
-    era: '1991',
-    colors: { body: '#1a0a2e', screen: '#000', accent: '#f0f', trim: '#424' },
+    era: '1981',
+    // Galaga: "two-way joystick (left/right) plus fire button"
+    controls: { stick: '2way',      buttons: 1 },
+    colors: { body: '#0a0a24', screen: '#000', accent: '#ffd23f', trim: '#224' },
+    // ⚠️ THIS CABINET DREW STREET FIGHTER II UNTIL 2026-09-13 — two fighters
+    // facing each other with green and red health bars, on the Galaga cabinet, on
+    // the home row, in 1981. `.claude/rules/levels/act3.md` records exactly why:
+    // "This was originally placed at Level 4, which was wrong — Street Fighter II
+    // belongs in the 90s Basement, not on the home row alongside Pac-Man." The
+    // GAME moved to Level 12. The cabinet ART never did, and nobody looked.
+    //
+    // Galaga's signature mechanic, which theme-authoring.md requires the scene to
+    // show operating, is the TRACTOR BEAM: a boss Galaga captures your ship, and
+    // shooting it free gives you a double-firepower DUAL FIGHTER
+    // (research/wiki/games/galaga.md). That, plus "colorful sprites against a
+    // black starfield, insectoid alien designs in formation", is what this draws.
     drawScreen(ctx, x, y, w, h) {
-      ctx.fillStyle = '#100820';
+      ctx.fillStyle = '#000';
       ctx.fillRect(x, y, w, h);
-      for (let i = 0; i < h; i += 2) {
-        const alpha = i / h * 0.3;
-        ctx.fillStyle = `rgba(128, 0, 255, ${alpha})`;
-        ctx.fillRect(x, y + i, w, 2);
+
+      const star = (sx, sy, c) => { ctx.fillStyle = c; ctx.fillRect(x + sx, y + sy, 1, 1); };
+      [[3,4,'#fff'],[11,2,'#8ad'],[19,7,'#fff'],[27,3,'#fa8'],[34,9,'#fff'],
+       [7,13,'#8ad'],[23,16,'#fff'],[36,19,'#8ad'],[5,22,'#fff'],[30,25,'#fa8'],
+       [15,27,'#fff'],[38,14,'#fff']].forEach(([a,b,c]) => star(a,b,c));
+
+      // one insectoid alien, 5x4, in the arcade's own chunky pixels
+      const bug = (bx, by, body, wing) => {
+        ctx.fillStyle = wing;
+        ctx.fillRect(bx, by + 1, 1, 2); ctx.fillRect(bx + 4, by + 1, 1, 2);
+        ctx.fillStyle = body;
+        ctx.fillRect(bx + 1, by, 3, 3);
+        ctx.fillRect(bx + 2, by + 3, 1, 1);
+      };
+
+      // THE FORMATION — rows of them, which is the thing Galaga looks like
+      for (let c = 0; c < 5; c++) bug(x + 4 + c * 7, y + 3,  '#3fd0ff', '#ffd23f'); // boss row
+      for (let c = 0; c < 5; c++) bug(x + 4 + c * 7, y + 9,  '#e8402a', '#f2f2f2'); // red
+      for (let c = 0; c < 4; c++) bug(x + 8 + c * 7, y + 15, '#ffd23f', '#e8402a'); // yellow
+
+      // THE TRACTOR BEAM. The boss that captures your ship DIVES OUT of formation
+      // first, so it is drawn detached, below the ranks, beaming straight down —
+      // and the beam is composited ADDITIVELY. The first attempt filled a stepped
+      // cone at 30% alpha over black, which renders as an opaque grey pyramid
+      // sitting on the formation: it read as a mountain, not as light. Light adds.
+      const bossX = x + 22, bossY = y + 20;
+      bug(bossX, bossY, '#3fd0ff', '#ffd23f');                     // the diver
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const top = bossY + 4, bot = y + h - 8;
+      for (let yy = top; yy < bot; yy++) {
+        const t = (yy - top) / Math.max(1, bot - top);
+        const half = 1 + Math.round(t * 5);
+        ctx.fillStyle = `rgba(70,140,220,${0.16 - t * 0.06})`;
+        ctx.fillRect(bossX + 2 - half, yy, half * 2 + 1, 1);
+        if (yy % 3 === 0) {                                        // the beam's rungs
+          ctx.fillStyle = `rgba(150,205,255,${0.34 - t * 0.12})`;
+          ctx.fillRect(bossX + 2 - half, yy, half * 2 + 1, 1);
+        }
       }
-      ctx.fillStyle = '#ff6600';
-      ctx.fillRect(x+5, y+h-16, 4, 8);
-      ctx.fillRect(x+4, y+h-18, 6, 3);
-      ctx.fillRect(x+3, y+h-8, 2, 3);
-      ctx.fillRect(x+7, y+h-8, 2, 3);
-      ctx.fillRect(x+9, y+h-14, 4, 2);
-      ctx.fillStyle = '#0088ff';
-      ctx.fillRect(x+w-9, y+h-16, 4, 8);
-      ctx.fillRect(x+w-10, y+h-18, 6, 3);
-      ctx.fillRect(x+w-11, y+h-8, 2, 3);
-      ctx.fillRect(x+w-7, y+h-8, 2, 3);
-      ctx.fillRect(x+w-13, y+h-14, 4, 2);
-      ctx.fillStyle = '#f0f';
-      ctx.fillRect(x+w/2-3, y+h-14, 6, 2);
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(x+w/2-1, y+h-15, 2, 4);
-      ctx.fillStyle = '#00ff00';
-      ctx.fillRect(x+3, y+3, 14, 2);
-      ctx.fillStyle = '#ff0000';
-      ctx.fillRect(x+w-17, y+3, 14, 2);
+      ctx.restore();
+
+      // the player's fighter, caught in it
+      ctx.fillStyle = '#f2f2f2';
+      ctx.fillRect(x + 23, y + h - 7, 2, 5);
+      ctx.fillRect(x + 21, y + h - 4, 6, 2);
+      ctx.fillStyle = '#e8402a';
+      ctx.fillRect(x + 20, y + h - 3, 1, 1);
+      ctx.fillRect(x + 27, y + h - 3, 1, 1);
     }
   },
   5: {
     label: 'LEVEL 5',
     keys: 'G H',
     era: '1982',
+    // Joust: 2-way joystick + the one "Flap" button
+    controls: { stick: '2way',      buttons: 1 },
     colors: { body: '#1a0800', screen: '#000', accent: '#ff6600', trim: '#442200' },
     drawScreen(ctx, x, y, w, h) {
       ctx.fillStyle = '#000';
@@ -578,6 +798,8 @@ const CABINET_DATA = {
     label: 'LEVEL 7',
     keys: 'R U',
     era: '1983',
+    // Dragon's Lair: "the correct directional/sword input" — a stick and one sword button
+    controls: { stick: '8way',      buttons: 1 },
     colors: { body: '#0e0018', screen: '#000', accent: '#cc66ff', trim: '#330055' },
     drawScreen(ctx, x, y, w, h) {
       ctx.fillStyle = '#080010';
@@ -595,25 +817,80 @@ const CABINET_DATA = {
       ctx.fillRect(x + w - 7, y + 6, 3, 6);
       ctx.fillStyle = '#ffcc00';
       ctx.fillRect(x + w - 6, y + 5, 2, 4);
-      // Dirk (knight) advancing
-      ctx.fillStyle = '#ddaa00';
-      ctx.fillRect(x + w/2 - 3, y + h - 14, 6, 8);
-      ctx.fillRect(x + w/2 - 2, y + h - 18, 4, 4);
-      // Sword
-      ctx.fillStyle = '#ccc';
-      ctx.fillRect(x + w/2 + 3, y + h - 18, 2, 10);
-      // Door ahead
-      ctx.fillStyle = '#440066';
-      ctx.fillRect(x + w - 10, y + 4, 7, 18);
-      ctx.fillStyle = '#cc44ff';
-      ctx.globalAlpha = 0.6;
-      ctx.fillRect(x + w - 9, y + 5, 5, 16);
-      ctx.globalAlpha = 1;
+      // This screen used to be a gold blob, a silver bar and a purple rectangle:
+      // no knight you could see, and no dragon at all. It read as abstract shapes.
+      // The wiki is specific about what this game LOOKS like — "rich jewel-toned
+      // color grading - deep purples, gold torchlight, EMERALD DRAGON SCALES" -
+      // and about what it IS: Dirk the Daring, a sword, and Singe. So the scene is
+      // now the one image everybody keeps of this cabinet: the knight facing the
+      // dragon. (research/wiki/games/dragons-lair.md)
+
+      // Dirk - small, because the dragon should tower over him
+      ctx.fillStyle = '#c8c8d4';                       // helmet
+      ctx.fillRect(x + 10, y + h - 17, 4, 3);
+      ctx.fillStyle = '#2a58c0';                       // tunic
+      ctx.fillRect(x + 9, y + h - 14, 6, 7);
+      ctx.fillStyle = '#c8c8d4';                       // legs
+      ctx.fillRect(x + 10, y + h - 7, 2, 4);
+      ctx.fillRect(x + 13, y + h - 7, 2, 4);
+      ctx.fillStyle = '#e8e8f0';                       // the sword, raised
+      ctx.fillRect(x + 15, y + h - 24, 2, 11);
+      ctx.fillStyle = '#ddaa00';                       // its gold hilt
+      ctx.fillRect(x + 14, y + h - 14, 4, 2);
+
+      // SINGE - emerald, and big enough to be the thing in the room
+      ctx.fillStyle = '#1f7a3d';                       // neck, rising from the right
+      ctx.fillRect(x + 30, y + h - 12, 7, 12);
+      ctx.fillRect(x + 28, y + 12, 8, 10);
+      ctx.fillStyle = '#2aa356';                       // head, pushed toward Dirk
+      ctx.fillRect(x + 22, y + 10, 13, 8);
+      ctx.fillRect(x + 20, y + 13, 4, 4);              // snout
+      ctx.fillStyle = '#7de8a0';                       // lit scales along the brow
+      ctx.fillRect(x + 24, y + 10, 9, 1);
+      ctx.fillStyle = '#ffd23f';                       // the eye
+      ctx.fillRect(x + 26, y + 12, 2, 2);
+      ctx.fillStyle = '#0d3a1e';
+      ctx.fillRect(x + 27, y + 12, 1, 2);
+      ctx.fillStyle = '#e8e8f0';                       // teeth
+      ctx.fillRect(x + 21, y + 17, 1, 2);
+      ctx.fillRect(x + 23, y + 17, 1, 2);
     }
   },
 
   8: {
     label: 'LEVEL 8',
+    // act2.md: "A computer running the original." The original is a 1984
+    // Elektronika 60 — a Russian PDP-11 clone at the Dorodnitsyn Computing Center
+    // — NOT a beige western desktop, and not the 1989 Game Boy (a separate
+    // licence, five years later). Debut platform wins: theme-authoring.md
+    // "Draw the platform the game DEBUTED on".
+    shell: 'console', machine: 'elektronika-60',
+    // "Because the Elektronika 60 had no graphical interface, Pajitnov modeled
+    // the field and pieces using spaces and brackets" (Sheff & Eddy 1999 p.299,
+    // via research/wiki/games/tetris.md). So the machine on the wall shows TEXT.
+    // The level the player plays keeps the game's iconic coloured tetrominoes —
+    // two different true things, and `drawStationScreen` is how the wall shows
+    // the first without touching js/themes/tetris.js.
+    drawStationScreen(ctx, x, y, w, h) {
+      ctx.fillStyle = '#0b0f0b';  ctx.fillRect(x, y, w, h);       // monochrome phosphor
+      // Six columns, not eight: at three pixels a "[]" collapses into a solid
+      // block and the one fact worth showing is lost. Four pixels is the floor
+      // at which the two uprights and the cap still read as a bracket pair.
+      const COLS = 6, ROWS = 4;
+      const cw = Math.floor(w / COLS), ch = Math.floor(h / ROWS);
+      const ox = x + Math.floor((w - cw * COLS) / 2);
+      const oy = y + Math.floor((h - ch * ROWS) / 2);
+      const cell = (cx, cy) => {                                   // one "[]" pair
+        const px = ox + cx * cw, py = oy + cy * ch;
+        ctx.fillRect(px, py, 1, ch - 1);                           // [
+        ctx.fillRect(px + cw - 2, py, 1, ch - 1);                  // ]
+        ctx.fillRect(px, py, cw - 1, 1);
+      };
+      ctx.fillStyle = '#39d353';
+      for (let r = 0; r < ROWS; r++) { cell(0, r); cell(COLS - 1, r); }   // the well's walls
+      [[1,3],[2,3],[3,3],[4,3],[1,2],[4,2]].forEach(([c, r]) => cell(c, r));  // a ragged stack
+      [[2,0],[3,0],[2,1]].forEach(([c, r]) => cell(c, r));                 // a piece, falling
+    },
     keys: 'T Y',
     era: '1984',
     colors: { body: '#000820', screen: '#000', accent: '#00ffff', trim: '#003355' },
@@ -642,6 +919,11 @@ const CABINET_DATA = {
 
   9: {
     label: 'LEVEL 9',
+    // act2.md: "The NES in the center of the room" — a console, not a coin-op.
+    // Debut platform: Famicom/NES, 13 Sept 1985. (VS. Super Mario Bros, the arcade
+    // version, came Feb 1986 — later, so it is not what we draw. See
+    // theme-authoring.md "Draw the platform the game DEBUTED on".)
+    shell: 'console', machine: 'nes',
     keys: 'W O',
     era: '1985',
     colors: { body: '#000820', screen: '#000', accent: '#5c94fc', trim: '#1a3060' },
@@ -674,6 +956,8 @@ const CABINET_DATA = {
 
   10: {
     label: 'LEVEL 10',
+    // act2.md: "A gold-cartridge NES beside a wooden TV." Zelda, NES 1986.
+    shell: 'console', machine: 'nes',
     keys: 'Q P',
     era: '1986',
     colors: { body: '#020804', screen: '#000', accent: '#e8d040', trim: '#443010' },
@@ -715,6 +999,8 @@ const CABINET_DATA = {
 
   11: {
     label: 'LEVEL 11',
+    // act3.md: "A Genesis console." Sonic, Sega Genesis, 23 June 1991.
+    shell: 'console', machine: 'genesis',
     keys: 'V M',
     era: '1991',
     colors: { body: '#010a08', screen: '#000', accent: '#23d353', trim: '#0a3020' },
@@ -750,6 +1036,8 @@ const CABINET_DATA = {
     label: 'LEVEL 12',
     keys: 'B N',
     era: '1991',
+    // Street Fighter II: "8-way joystick + six buttons (three punch, three kick)" — the layout that became the fighting-game standard
+    controls: { stick: '8way',      buttons: 6 },
     colors: { body: '#0c0000', screen: '#000', accent: '#ff4400', trim: '#3a0800' },
     drawScreen(ctx, x, y, w, h) {
       // Sky
@@ -783,6 +1071,8 @@ const CABINET_DATA = {
 
   13: {
     label: 'LEVEL 13',
+    // act3.md: "A computer running the first great CD-ROM game." Myst, 1993.
+    shell: 'console', machine: 'pc',
     keys: 'C ,',
     era: '1993',
     colors: { body: '#04080c', screen: '#000', accent: '#80a0b8', trim: '#1a2838' },
@@ -814,6 +1104,8 @@ const CABINET_DATA = {
 
   14: {
     label: 'LEVEL 14',
+    // act3.md: "A SNES cartridge that made the entire industry stop and stare."
+    shell: 'console', machine: 'snes',
     keys: 'X .',
     era: '1994',
     colors: { body: '#020a00', screen: '#000', accent: '#44cc44', trim: '#0a2a08' },
@@ -855,6 +1147,8 @@ const CABINET_DATA = {
 
   15: {
     label: 'LEVEL 15',
+    // act3.md: "A Game Boy Pocket on a backlit stand." Pokemon, Game Boy 1996.
+    shell: 'console', machine: 'gameboy-pocket',
     keys: 'Z /',
     era: '1996',
     colors: { body: '#060400', screen: '#000', accent: '#ffcc00', trim: '#443300' },
@@ -895,6 +1189,8 @@ const CABINET_DATA = {
 
   16: {
     label: 'LEVEL 16',
+    // act4.md: a PC on a desk. SimCity 2000, Maxis 1993, Mac/DOS.
+    shell: 'console', machine: 'pc',
     keys: '5 6',
     era: '1993',
     colors: { body: '#030810', screen: '#000', accent: '#4488cc', trim: '#0a1a2a' },
@@ -931,6 +1227,8 @@ const CABINET_DATA = {
 
   17: {
     label: 'LEVEL 17',
+    // act4.md: the console in the corner. GoldenEye 007, N64 1997 — "four-player split-screen", a television game.
+    shell: 'console', machine: 'n64', display: 'crt90s',
     keys: '4 7',
     era: '1997',
     colors: { body: '#060606', screen: '#000', accent: '#c8a840', trim: '#2a2010' },
@@ -969,6 +1267,8 @@ const CABINET_DATA = {
 
   18: {
     label: 'LEVEL 18',
+    // act4.md: a PC on a desk. Age of Empires, Ensemble 1997 — the LAN game of the era.
+    shell: 'console', machine: 'pc',
     keys: '3 8',
     era: '1997',
     colors: { body: '#080402', screen: '#000', accent: '#c8840a', trim: '#3a1800' },
@@ -1009,6 +1309,8 @@ const CABINET_DATA = {
 
   19: {
     label: 'LEVEL 19',
+    // act4.md: the console in the corner. Final Fantasy VII, PS1 1997. The machine is GREY; black is the PS2.
+    shell: 'console', machine: 'playstation', display: 'crt90s',
     keys: '2 9',
     era: '1997',
     colors: { body: '#00080a', screen: '#000', accent: '#00e8a8', trim: '#003a28' },
@@ -1082,6 +1384,11 @@ const CABINET_DATA = {
     label: 'LEVEL 21',
     keys: '- =',
     era: '1986',
+    // Out Run: "steering wheel + stick shift (high/low gear) + accelerator/brake pedals"
+    // IMAGERY: the deluxe cabinet is a SIT-DOWN car — the photo shows a real wheel
+    // and two floor pedals. The upright shell here keeps the wheel and shifter on
+    // the panel and puts the pedals down on the base.
+    controls: { stick: 'wheel', buttons: 0, pedals: true },
     colors: { body: '#2a0a2a', screen: '#000', accent: '#ff5aa0', trim: '#4a1a3a' },
     drawScreen(ctx, x, y, w, h) {
       // Sunset sky gradient
@@ -1131,6 +1438,8 @@ const CABINET_DATA = {
     label: 'LEVEL 22',
     keys: '[ ] \\',
     era: '1982',
+    // Q*bert: "four-way joystick rotated 45 degrees to match Q*bert's diagonal movement axes"
+    controls: { stick: '4way-diag', buttons: 0 },
     colors: { body: '#1a0a2a', screen: '#000', accent: '#ff8c1a', trim: '#3a1a4a' },
     drawScreen(ctx, x, y, w, h) {
       // Dark violet background
@@ -1168,6 +1477,13 @@ const CABINET_DATA = {
     label: 'LEVEL 23',
     keys: "` '",
     era: '1980',
+    // Missile Command: "trackball + three fire buttons" (arcade-museum.com; Theurer
+    // chose the trackball for speed over a joystick). IMAGERY-CORRECTED: the photo
+    // (research/wiki/tech/arcade-control-panels.md) shows the trackball on the RIGHT
+    // and the three fire buttons as large YELLOW rectangles to its LEFT — neither
+    // fact is in any text source we hold.
+    controls: { stick: 'trackball', buttons: 3, stickSide: 'right',
+                buttonColor: '#e8c81e', buttonShape: 'wide' },
     colors: { body: '#040404', screen: '#000', accent: '#ff2222', trim: '#2a0a0a' },
     drawScreen(ctx, x, y, w, h) {
       // Black sky
@@ -1302,6 +1618,123 @@ function drawRubberDuck(ctx, x, y) {
 // cabinets AND the bonus acts' cabinets, because they are the same arcade. Only
 // the marquee colours and the SCREEN differ, which is what "a different cabinet"
 // has always meant here.
+// ─── The control panel ──────────────────────────────────────────────────────
+// Every cabinet used to get the same panel: one joystick and two buttons. The
+// game's OWN research says otherwise on nearly every machine, and Trevor caught
+// it (2026-09-13): "we should also look when we should introduce more than a
+// joystick and two buttons... as eventually games got more complex with more
+// buttons, more levers, etc."
+//
+// The panel is the one part of a cabinet a player's hands actually touched, so a
+// wrong one is the same class of error as a wrong screen — and Breakout's was
+// not merely generic, it was FALSE: Breakout has no joystick at all. Its own
+// wiki page says "rotary knob (paddle controller), horizontal movement only."
+//
+// `controls` is therefore a CITED descriptor, and absent means "not yet
+// sourced" — never "assume a joystick". Ground truth is research/wiki/games/*.md
+// and research/arcade-cabinets-by-era.md, per theme-authoring.md's mechanics-
+// fidelity rule; a machine whose controls the wiki does not document is an
+// arcade-historian follow-up, not a licence to improvise.
+//
+//   stick:   'knob' | 'trackball' | 'wheel' | 'none'
+//            | '2way' | '4way' | '4way-diag' | '8way'
+//   buttons: 0-6
+const DEFAULT_CONTROLS = { stick: '8way', buttons: 2 };
+
+// Optional fields, added 2026-09-13 when photographs of real cabinets were read
+// (Trevor: "make sure we base them on actual discovered text AND imagery"):
+//   stickSide:   'left' (default) | 'right'   — Missile Command's trackball sits
+//                RIGHT of its fire buttons, which the text source never said.
+//   buttonColor: overrides the cabinet accent — Missile Command's three fire
+//                buttons are large YELLOW rectangles, not small accent squares.
+//   buttonShape: 'square' (default) | 'wide'
+//   pedals:      true — a driving cabinet's floor pedals, drawn on the base.
+function drawControlPanel(ctx, w, data) {
+  const c = data.controls || DEFAULT_CONTROLS;
+  const n = Math.max(0, Math.min(6, c.buttons === undefined ? DEFAULT_CONTROLS.buttons : c.buttons));
+  const stickRight = c.stickSide === 'right';
+
+  ctx.fillStyle = '#222';
+  ctx.fillRect(10, 46, w - 20, 12);          // the panel itself
+
+  ctx.save();
+  ctx.translate(stickRight ? 14 : 0, 0);     // the device block, left or right
+  drawStickDevice(ctx, c.stick);
+  ctx.restore();
+
+  drawPanelButtons(ctx, n, stickRight ? 11 : 28,
+                   c.buttonColor || data.colors.accent, c.buttonShape);
+}
+
+// Drawn around x12-24; the caller translates it into place.
+function drawStickDevice(ctx, stick) {
+  switch (stick) {
+    case 'none':
+      break;
+    case 'knob':                              // Breakout: a rotary paddle dial
+      ctx.fillStyle = '#555';
+      ctx.fillRect(14, 48, 8, 8);
+      ctx.fillRect(13, 49, 10, 6);
+      ctx.fillStyle = '#ccc';                 // the pointer, so it reads as a DIAL
+      ctx.fillRect(17, 48, 2, 4);
+      break;
+    case 'trackball':                         // Missile Command: a big rolling ball
+      ctx.fillStyle = '#888';
+      ctx.fillRect(13, 47, 10, 10);
+      ctx.fillRect(12, 48, 12, 8);
+      ctx.fillStyle = '#ddd';                 // highlight — a sphere, not a disc
+      ctx.fillRect(15, 49, 3, 3);
+      break;
+    case 'wheel':                             // Out Run: a wheel, and a gear shifter
+      // Drawn as a RING seen from above. The first attempt drew dark spokes on a
+      // dark panel and photographed as a grey plus sign — a steering wheel has to
+      // read as a circle with a hole in it or it is not a steering wheel.
+      ctx.fillStyle = '#9a9a9a';
+      ctx.fillRect(13, 46, 10, 12);           // rim
+      ctx.fillRect(12, 48, 12, 8);
+      ctx.fillStyle = '#222';                 // the hole
+      ctx.fillRect(15, 49, 6, 6);
+      ctx.fillRect(16, 48, 4, 8);
+      ctx.fillStyle = '#9a9a9a';
+      ctx.fillRect(17, 51, 2, 2);             // hub
+      ctx.fillStyle = '#555';                 // the stick shift, beside it
+      ctx.fillRect(30, 50, 2, 6);
+      ctx.fillStyle = '#c8c8c8';
+      ctx.fillRect(29, 48, 4, 3);
+      break;
+    default: {                                // a stick: shaft, ball, and its gate
+      const gate = stick === '4way' || stick === '4way-diag';
+      ctx.fillStyle = '#3a3a3a';
+      if (gate) ctx.fillRect(13, 48, 9, 8);   // a square gate plate reads "restricted"
+      else ctx.fillRect(14, 49, 7, 6);
+      ctx.fillStyle = '#666';
+      ctx.fillRect(16, 48, 3, 8);             // shaft
+      ctx.fillStyle = '#f00';
+      ctx.fillRect(15, 46, 5, 3);             // ball top
+      if (stick === '4way-diag') {            // Q*bert's stick is rotated 45 degrees
+        ctx.fillStyle = '#9a9a9a';            // so its gate points at the CORNERS
+        ctx.fillRect(12, 46, 3, 3);
+        ctx.fillRect(20, 46, 3, 3);
+        ctx.fillRect(12, 55, 3, 3);
+        ctx.fillRect(20, 55, 3, 3);
+      }
+      break;
+    }
+  }
+}
+
+// Up to three across, wrapping to a second row — which is exactly how Street
+// Fighter II's six (three punch, three kick) actually sat.
+function drawPanelButtons(ctx, n, x0, color, shape) {
+  const wide = shape === 'wide';
+  const bw = wide ? 5 : 4, pitch = wide ? 6 : 6;
+  ctx.fillStyle = color;
+  for (let i = 0; i < n; i++) {
+    const col = i % 3, row = Math.floor(i / 3);
+    ctx.fillRect(x0 + col * pitch, (n > 3 ? 47 : 49) + row * 5, bw, wide ? 5 : 4);
+  }
+}
+
 function drawCabinetArt(canvas, data, scale = 2) {
   const w = 56;
   const h = 80;
@@ -1325,15 +1758,7 @@ function drawCabinetArt(canvas, data, scale = 2) {
   ctx.fillRect(sx-1, sy-1, sw+2, sh+2);
   data.drawScreen(ctx, sx, sy, sw, sh);
 
-  ctx.fillStyle = '#222';
-  ctx.fillRect(10, 46, w-20, 12);
-  ctx.fillStyle = '#666';
-  ctx.fillRect(16, 48, 3, 8);
-  ctx.fillStyle = '#f00';
-  ctx.fillRect(15, 46, 5, 3);
-  ctx.fillStyle = data.colors.accent;
-  ctx.fillRect(28, 49, 4, 4);
-  ctx.fillRect(34, 49, 4, 4);
+  drawControlPanel(ctx, w, data);
 
   ctx.fillStyle = '#555';
   ctx.fillRect(w/2-3, 60, 6, 2);
@@ -1350,13 +1775,240 @@ function drawCabinetArt(canvas, data, scale = 2) {
   ctx.fillRect(w-6, 10, 1, 54);
   ctx.globalAlpha = 1;
 
+  // A driving cabinet's floor pedals. Drawn HERE, not in drawControlPanel, because
+  // the panel is painted before the cabinet's base and the base was overpainting
+  // them — they photographed as simply absent.
+  if (data.controls && data.controls.pedals) {
+    ctx.fillStyle = '#8d8d8d';
+    ctx.fillRect(21, 66, 5, 7);
+    ctx.fillRect(30, 66, 5, 7);
+    ctx.fillStyle = '#4a4a4a';
+    ctx.fillRect(21, 72, 5, 2);
+    ctx.fillRect(30, 72, 5, 2);
+  }
+
   // Optional per-cabinet set dressing drawn on the cabinet BODY (not its
   // screen) — see CABINET_DATA[20].drawExtras, the rubber duck.
   if (data.drawExtras) data.drawExtras(ctx, w, h);
 }
 
+// ─── Console stations — the levels that were never coin-ops ─────────────────
+// Acts 2-4 have been drawn as upright arcade cabinets since Act 2 shipped, while
+// the design bible names the actual object for every one of them: L9 "the NES in
+// the center of the room", L10 "a gold-cartridge NES beside a wooden TV", L11 "a
+// Genesis console", L15 "a Game Boy Pocket on a backlit stand"
+// (.claude/rules/levels/act2.md, act3.md). That is the DRAW A REAL THING rule
+// (theme-authoring.md) being violated by roughly twelve of the twenty-five, and
+// it is why the Apple IIe looked out of place beside them: it was the only
+// machine in the row drawn as a machine.
+//
+// The SCREEN is unchanged — `data.drawScreen` still paints the game, era-faithful
+// as before. Only the box around it changes, from a cabinet to the machine the
+// act file names.
+//
+// Per journal F29, each machine is drawn from a PHOTOGRAPH, not from the text
+// silhouette notes alone. NES reference and licence:
+// research/wiki/tech/console-hardware-silhouettes.md §Media.
+function drawConsoleStation(canvas, data, scale = 2) {
+  // A station may paint its own miniature screen. Level 8 needs this: the machine
+  // on the wall is the 1984 original, whose display was TEXT, while the level the
+  // player actually plays is the game's iconic coloured-tetromino look. Two
+  // different true things; `drawStationScreen` lets the wall show the first
+  // without touching js/themes/tetris.js.
+  const w = 56, h = 80;
+  canvas.width = w;
+  canvas.height = h;
+  canvas.style.width  = Math.round(w * scale) + 'px';
+  canvas.style.height = Math.round(h * scale) + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  ctx.fillStyle = '#0a0a12';  ctx.fillRect(0, 0, w, h);      // the room
+  ctx.fillStyle = '#2b2016';  ctx.fillRect(0, 62, w, 18);     // the floor/shelf
+  ctx.fillStyle = '#171009';  ctx.fillRect(0, 68, w, 12);
+
+  if (data.machine === 'elektronika-60') {
+    // A Russian PDP-11 clone at the Dorodnitsyn Computing Center — a small deep
+    // charcoal CRT with a red lamp on its right cheek, sitting on a pale grey
+    // chassis, a pale keyboard slab below, drive bays alongside. Nothing beige,
+    // nothing western. Photograph: research/wiki/media/.../elektronika-60.jpg
+    ctx.fillStyle = '#3a3d42';  ctx.fillRect(12, 4, 34, 26);     // charcoal CRT shell
+    ctx.fillStyle = '#2a2c30';  ctx.fillRect(12, 28, 34, 3);
+    ctx.fillStyle = '#101014';  ctx.fillRect(15, 7, 28, 19);     // the bezel well
+    ctx.save();
+    ctx.beginPath(); ctx.rect(15, 7, 28, 19); ctx.clip();         // nothing escapes the tube
+    (data.drawStationScreen || data.drawScreen)(ctx, 16, 8, 26, 17);
+    ctx.restore();
+    ctx.fillStyle = '#c8202a';  ctx.fillRect(43, 12, 2, 2);      // the red lamp
+    ctx.fillStyle = '#b9b7ae';  ctx.fillRect(10, 31, 38, 8);     // pale chassis
+    ctx.fillStyle = '#8f8d85';  ctx.fillRect(10, 37, 38, 2);
+    ctx.fillStyle = '#2e3034';  ctx.fillRect(34, 33, 12, 3);     // its control strip
+    ctx.fillStyle = '#c8c6bd';
+    for (let i = 0; i < 4; i++) ctx.fillRect(35 + i * 3, 34, 2, 1);
+    ctx.fillStyle = '#26282c';  ctx.fillRect(4, 24, 12, 15);     // two drive bays
+    ctx.fillStyle = '#b9b7ae';
+    ctx.fillRect(6, 27, 8, 4);
+    ctx.fillRect(6, 33, 8, 4);
+    ctx.fillStyle = '#cfcdc4';  ctx.fillRect(10, 43, 38, 8);     // the pale keyboard
+    ctx.fillStyle = '#9b998f';  ctx.fillRect(10, 49, 38, 2);
+    ctx.fillStyle = '#7e7c74';
+    for (let r = 0; r < 2; r++)
+      for (let c = 0; c < 11; c++) ctx.fillRect(12 + c * 3, 44 + r * 3, 2, 2);
+    return;
+  }
+  const handheld = data.machine === 'gameboy-pocket';
+  if (!handheld) {
+    // A console plugs into a TELEVISION; a computer has a MONITOR. Drawing Myst's
+    // 1993 CD-ROM on a wood-veneer television was the first thing that looked
+    // wrong once these were on screen together.
+    const monitor = data.machine === 'pc';
+    const crt90s  = data.display === 'crt90s';
+    if (crt90s) {
+      // A late-90s television is moulded grey plastic, not wood veneer. Act 4 is
+      // a computer room, and the console in the corner of one sat on this, not on
+      // a 1970s sideboard set.
+      ctx.fillStyle = '#6e7076';  ctx.fillRect(4, 3, 48, 44);   // plastic shell
+      ctx.fillStyle = '#4e5056';  ctx.fillRect(4, 42, 48, 5);
+      ctx.fillStyle = '#15151a';  ctx.fillRect(7, 6, 42, 33);   // the bezel well
+      (data.drawStationScreen || data.drawScreen)(ctx, 9, 8, 38, 29);
+      ctx.fillStyle = '#42444a';                                 // speaker grille
+      for (let i = 0; i < 4; i++) ctx.fillRect(42, 41 + i, 7, 1);
+      ctx.fillStyle = '#3ad06a';  ctx.fillRect(8, 43, 2, 2);     // power lamp
+      ctx.fillStyle = '#55575d';  ctx.fillRect(12, 47, 32, 4);   // squat plastic base
+    } else if (monitor) {
+      ctx.fillStyle = '#cec5ac';  ctx.fillRect(6, 3, 44, 42);  // beige plastic monitor
+      ctx.fillStyle = '#9b9480';  ctx.fillRect(6, 42, 44, 3);
+      ctx.fillStyle = '#14141b';  ctx.fillRect(9, 6, 38, 33);  // the bezel well
+      (data.drawStationScreen || data.drawScreen)(ctx, 11, 8, 34, 29);
+      ctx.fillStyle = '#b5ad98';  ctx.fillRect(24, 45, 8, 5);  // stand
+      ctx.fillRect(20, 49, 16, 2);
+    } else {
+      // A wooden television — act2.md L10 says "a wooden TV" in so many words.
+      ctx.fillStyle = '#6b4a2a';  ctx.fillRect(4, 3, 48, 44);  // veneer cabinet
+      ctx.fillStyle = '#4a3320';  ctx.fillRect(4, 43, 48, 4);  // shadowed underside
+      ctx.fillStyle = '#1a1a20';  ctx.fillRect(7, 6, 42, 34);  // the bezel well
+      (data.drawStationScreen || data.drawScreen)(ctx, 9, 8, 38, 30);   // the game itself
+      ctx.fillStyle = '#c8a26a';                               // two tuning knobs
+      ctx.fillRect(50, 12, 3, 4);
+      ctx.fillRect(50, 20, 3, 4);
+      ctx.fillStyle = '#3a2816';                               // legs
+      ctx.fillRect(9, 47, 4, 5);
+      ctx.fillRect(43, 47, 4, 5);
+    }
+  }
+  drawMachine(ctx, data);
+  if (data.drawExtras) data.drawExtras(ctx, w, h);
+}
+
+// One machine each, drawn from the photographs stored in
+// research/wiki/media/console-hardware-silhouettes/ — never from the text notes
+// alone (journal F29). Each keeps to the two or three details that survive here.
+function drawMachine(ctx, data) {
+  switch (data.machine) {
+    case 'nes': {
+      ctx.fillStyle = '#d3d3d3';  ctx.fillRect(8, 53, 28, 9);   // light upper body
+      ctx.fillStyle = '#9a9a9a';  ctx.fillRect(8, 59, 28, 3);   // darker lower band
+      ctx.fillStyle = '#c2c2c2';  ctx.fillRect(11, 54, 17, 4);  // the cartridge door
+      ctx.fillStyle = '#2a2a2e';  ctx.fillRect(30, 53, 4, 6);   // the dark right stripe
+      ctx.fillStyle = '#c8202a';  ctx.fillRect(11, 60, 9, 1);   // "Nintendo" in red
+      ctx.fillStyle = '#7a7a7a';
+      ctx.fillRect(22, 60, 3, 1);
+      ctx.fillRect(26, 60, 3, 1);
+      drawPad(ctx, 39, 55, '#cfcfcf', '#c8202a');
+      break;
+    }
+    case 'genesis': {
+      ctx.fillStyle = '#17171a';  ctx.fillRect(8, 52, 28, 10);  // black slab
+      ctx.fillStyle = '#2e2e33';  ctx.fillRect(10, 53, 9, 4);   // ridged vent strip
+      ctx.fillStyle = '#101013';
+      for (let i = 0; i < 4; i++) ctx.fillRect(10, 53 + i, 9, 1);
+      ctx.fillStyle = '#232327';  ctx.fillRect(24, 52, 11, 8);  // the round cart bay
+      ctx.fillRect(23, 54, 13, 4);
+      ctx.fillStyle = '#d1202a';  ctx.fillRect(26, 55, 8, 2);   // the red GENESIS badge
+      drawPad(ctx, 39, 55, '#1d1d21', '#8a8a90');
+      break;
+    }
+    case 'snes': {
+      ctx.fillStyle = '#dcdcdc';  ctx.fillRect(8, 51, 28, 11);  // pale grey box
+      ctx.fillStyle = '#b4b4b4';  ctx.fillRect(11, 52, 22, 4);  // recessed top panel
+      ctx.fillStyle = '#8f7bc4';  ctx.fillRect(14, 58, 5, 3);   // the PURPLE switches
+      ctx.fillRect(22, 58, 5, 3);
+      ctx.fillStyle = '#9a9a9a';  ctx.fillRect(10, 60, 4, 2);   // controller ports
+      ctx.fillRect(30, 60, 4, 2);
+      drawPad(ctx, 39, 55, '#dcdcdc', '#8f7bc4');
+      break;
+    }
+    case 'n64': {
+      ctx.fillStyle = '#2a2a2e';  ctx.fillRect(8, 51, 28, 11);  // dark charcoal, rounded
+      ctx.fillRect(9, 50, 26, 2);
+      ctx.fillStyle = '#3a3a40';  ctx.fillRect(14, 51, 15, 3);  // cartridge slot on top
+      ctx.fillStyle = '#8e8e96';                                 // FOUR front ports
+      for (let i = 0; i < 4; i++) ctx.fillRect(11 + i * 6, 59, 4, 2);
+      ctx.fillStyle = '#2ba3d6';  ctx.fillRect(20, 56, 2, 2);    // the colour fleck
+      ctx.fillStyle = '#d14a2a';  ctx.fillRect(23, 56, 2, 2);
+      drawPad(ctx, 39, 55, '#c9c9c9', '#2a2a2e');
+      break;
+    }
+    case 'playstation': {
+      ctx.fillStyle = '#c9c6bd';  ctx.fillRect(8, 53, 28, 9);   // GREY. Black is the PS2.
+      ctx.fillStyle = '#b3b0a7';  ctx.fillRect(13, 53, 16, 7);  // the round CD lid
+      ctx.fillRect(12, 55, 18, 4);
+      ctx.fillStyle = '#9d9a92';  ctx.fillRect(19, 56, 4, 2);
+      drawPad(ctx, 39, 55, '#c9c6bd', '#8e8b84');
+      break;
+    }
+    case 'gameboy-pocket': {
+      // A handheld has no television: it IS the screen. act3.md L15 —
+      // "A Game Boy Pocket on a backlit stand."
+      ctx.fillStyle = '#b9bcc0';  ctx.fillRect(17, 12, 22, 46);  // silver-grey body
+      ctx.fillStyle = '#cdd0d4';  ctx.fillRect(19, 15, 18, 20);  // lighter screen bezel
+      ctx.fillStyle = '#1a1a20';  ctx.fillRect(20, 16, 16, 17);
+      data.drawScreen(ctx, 20, 16, 16, 17);                      // the game, dot-matrix
+      ctx.fillStyle = '#26262a';                                 // black cross D-pad
+      ctx.fillRect(21, 42, 6, 2);
+      ctx.fillRect(23, 40, 2, 6);
+      ctx.fillStyle = '#8e9195';                                 // B then A
+      ctx.fillRect(31, 43, 3, 3);
+      ctx.fillRect(35, 41, 3, 3);
+      ctx.fillStyle = '#8e9195';                                 // select / start
+      ctx.fillRect(25, 49, 4, 1);
+      ctx.fillRect(30, 49, 4, 1);
+      ctx.fillStyle = '#9fa2a6';                                 // speaker holes
+      for (let i = 0; i < 3; i++) ctx.fillRect(33 + i * 2, 53, 1, 3);
+      ctx.fillStyle = '#3a3a44';  ctx.fillRect(20, 58, 16, 4);   // the backlit stand
+      break;
+    }
+    case 'pc': {                                                 // a beige desktop + keyboard
+      ctx.fillStyle = '#cec5ac';  ctx.fillRect(8, 51, 30, 9);
+      ctx.fillStyle = '#9b9480';  ctx.fillRect(8, 58, 30, 2);
+      ctx.fillStyle = '#2a2a30';  ctx.fillRect(24, 53, 11, 2);   // 5.25-inch slot
+      ctx.fillRect(24, 56, 7, 1);                                // 3.5-inch slot
+      ctx.fillStyle = '#5fd35f';  ctx.fillRect(36, 56, 2, 2);
+      ctx.fillStyle = '#cec5ac';  ctx.fillRect(40, 55, 13, 6);   // keyboard
+      ctx.fillStyle = '#8b8370';
+      for (let i = 0; i < 4; i++) ctx.fillRect(42 + i * 3, 57, 2, 2);
+      break;
+    }
+  }
+}
+
+// A small gamepad: body, black cross, two face buttons.
+function drawPad(ctx, x, y, body, btn) {
+  ctx.fillStyle = body;       ctx.fillRect(x, y, 13, 7);
+  ctx.fillStyle = '#26262a';  ctx.fillRect(x + 2, y + 2, 4, 2);
+  ctx.fillRect(x + 3, y + 1, 2, 4);
+  ctx.fillStyle = btn;        ctx.fillRect(x + 8, y + 2, 2, 2);
+  ctx.fillRect(x + 11, y + 2, 2, 2);
+  ctx.fillStyle = '#0a0a12';  ctx.fillRect(x - 2, y + 3, 2, 1);  // the cable
+}
+
 function drawCabinet(canvas, levelNum, scale = 2) {
-  drawCabinetArt(canvas, CABINET_DATA[levelNum], scale);
+  const data = CABINET_DATA[levelNum];
+  // `shell` names what this level's machine actually IS. Absent = an upright
+  // arcade cabinet, which is correct for Acts 1 and 5 and is the still-unfixed
+  // default for the rest (docs/ROADMAP.md §3).
+  if (data.shell === 'console') drawConsoleStation(canvas, data, scale);
+  else drawCabinetArt(canvas, data, scale);
 }
 
 // One row of machines, built the same way for every act in the game: a curriculum
