@@ -457,6 +457,32 @@ already how Act 6's hub works). Worth deciding before a third one is built. Note
 new wing must respect the **arcade-cabinet rule** (one game per cabinet, no franchise reuse) and
 that Acts 6+ all sit AFTER the full keyboard is learned, so they may use any key.
 
+**⚠️ AMENDED 2026-09-13 (Trevor) — a bonus wing's unlock now depends on what the wing
+ASKS OF THE PLAYER, not on a blanket rule.** His decision, in his words:
+
+> *"I think the computer room at level 20 instead of 25 makes sense. We can keep the
+> type/create your world levels after the entire keyboard has been unlocked — where the
+> player can choose where their adventure goes next."*
+
+So the line splits cleanly, and the split is about what the room is FOR:
+
+- **Wings you READ and EXPLORE can open earlier.** THE COMPUTER ROOM is hardware history;
+  its content is authored, so its key demands are ours to choose, and Level 20 is the
+  game's own "the computer is the point" beat (binary → `HELLO`) — the strongest narrative
+  doorway available, and wasted at 25. It also lands exactly where a completionist's
+  supply of new cabinets runs dry.
+- **Wings where you MAKE something stay at Level 25.** Act 6's text worlds — and above all
+  "YOUR OWN WORLD", the maker — remain the reward for the full keyboard. Trevor's framing
+  is the reason: that is the point *"where the player can choose where their adventure
+  goes next"*, and choosing your own direction is a graduation, not a waypoint.
+
+Act 7 (the Speedway) is unaffected and stays where it is.
+
+**Mechanically** this means `doorUnlocked` (a single shared predicate in
+`js/ui/cabinet-art.js`, currently `>= DOOR_UNLOCK_LEVEL` for every wing) becomes
+per-wing: a registry row declares its own unlock level. That is one field, and the two
+existing wings keep their current value, so nothing shifts for a player mid-game.
+
 ---
 
 ## 2b — Mobile & tablet support *(design, 2026-09-12 — Trevor)*
@@ -717,6 +743,89 @@ fetch sites are all relative same-origin `/api/*`; `playerName` appears in NO re
   `textContent`, count-only settings row, Escape always exits. An `<img src=x onerror=…>` paste
   reduces to the inert text `imgsrcxonerror`.
 
+### ✅ Audit-wave fixes — the eight-lane pass *(2026-09-13)*
+
+Eight lanes audited the game; every finding was re-verified against artifacts before
+acting, and **two of their diagnoses were wrong while their findings were right**
+(Level 20's counter was occluded by the HUD badge, not clipped by the canvas — and
+the crop that "proved" clipping had itself sliced the glyphs). Fixed:
+
+- **A family's saved game could silently FORK.** `ensureGameForBypass()` used
+  `if (Slots.getActive())`, and `getActive()` returns a slot INDEX — **index 0 is
+  falsy**, so the guard did nothing for the first save every family makes. Typing the
+  documented `joshua` egg after naming yourself created a second identical slot, and
+  the picker's cursor defaulted to the empty orphan. **INV-94** pins the shape.
+- **Level 4's prompt letter was unreadable** — the Galaga formation covered the prompt
+  panel, rendering the magenta "A" on top of a magenta bug. The previous pass's own
+  comment held the answer it did not take ("without shrinking sprites game-wide" — the
+  sprite scale is per-theme). All five ranks kept, now entirely above 0.19H. Its
+  capture beam no longer crosses the keyboard guide either.
+- **Journal L28 again:** Levels 18/19 never set `textAlign`, inherited `'center'`, and
+  rendered "EMPIRE 0/25" as "PIRE 0/25". Measured with a `fillText` probe.
+- **Punctuation keys were 1-2 pixel specks** in the keyboard guide (apostrophe, comma,
+  period, backtick) on the four levels that teach them. The fix already existed for the
+  PROMPT (`SMALL_GLYPH_BOOST`); `isGlyphLabel()` never consulted it, and
+  `.key-box-glyph` SHRINKS labels, so the marks needed their own class.
+- **The one unprompted hint in the whole game did not exist.** `transitions.md` Phase 5
+  and `onboarding.md` have promised a two-hand home-row diagram at the very first
+  prompt since the game was designed; a new child actually got nothing until their
+  first mistake. Built.
+
+**Also fixed in the follow-up pass:**
+
+- **The whole Tetris well was behind the UI.** The audit reported the symptom — "shows
+  a falling piece but NEVER any locked/stacked blocks, even though the LINES counter
+  advanced" — and the cause was one line: `GRID_X/GRID_Y = (canvas - grid) / 2`. The
+  well was CENTRED, putting a 400x640 playfield at 0.34-0.66W by 0.10-0.90H, straight
+  behind both the prompt panel and the keyboard guide. The stack, `lockPiece` and the
+  clear-flash all worked the whole time; nobody could see them. Moved into the LEFT
+  MARGIN, which is not a compromise — a Tetris well is tall and narrow, so it is the
+  shape the well wants. Cells 40px → 24px, and in exchange the well, stack, ghost and
+  line clears are all visible.
+- **"ENTER YOUR NAME"** — the only instruction on the first screen a child reads — was
+  on `--atari-dim`, the shared CHROME grey, at 3.68:1. Promoted out of chrome rather
+  than raising the global a third time (it has already gone `#555` → `#8a8a8a`, and
+  `levels.css` carries two comments about patching it per-surface since): dimming every
+  deliberately-receding surface to rescue one label is the wrong trade. It is not a
+  hint, it is the ask.
+
+**⚠️ TWO OF THE WAVE'S FINDINGS WERE FALSE, and the way they were false matters
+(journal F31).** A lane scored Sonic (L11) and DKC (L14) WEAK and reported them as
+*"PRE-EXISTING, ALREADY-DOCUMENTED open findings... confirmed STILL TRUE today."*
+**Both characters move.** Re-verified by typing 40 keystrokes and capturing
+time-separated frames: Sonic spin-attacks with afterimage trails and speed streaks;
+the Kong runs with a lope cycle, bananas and a shadow. Two independent errors lined up
+and looked like confirmation — the lane sampled only the FIRST PROMPT and the VICTORY
+burst (neither is mid-play, and both themes gate motion on keystrokes by design,
+journal L20), and the document it cross-checked against,
+`docs/validation/liveness-audit-2026-07-12.md`, had been invalidated six days after it
+was written by commit `9ca6932`, which rewrote **20 theme files** and added the exact
+motion it said was missing. That audit is now marked SUPERSEDED, and the two wiki
+"downstream notes" that had copied its verdicts outward are corrected in place.
+**Every other WEAK verdict in that July document has now been re-checked** and the
+results are tabulated in its supersession banner. Summary: **six of the seven are
+resolved** — Pac-Man's ghosts are red/pink/cyan/orange outside the frightened window
+(the palette was always right; a power pellet fired on EVERY completion and early
+patterns are 1-2 keys, so they were blue almost constantly — `pacman.js` now frightens
+every 4th), Tetris was fixed this session, Sonic and DKC were never broken after
+2026-07-18, and Street Fighter II and Out Run were re-scored by lanes with mid-play
+and victory frames.
+
+**One remains open, and it is a JUDGEMENT for Trevor rather than a measurement:
+Level 17 (GoldenEye).** July said "no player characters, no weapons, no visible
+shooting". A 2026-09-13 lane scored it STRONG on the four-quadrant split-screen homage
+alone. Both statements are true — they disagree about whether depicting the **format**
+satisfies `theme-authoring.md`'s "the scene must show the signature mechanic actually
+operating", or whether the **play** (characters, shooting) has to be there. Worth a
+one-line answer before anyone builds to either reading.
+
+**Reported and STILL NOT fixed** (ranked, for a later pass): Level 24's victory is thin beside its neighbours
+(L21/22/23 all show overt kinetic motion in the same window); Levels 7 and 10 are
+near-static mid-play with the payoff concentrated in `victory()`; and the rest of the
+`--atari-dim` band (select hints, cabinet captions, complete-stat labels) sits at
+3.6-4.5:1 — legible in every frame opened, but below the game's own bar, and the
+audit tool is known to read conservatively there.
+
 ### ✅ The 25 cabinet SCREENS audited against their sources *(2026-09-13)*
 
 The standing exposure — *"only the PANELS have been checked against photographs; all 25
@@ -855,12 +964,23 @@ photograph, stored and credited in `research/wiki/media/console-hardware-silhoue
     short walls change and the five-cabinet acts are untouched. The page had the room; it just
     was not spending it.
   - ~~**`docs/screenshots/capture-cards.js` is broken**~~ **IT IS NOT — CORRECTED TWICE.** Two
-    separate doc-audit passes (2026-09-11 and 2026-09-13) reported this script broken. Both were
+    separate doc-audit passes (2026-09-11 and 2026-09-13) reported this script broken — and
+    then a THIRD and FOURTH time in the 2026-09-13 audit wave. All four were
     wrong, and both times it was verified WORKING by running it (`capture-cards.js L13` → exit 0,
     6/6 cards, zero console errors). **The cause of the false report is a COMMENT in the file
     describing the bug that was fixed on 2026-07-28** — read as present tense. The comment has
-    been rewritten to say so explicitly. *Worth generalizing: a comment describing a past failure
+    been rewritten to say so explicitly. *Worth generalizing, now FOUR-FOR-FOUR: a description of a past failure
     is not evidence of a current one, and "I read the code" is not the same claim as "I ran it."*
+    **The fourth instance moved the diagnosis on:** the script's own comment had already been
+    rewritten, so that time the false report came from `docs/features/history-cards.md`, whose
+    paragraph opened *"capture-cards.js **fixed** (2026-07-27/28)"* and then described the old
+    bug at length — and the description is what travelled, not the headline. So the fix is not
+    "reword one comment" but a WRITING RULE: **when documenting a resolved failure, lead with
+    the resolution and the date it was last verified, and mark the history explicitly as
+    history.** That paragraph now opens "WORKS. Do not report it as broken." with the
+    last-verified command and result, and the post-mortem is fenced below it. Same shape as the
+    "do not do X with no do Y beside it" lesson in theme-authoring.md: **the words a reader
+    lands on first are the ones that travel.**
 
 ### ✅ Act 7 "THE SPEEDWAY" — BUILT 2026-09-13 (Phase 0 + Phase 1, five-lane swarm)
 

@@ -110,9 +110,17 @@
   margin-bottom: 30px;
 }
 
+/* a11y, 2026-09-13: this is the ONLY instruction on the first screen a child
+   ever reads, and it was on --atari-dim (the game's CHROME grey, shared with
+   hints, subtitles and cabinet captions) — measured at 3.68:1 against the 4.5
+   bar. The global --atari-dim has already been raised once (from #555) and the
+   comments in levels.css show it being patched per-surface since; raising it a
+   third time to rescue one label would dim-wash every other surface that
+   deliberately recedes. So this label is promoted OUT of chrome instead, which
+   is what it always was: it is not a hint, it is the ask. */
 .name-label {
   font-size: 8px;
-  color: var(--atari-dim);
+  color: #cfcfcf;
   margin-bottom: 12px;
   letter-spacing: 2px;
 }
@@ -790,6 +798,21 @@
 
 .key-box.active-key.key-box-glyph {
   font-size: 13px;
+}
+
+/* The opposite problem to .key-box-glyph, on the same four keys the prompt
+   already special-cases (hud.js SMALL_GLYPH_BOOST). Press Start 2P renders an
+   apostrophe, comma, period or backtick as a 1-2 PIXEL SPECK, so at the box's
+   normal size those keys read as empty. .key-box-glyph SHRINKS long labels;
+   these need the reverse. Sized so the mark is unmistakable without breaking
+   the key's frame, and nudged up for the marks that sit on the baseline. */
+.key-box-mark {
+  font-size: clamp(16px, calc(var(--key-size, 44px) * 0.52), 24px);
+  line-height: 1;
+}
+
+.key-box.active-key.key-box-mark {
+  font-size: clamp(18px, calc(var(--key-size, 44px) * 0.58), 26px);
 }
 
 

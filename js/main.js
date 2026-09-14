@@ -1,6 +1,6 @@
 import * as Audio from './audio.js';
 import { LEVELS, FINGER_MAP } from './levels.js';
-import { updateHUD, showFingerHint, displayKey, renderKeyboard, renderPrompt, computeWPM, renderQuarters, flashBonusQuarter } from './ui/hud.js';
+import { updateHUD, showFingerHint, showHomeRowDiagram, displayKey, renderKeyboard, renderPrompt, computeWPM, renderQuarters, flashBonusQuarter } from './ui/hud.js';
 import { showScreen, applyLevelTheme, renderReadyScreen, renderSlotsScreen, renderCollectionScreen, createStars } from './ui/screens.js';
 import { renderSelectScreen, updateSelectHighlight, navigateAct, navigateWithinAct, selectByPosition, isLevelLocked, focusedDoor, focusedWingEntry, focusDoor, clearDoorFocus } from './ui/cabinet-art.js';
 import { Themes, activeTheme, stopAll } from './themes/index.js';
@@ -1516,6 +1516,23 @@ function startGame() {
   renderPrompt(state, level, firstPattern);
   startSurvivalPatternTimer(firstPattern);
 
+  // THE ONE UNPROMPTED HINT IN THE WHOLE GAME (transitions.md Phase 5,
+  // levels/onboarding.md §Design Rules). It is shown exactly once — at Level 1,
+  // on a game that has never completed Level 1 — because "the player has zero
+  // context yet". Every other hint in this game answers a mistake; this one
+  // arrives before the child can make one.
+  //
+  // The latch needs NO new storage, matching the eighth-key confession's trick
+  // (js/main.js) of deriving a first-time flag from progress that is already
+  // recorded: once Level 1 has ever been completed on this save, the diagram
+  // never appears again — including on a replay, which is correct, because a
+  // player replaying Level 1 is by definition no longer contextless.
+  if (!state.freePlay && state.level === 1) {
+    let firstEver = false;
+    try { firstEver = !getProgress().completed['1']; } catch { firstEver = false; }
+    if (firstEver) showHomeRowDiagram();
+  }
+
   stopAll();
   const theme = activeTheme(state.level);
   if (theme) theme.start();
@@ -2004,7 +2021,17 @@ function initKeyboardNotice() {
 // names themselves renames this game rather than getting a second one.
 function ensureGameForBypass() {
   try {
-    if (Slots.getActive()) return;
+    // `getActive()` returns the active slot's INDEX, and **index 0 is falsy**.
+    // Written as `if (Slots.getActive()) return`, this guard failed for slot 0 —
+    // which is every family's FIRST save, i.e. the single most common case in the
+    // game. Confirmed by a playtest lane, 2026-09-13, from a real cold open: name
+    // yourself, then type the documented `joshua` easter egg the game itself
+    // rewards you for finding, and you silently get a SECOND slot with the same
+    // name. On reload the picker shows two identical rows and the cursor defaults
+    // to the empty orphan, so Space resumes the wrong one and the collected card
+    // is gone. Not a punishment in the One Rule sense, but a silent progress fork
+    // a family could neither explain nor undo. Compare against null explicitly.
+    if (Slots.getActive() !== null) return;
     Slots.createSlot(settings.playerName || 'Player One');
   } catch { /* storage refused — the bypass still works, it just won't persist */ }
 }
