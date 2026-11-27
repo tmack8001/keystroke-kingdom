@@ -25,7 +25,7 @@
 
 ### 1.1 ⚠️ Merge `static-hosting-2026-09` → `main` — the highest-stakes item on this board
 
-`main` has not moved since **2026-07-28** (`797c95c`). **60 commits** sit unmerged.
+`main` has not moved since **2026-07-28** (`797c95c`). **83 commits** sit unmerged (counted 2026-11-26; recount with `git rev-list --count main..static-hosting-2026-09`).
 
 Pages serves the repo root of `main` with no build step, so **every push to `main` is a deploy** — which
 means everything built since July is invisible to actual players: Act 7 THE SPEEDWAY, THE HARDWARE wing,
@@ -79,7 +79,7 @@ Proposals and specs with no implementation. Detail for each is in `roadmap-histo
 | **A `moth` card at Level 11** | Decided 2026-09-18; research in flight | Nudges toward the select-screen moth egg. ⚠️ **Two traps:** the moth did NOT coin "bug" (predates 1947, per CHM) — the logbook says *"first actual case of bug being found"*, i.e. the first bug FOUND, not the first use of the word; and it must not retell L13's `grace` card, which is about Hopper's popularising role |
 | **Keyboard cards, Phase 2a** — `, . / - [ ] \ ` '` (`docs/specs/semicolon-teaching-beat.md` §5.9) | The mechanism and the semicolon shipped (see `roadmap-history.md`) | **Each symbol needs its own arcade-historian pass BEFORE any player text.** Open question Q-P2a: how the comma/period/slash code lessons reach the Level 20 terminal (default: one quiet extra line under the couplet, only when the save owns the card). `=` gets no card (`1=1`/`1==1` already teach it) |
 | **Keyboard cards, Phase 2b** — `( ) { } :` | Blocked | Needs the engine input contract extended first (`js/main.js` input regex rejects them; CLAUDE.md marks it "do not break") |
-| **Topical card collections + card detail view** | Trevor's idea 2026-10-31: math / programming / hacking / tech culture / the keyboard | A SEPARATE spec: a `topic` tag on every card in every bank (the field is reserved on `KEY_CARDS`), gallery grouped by topic, and the detail view that finally shows a card's `codeFact`. Needs a curator pass over all 84 cards |
+| **Topical card collections + card detail view** (`docs/specs/topical-card-collections.md`) | Spec written 2026-11-04; nothing built. Today a card's fact is shown once, at LEVEL COMPLETE, and can never be re-read: the gallery shows word + title only and has no cursor | **Awaiting Trevor**: 6 questions in spec §11 (the 10-topic vocabulary and its draft assignment of all 85 cards in Appendix A; Space opening a card in the gallery; how topic shelves count). Then 3 phases: topics as data → BY TOPIC view (`T`) → cursor + detail panel (shows the keyboard card's `codeFact` once that save has cleared L20). Bank counts, picker ★ and saves never change. Invariants reserved INV-200..219 |
 | **The math-vs-code symbol sub-theme** | Proof pair shipped (`1=1` / `1==1` at L21); the `;` entry is **superseded** by the L13 keyboard card | The rest of the map: `,` L13, `.` L14, `//` L15, `[ ]` L22, and the Shift cluster at L24. These stay *arcade history* cards (a moment in time); the keyboard-card mechanism covers what a key is *called and does* |
 | **Visual theme selector** | Theming is modular (CSS vars per level); no settings row | `js/settings.js` ROWS has no theme entry |
 | **Mobile Tier A** (tablet + Bluetooth keyboard) | Works today, unverified | Schedule portrait/landscape layout verification |
@@ -98,9 +98,6 @@ Each verified open against source by the 2026-09-16 audit.
 
 ### Player-facing
 
-> **Landed 2026-10-30/31 (UNCOMMITTED until the final gate passes):** the persona-playtest fix waves —
-> see `roadmap-history.md` for what was verified. If no commit exists for it, reconciliation was missed.
-
 - **Still open from the persona waves** (each seen by a persona tester; none fixed):
   - **Per-slot difficulty — its own PR.** `kk-settings` is global, so one save's Survival/WIZARD reaches
     every other game. Needs `product.md` §Save Slots edited FIRST, then tests, then code, then
@@ -112,6 +109,7 @@ Each verified open against source by the 2026-09-16 audit.
   - **No escape hatch on a first Mystery viewing** — by ruling nothing skips it (~50 s); if a child is
     distressed there is no exit. Revisit if a real child finds it long.
   - **Level 13 beat polish** (found by the final play gate; none blocking): the caption is ~9 px and sits 4 px above the keyboard (a 5-year-old will not read it; the glow and the card carry the lesson); Escape/pause drops the caption for that play and it does not return on resume (the card is already credited); the comma prompt follows the beat while a caption naming the semicolon is above it (the two glyphs look alike in Press Start 2P).
+  - **Survival HUD reads `QUARTERS .` for a single coin** (persona playtest 2026-11-07, speedrunner:survival) — a plural label over one coin; decide whether one coin should read `QUARTER`.
   - **ERASE ALL leaves `kk-friends` and `kk-stories`** (only `kk-slots` goes). "YOUR SETTINGS STAY" is
     true but does not mention friends; decide whether ERASE ALL should wipe them.
   - **L21's opening screen says TYPE YOUR NAME**, but L21 is dash and equals (`js/fullcircle.js`).
@@ -159,6 +157,8 @@ Each verified open against source by the 2026-09-16 audit.
   cache-derived values.
 
 ### Tooling & tests
+- **`scripts/playtest.mjs` persona report undercounts typed keys.** A mash that happens to hit the prompt's correct key is not pushed to `pctx.typed` (`scripts/playtest.mjs` ~1528-1533), so the report's typed log can omit letters of a word that was in fact completed (seed 7 logged `semicol` for `semicolon`). The One Rule verdict is unaffected; the decision-trace hash is reproducible. Fix by recording the pressed token.
+- **Full integration needs the Mac awake (`caffeinate -dimsu`).** 2026-11-08: without it single tests took 450–1000 s and the suite failed on timeouts (a file that takes 46 s awake took 1026 s). With `caffeinate -dimsu` the whole suite passed 339/339 in ~49 min. The Makefile now uses `-dimsu`; a bare `node --test tests/integration/*.test.mjs` from a backgrounded terminal still stalls — wrap it. Still worth profiling why the suite is ~49 min.
 - **The new history-card sound has never been HEARD.** `Audio.historyCard()` is verified to fire on
   all three reveal paths and to create **zero** WebAudio nodes when sound is off (measured by
   instrumenting `createOscillator`/`createBufferSource`/`createGain`) — but headless cannot hear, and
