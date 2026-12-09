@@ -1415,13 +1415,20 @@
 .select-wall-door {
   cursor: default;
   pointer-events: none;
-  margin-right: 20px;
+  /* A divider, so the wall reads as DOOR | machines — you walk the machines, you
+     do not walk to the door (Trevor, 2026-12-09: it looked pickable). */
+  margin-right: 28px;
+  padding-right: 28px;
+  border-right: 2px dashed #3a3a3a;
+  /* Smaller than a machine: a doorway is part of the wall, not a cabinet. */
+  transform: scale(0.82);
+  transform-origin: bottom center;
 }
 
 /* It recedes by being dimmer ART, not dimmer TEXT — its label keeps the same
    readable --atari-dim every cabinet label uses (css/base.css: #555 failed WCAG
    across a dozen classes and was raised for exactly this reason). */
-.select-wall-door canvas { filter: brightness(0.72); }
+.select-wall-door canvas { filter: grayscale(0.7) brightness(0.6); }
 
 .select-prompt {
   font-size: 8px;

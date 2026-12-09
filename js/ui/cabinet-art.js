@@ -2269,8 +2269,12 @@ function renderWingAct(state, wing) {
     specs.push({
       className: 'select-cabinet select-wall-door',
       draw: (canvas) => wing.door.art(canvas, 2),
-      label: wing.door.label,
-      keys: wing.door.hint,
+      // Say what it IS. It used to wear the wing's own name ("THE BACK ROOM",
+      // "THE HARDWARE") in the same card as the cabinets, and a player — Trevor
+      // included — reached for it as if it were a machine. It is the door they came
+      // in by: a ◀ says "behind you", and the hint says so in words.
+      label: '\u25C0 THE DOOR',
+      keys: 'YOU CAME IN THIS WAY',
     });
   }
 

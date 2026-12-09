@@ -2347,3 +2347,17 @@ it has `paths:` frontmatter, and three were also `@`-imported. Commit `6543b0d` 
 - Checks: `make test-fast` 518 pass / 0 fail; the two Survival integration suites 16/16. Not played in a
   browser by a person or the game-player agent; the label change is a one-word HUD text swap.
 
+---
+
+## 2026-12-09 — The back-wall door no longer looks like a cabinet (Trevor)
+
+On the Act 7 and Act 8 walls the entry door was drawn as a cabinet-sized card under the wing's own name
+("THE BACK ROOM", "THE HARDWARE"), and Trevor reached for it as if it were pickable. It was always set
+dressing (`pointer-events: none`, never a cursor target); it just did not look like it. In
+`js/ui/cabinet-art.js` `renderWingAct` its label is now `◀ THE DOOR` with the hint `YOU CAME IN THIS WAY`,
+and `css/screens.css` `.select-wall-door` draws it smaller, greyer, and behind a dashed divider. Act 6 is
+unchanged: its door IS the target, so it keeps its own name. Pinned by
+`tests/unit/wall-door-affordance.test.mjs`. Checked in frames of the Act 7 and Act 8 walls; `make test-fast`
+520 pass / 0 fail, `tests/integration/speedway.test.mjs` 17/17. `docs/screenshots/speedway/00-the-speedway-door.png`
+refreshed.
+
