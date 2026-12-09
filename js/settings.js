@@ -360,7 +360,9 @@ const ROWS = [
     label: 'THANKS AND CREDITS',
     values: [null],
     display: () => '',
-    descriptor: () => 'THE OPEN-SOURCE CREATORS BEHIND THE GAME',
+    // No descriptor line: Settings is already close to the bottom of an 800px window, and the label
+    // plus PRESS RETURN say all there is to say.
+    descriptor: () => '',
     active: () => true,
     action: true,
     editor: 'credits',

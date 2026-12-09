@@ -1894,9 +1894,9 @@
 }
 .credits-row {
   display: grid;
-  grid-template-columns: 300px 1fr 1fr;
+  grid-template-columns: 340px 1fr 1.1fr;
   gap: 16px;
-  font-size: 6px;
+  font-size: 7px;
   letter-spacing: 1px;
   line-height: 1.7;
   text-align: left;

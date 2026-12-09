@@ -39,6 +39,14 @@ async function openCredits(page) {
   assert.equal(await readScreen(page), 'credits-screen', 'Enter opened THANK YOU');
 }
 
+// Settings → title. Tab (and Escape) both save and close Settings, so every test that opens it
+// via Tab must leave it first, or its next Tab would close it instead.
+async function backToTitle(page) {
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(SETTLE);
+  assert.equal(await readScreen(page), 'title-screen', 'Escape from Settings returned to the title');
+}
+
 describe('THANKS AND CREDITS', () => {
   let g;
   const requests = [];
@@ -57,6 +65,7 @@ describe('THANKS AND CREDITS', () => {
     await g.page.keyboard.press('Escape');
     await g.page.waitForTimeout(SETTLE);
     assert.equal(await readScreen(g.page), 'settings-screen', 'Escape went back, never trapped');
+    await backToTitle(g.page);
   });
 
   test('it credits every project in js/credits.js, with its licence, and states the project licence', {
@@ -74,6 +83,7 @@ describe('THANKS AND CREDITS', () => {
     await g.page.keyboard.press('Escape');
     await g.page.waitForTimeout(SETTLE);
     assert.equal(await readScreen(g.page), 'settings-screen');
+    await backToTitle(g.page);
   });
 
   test('the credits screen is read-only: nothing on it is a link, input or button', {
@@ -85,6 +95,7 @@ describe('THANKS AND CREDITS', () => {
     assert.equal(n, 0);
     await g.page.keyboard.press('Escape');
     await g.page.waitForTimeout(SETTLE);
+    await backToTitle(g.page);
   });
 
   test('the pixel font loads from this server, and nothing was requested from any other origin', {
