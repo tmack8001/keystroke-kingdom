@@ -1,3 +1,18 @@
+/* Press Start 2P, served from THIS repo (css/fonts/), never from Google Fonts.
+   A <link> to fonts.googleapis.com sends every visitor's IP address - children's
+   included - to a third party on every page load, which the project's own rule
+   forbids (security.md rule 6) and the README's "no account, no ads" promise
+   contradicts. The font is SIL Open Font License 1.1; its licence text ships beside
+   it (css/fonts/OFL.txt) as the licence requires. The path is relative to THIS
+   stylesheet, so it resolves under the /keystroke-kingdom/ prefix on Pages too. */
+@font-face {
+  font-family: 'Press Start 2P';
+  src: url('fonts/PressStart2P-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;

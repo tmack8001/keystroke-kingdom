@@ -1867,3 +1867,46 @@
 /* A pair of arrows reads as one control (up down), not an arrow and a label. */
 .tri + .tri { margin-left: -0.5em; }
 .slot-cursor .tri { margin-right: 0; }
+
+/* THANK YOU — the credits screen (Settings → THANKS AND CREDITS). One grid row per project:
+   name, what it does, who made it and under what licence. Built in js/main.js renderCredits(). */
+.credits-intro {
+  font-size: 7px;
+  color: #999;
+  letter-spacing: 1px;
+  line-height: 1.9;
+  margin: -14px 0 18px;
+  max-width: 760px;
+}
+.credits-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: min(1100px, 92vw);
+}
+.credits-group {
+  font-size: 7px;
+  color: var(--crt-green);
+  text-shadow: 0 0 6px var(--crt-green);
+  letter-spacing: 2px;
+  margin-top: 14px;
+  text-align: left;
+}
+.credits-row {
+  display: grid;
+  grid-template-columns: 300px 1fr 1fr;
+  gap: 16px;
+  font-size: 6px;
+  letter-spacing: 1px;
+  line-height: 1.7;
+  text-align: left;
+}
+.credits-name { color: var(--crt-amber); }
+.credits-role { color: #b0b0b0; }
+.credits-by { color: var(--atari-dim); }
+.credits-license {
+  margin-top: 22px;
+  font-size: 6px;
+  color: var(--crt-green);
+  letter-spacing: 2px;
+}

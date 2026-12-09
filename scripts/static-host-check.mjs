@@ -139,6 +139,35 @@ if (absoluteRefs.length) {
 }
 console.log(`  ${refs.size} local asset reference(s) checked`);
 
+// ── 2b. url(...) references INSIDE the local stylesheets ─────────────────
+// index.html's href/src sweep stops at the .css file itself, so a font or image a stylesheet
+// pulls in (the self-hosted Press Start 2P, css/fonts/) was invisible to this gate: a font that
+// 404s on the published host fails SILENTLY (the browser falls back to monospace and the whole
+// game looks wrong). Each url() resolves against ITS stylesheet, exactly as a browser does.
+let cssUrls = 0;
+for (const ref of [...refs].filter((r) => /\.css(\?|$)/i.test(r)).sort()) {
+  const cssUrl = new URL(ref, indexUrl).href;
+  const css = await getText(cssUrl);
+  if (!css.ok) continue;                       // already reported as an ASSET 404 above
+  const urlRe = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)/g;
+  let um;
+  while ((um = urlRe.exec(css.text)) !== null) {
+    const u = (um[1] ?? um[2] ?? um[3] ?? '').trim();
+    if (!u || u.startsWith('#') || u.startsWith('data:')) continue;
+    if (!isLocalRef(u)) {
+      failures.push(`  THIRD-PARTY URL in ${ref}: ${u} (the game must not load from another origin)`);
+      continue;
+    }
+    if (u.startsWith('/')) {
+      failures.push(`  ABSOLUTE PATH in ${ref}: ${u} (breaks any non-root host)`);
+      continue;
+    }
+    cssUrls++;
+    record('  CSS url() 404', new URL(u.split('#')[0], cssUrl).href, await probe(new URL(u.split('#')[0], cssUrl).href));
+  }
+}
+console.log(`  ${cssUrls} url() reference(s) inside local stylesheets checked`);
+
 // ── 3. the ES-module import graph ────────────────────────────────────────
 // A static regex crawl from the page's module entry points reaches every file
 // the browser will ever request — INCLUDING lazily-loaded ones.
