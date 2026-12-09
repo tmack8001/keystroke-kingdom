@@ -2198,12 +2198,9 @@ export function renderSelectScreen(state) {
     : '';
   $('select-act-label').textContent = `${freePlayPrefix}ACT ${act.num}  ·  ${act.name}  ·  ${act.era}`;
 
-  const promptEl = $('select-prompt');
-  if (promptEl.dataset.base === undefined) {
-    promptEl.dataset.base = promptEl.textContent;
-  }
-  promptEl.textContent = promptEl.dataset.base
-    + (state.freePlay ? '  ·  F: FREE PLAY ON' : '  ·  F: FREE PLAY OFF');
+  // Only the suffix is dynamic: the rest of the prompt carries drawn ↑ ↓ markers (.tri) that
+  // rewriting the whole element's text would flatten away.
+  $('select-prompt-fp').textContent = state.freePlay ? '  ·  F: FREE PLAY ON' : '  ·  F: FREE PLAY OFF';
 
   const prevAct = ACTS[actIdx - 1];
   navLine($('select-act-prev'), 'up', prevAct ? `ACT ${prevAct.num}  —  ${prevAct.name}` : '');
@@ -2253,9 +2250,7 @@ function renderWingAct(state, wing) {
   $('select-act-label').textContent =
     `ACT ${wing.num}  ·  ${wing.name}  ·  ${wingEra(wing)}`;
 
-  const promptEl = $('select-prompt');
-  if (promptEl.dataset.base === undefined) promptEl.dataset.base = promptEl.textContent;
-  promptEl.textContent = promptEl.dataset.base;
+  $('select-prompt-fp').textContent = '';   // a bonus act's wall has no Free Play toggle
 
   const prevWing = wings[idx - 1];
   const lastAct = ACTS[ACTS.length - 1];

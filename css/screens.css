@@ -1863,3 +1863,7 @@
 .tri-up   { border-left: 0.42em solid transparent; border-right: 0.42em solid transparent; border-bottom: 0.7em solid currentColor; }
 .tri-down { border-left: 0.42em solid transparent; border-right: 0.42em solid transparent; border-top: 0.7em solid currentColor; }
 .tri-left { border-top: 0.42em solid transparent; border-bottom: 0.42em solid transparent; border-right: 0.7em solid currentColor; }
+.tri-right { border-top: 0.42em solid transparent; border-bottom: 0.42em solid transparent; border-left: 0.7em solid currentColor; }
+/* A pair of arrows reads as one control (up down), not an arrow and a label. */
+.tri + .tri { margin-left: -0.5em; }
+.slot-cursor .tri { margin-right: 0; }

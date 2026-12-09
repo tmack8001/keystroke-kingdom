@@ -17,6 +17,7 @@
 // boot line "wrong" — only not-yet-right. Escape always walks out.
 
 import * as Audio from '../audio.js';
+import { fillArrowText } from '../ui/canvas-arrows.js';
 import { STATIONS } from './stations.js';
 import { stationCards, pickGuaranteedStationCard } from '../history-cards.js';
 
@@ -333,7 +334,7 @@ function drawMenu() {
   ctx.textAlign = 'center';
   ctx.fillStyle = DIM;
   ctx.font = `${Math.round(H * 0.017)}px "Press Start 2P", monospace`;
-  ctx.fillText('↑ ↓ WALK · SPACE SIT DOWN · ESC BACK TO THE ARCADE', W / 2, H * 0.79);
+  fillArrowText(ctx, '↑ ↓ WALK · SPACE SIT DOWN · ESC BACK TO THE ARCADE', W / 2, H * 0.79);
 }
 
 function drawStation() {

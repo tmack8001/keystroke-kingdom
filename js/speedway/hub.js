@@ -31,6 +31,7 @@
 //   { id, title, year, tier, variant, eraRank, lapChars, drawScene(ctx, W, H, s) }
 
 import * as Track from './track.js';
+import { fillArrowText } from '../ui/canvas-arrows.js';
 import { formatLapTime } from './track.js';
 import { readRecord } from './ghost.js';
 
@@ -230,7 +231,7 @@ function renderMenu() {
     ctx.shadowBlur = sel ? 10 : 3;
     ctx.globalAlpha = sel ? 1 : 0.72;
     const label = String(t.title).toUpperCase() + (t.year ? `   ${t.year}` : '');
-    ctx.fillText((sel ? '▸  ' : '   ') + label, W / 2, y);
+    fillArrowText(ctx, (sel ? '▸  ' : '   ') + label, W / 2, y);
     ctx.shadowBlur = 0;
 
     // The keepsake line. Facts only, and it is IMPOSSIBLE for it to show a minus:
@@ -245,7 +246,7 @@ function renderMenu() {
 
   ctx.font = `${sub}px "Press Start 2P", monospace`;
   ctx.fillStyle = PAL.dim;
-  ctx.fillText('↑ ↓ CHOOSE    ·    SPACE TO DRIVE    ·    ESC: BACK TO THE ARCADE',
+  fillArrowText(ctx, '↑ ↓ CHOOSE    ·    SPACE TO DRIVE    ·    ESC: BACK TO THE ARCADE',
     W / 2, Math.round(H * 0.9));
 
   ctx.textBaseline = 'alphabetic';

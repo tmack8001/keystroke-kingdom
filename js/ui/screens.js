@@ -111,7 +111,14 @@ export function renderSlotsScreen(state, slots) {
 
     const cursor = document.createElement('span');
     cursor.className = 'slot-cursor';
-    cursor.textContent = i === state.slotsSelected ? '▶' : ' ';
+    if (i === state.slotsSelected) {
+      const tri = document.createElement('span');
+      tri.className = 'tri tri-right';
+      tri.setAttribute('aria-hidden', 'true');
+      cursor.appendChild(tri);
+    } else {
+      cursor.textContent = ' ';
+    }
 
     const num = document.createElement('span');
     num.className = 'slot-num';
@@ -151,7 +158,14 @@ export function renderSlotsScreen(state, slots) {
   newRow.className = 'slot-row slot-new' + (slots.length === state.slotsSelected ? ' selected' : '');
   const nc = document.createElement('span');
   nc.className = 'slot-cursor';
-  nc.textContent = slots.length === state.slotsSelected ? '▶' : ' ';
+  if (slots.length === state.slotsSelected) {
+    const tri = document.createElement('span');
+    tri.className = 'tri tri-right';
+    tri.setAttribute('aria-hidden', 'true');
+    nc.appendChild(tri);
+  } else {
+    nc.textContent = ' ';
+  }
   const nl = document.createElement('span');
   nl.className = 'slot-name slot-new-label';
   nl.textContent = '+ NEW GAME';

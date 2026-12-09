@@ -15,6 +15,7 @@ import * as ImFriend from './imfriend.js';
 import { GreenDragon } from './greendragon.js';
 import { GlimmerDeep, Whisperwood } from './tile-worlds.js';
 import { enterLabel } from '../key-label.js';
+import { fillArrowText } from '../ui/canvas-arrows.js';
 
 let canvas, ctx, animId;
 let active = false;
@@ -150,7 +151,7 @@ function renderMenu() {
     ctx.shadowColor = ctx.fillStyle;
     ctx.shadowBlur = sel ? 10 : 4;
     ctx.globalAlpha = sel ? 1 : 0.7;
-    ctx.fillText((sel ? '▸  ' : '   ') + w.name, W / 2, y);
+    fillArrowText(ctx, (sel ? '▸  ' : '   ') + w.name, W / 2, y);
     ctx.shadowBlur = 0;
     ctx.font = `${tag}px "Press Start 2P", monospace`;
     ctx.fillStyle = PAL.hint;
@@ -161,7 +162,7 @@ function renderMenu() {
 
   ctx.font = `${sub}px "Press Start 2P", monospace`;
   ctx.fillStyle = PAL.hint;
-  ctx.fillText(`↑ ↓ CHOOSE    ·    SPACE / ${enterLabel()}    ·    ESC: BACK TO THE ARCADE`, W / 2, Math.round(H * 0.88));
+  fillArrowText(ctx, `↑ ↓ CHOOSE    ·    SPACE / ${enterLabel()}    ·    ESC: BACK TO THE ARCADE`, W / 2, Math.round(H * 0.88));
 
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = 'rgba(0,0,0,0.10)';

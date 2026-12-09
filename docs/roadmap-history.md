@@ -2376,3 +2376,20 @@ the triangle centre is within ~0.5 zoomed px of the caps' centre on all three li
 `speedway` integration 21/21. Other typed arrows (`▶` slot cursors, the key-hint line's glyphs) are not
 touched and may show the same low-sitting; not reported.
 
+---
+
+## 2026-12-09 — Every other typed arrow is now a drawn triangle (Trevor)
+
+Follow-on to the same day's nav-triangle fix: the remaining typed arrows sat low against their text and
+looked different on every visitor's machine (Press Start 2P's glyphs are small and low; a fallback font
+supplies them elsewhere). DOM: the select prompt's `↑ ↓`, the card-gallery hint, the Settings and Blocked
+Words hints (`&uarr; &darr; &larr; &rarr;`, entity-encoded and so missed by the first glyph search), and the
+save-slot `▶` cursors are `.tri` spans (`css/screens.css`; new `.tri-right`). Canvas: a new
+`js/ui/canvas-arrows.js` `fillArrowText(ctx, text, x, y)` draws `↑ ↓ ▸` as paths centred on the capitals'
+measured ink (each takes one monospace cell, so menu rows keep their alignment); used by the Speedway,
+Text Worlds, Hardware and IM-friend hint lines and the Speedway and Text Worlds `▸` menu cursors. The
+select prompt now rewrites only its `#select-prompt-fp` suffix, so its drawn arrows are not flattened.
+Pinned by `tests/unit/canvas-arrows.test.mjs`. Checked in frames of every screen above; `make test-fast`
+527 pass, `make static-host-check` PASS (71 modules), `make test-integration` 339/339. Left alone: the
+keycap legends `⇧ ⌫ ␣`, which are key symbols, not navigation arrows.
+
