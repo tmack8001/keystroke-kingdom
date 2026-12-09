@@ -2332,3 +2332,18 @@ it has `paths:` frontmatter, and three were also `@`-imported. Commit `6543b0d` 
   and `--index` regenerated (L54 views). The lint first failed on `docs/features/QUICK-MAP.md`, which is an
   inventory, not a feature page, so `scripts/wiki-search.mjs` now skips it like `README.md`. The full
   `make test` integration run was not repeated after this commit (339/339 on the previous tree).
+
+---
+
+## 2026-12-09 — Two small playtest findings closed
+
+- **Survival HUD plural label.** One coin read `QUARTERS ●`. The label is now its own element
+  (`hud-quarters-label`, `index.html`) and `renderQuarters` (`js/ui/hud.js`) writes `QUARTER` when the run's
+  total is 1, `QUARTERS` otherwise. The mercy spare coin makes a 1-quarter run total 2, so it correctly
+  reads plural then. Pinned by `tests/unit/quarters-label-singular.test.mjs`.
+- **Persona typed-log undercount.** A mash key that equalled the prompt's token advanced the word but was
+  never pushed to `pctx.typed` (`scripts/playtest.mjs`, mash case), so the report could show `semicol` for
+  `semicolon`. It is now recorded. The One Rule verdict and the decision-trace hash are unaffected.
+- Checks: `make test-fast` 518 pass / 0 fail; the two Survival integration suites 16/16. Not played in a
+  browser by a person or the game-player agent; the label change is a one-word HUD text swap.
+
