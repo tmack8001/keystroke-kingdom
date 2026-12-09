@@ -1,5 +1,6 @@
 import * as Audio from './audio.js';
 import { LEVELS, FINGER_MAP } from './levels.js';
+import { PROJECT, groupedComponents, licenseLabel } from './credits.js';
 import { updateHUD, showFingerHint, showHomeRowDiagram, displayKey, renderKeyboard, renderPrompt, computeWPM, renderQuarters, flashBonusQuarter, showKeyNameCaption, hideKeyNameCaption, glowGuideKey } from './ui/hud.js';
 import { showScreen as showScreenRaw, applyLevelTheme, renderReadyScreen, renderSlotsScreen, renderCollectionScreen, collectionShelves, scrollCollection, revealCollection, createStars } from './ui/screens.js';
 import { renderSelectScreen, updateSelectHighlight, navigateAct, navigateWithinAct, selectByPosition, isLevelLocked, focusedDoor, focusedWingEntry, focusDoor, clearDoorFocus } from './ui/cabinet-art.js';
@@ -2429,6 +2430,8 @@ function handleSettingsKey(e) {
         ? 'NO SAVED GAMES TO ERASE. RESET ANYWAY?'
         : n === 1 ? 'ERASE 1 SAVED GAME?' : `ERASE ALL ${n} SAVED GAMES?`;
       $('settings-erase-confirm').classList.remove('hidden');
+    } else if (row.action && row.editor === 'credits') {
+      openCredits();
     } else if (row.action && row.editor === 'blockwords') {
       // Save the current settings first (cheap, keeps kk-settings consistent),
       // then open the dedicated free-text editor. Escape there returns here.
@@ -2439,6 +2442,55 @@ function handleSettingsKey(e) {
     saveSettings(settings);
     closeSettings();
   }
+}
+
+// ─── Thanks and credits ──────────────────────────────────────────────────
+// Read-only. Built from js/credits.js — the same list THIRD-PARTY-NOTICES.md and the SBOM are
+// generated from — with createElement + textContent only (security.md rule 1). No addresses are
+// drawn: kids retype what they see, and nothing on screen should be a live URL (rule 6's spirit).
+
+function renderCredits() {
+  const list = $('credits-list');
+  list.textContent = '';
+  for (const g of groupedComponents()) {
+    const head = document.createElement('div');
+    head.className = 'credits-group';
+    head.textContent = g.heading;
+    list.appendChild(head);
+    for (const c of g.items) {
+      const row = document.createElement('div');
+      row.className = 'credits-row';
+      const name = document.createElement('span');
+      name.className = 'credits-name';
+      name.textContent = c.name.toUpperCase();
+      const role = document.createElement('span');
+      role.className = 'credits-role';
+      role.textContent = c.role.toUpperCase();
+      const by = document.createElement('span');
+      by.className = 'credits-by';
+      by.textContent = `${c.author} · ${licenseLabel(c)}`.toUpperCase();
+      row.append(name, role, by);
+      list.appendChild(row);
+    }
+  }
+  $('credits-license').textContent =
+    `${PROJECT.name} IS ${PROJECT.license} LICENSED · ${PROJECT.year} ${PROJECT.holder}`.toUpperCase();
+}
+
+function openCredits() {
+  renderCredits();
+  showScreen('credits', state);
+}
+
+function closeCredits() {
+  renderSettingsScreen();
+  showScreen('settings', state);
+}
+
+function handleCreditsKey(e) {
+  e.preventDefault();
+  // Escape (and Enter/Space, the "I'm done" keys everywhere else) go back to Settings.
+  if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') closeCredits();
 }
 
 // ─── Blocked-words editor (parent-facing free-text safety control) ──────────
@@ -3203,6 +3255,10 @@ document.addEventListener('keydown', (e) => {
 
     case 'blockwords':
       handleBlockWordsKey(e);
+      break;
+
+    case 'credits':
+      handleCreditsKey(e);
       break;
 
     case 'victory':

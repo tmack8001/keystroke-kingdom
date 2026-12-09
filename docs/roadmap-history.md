@@ -2393,3 +2393,25 @@ Pinned by `tests/unit/canvas-arrows.test.mjs`. Checked in frames of every screen
 527 pass, `make static-host-check` PASS (71 modules), `make test-integration` 339/339. Left alone: the
 keycap legends `⇧ ⌫ ␣`, which are key symbols, not navigation arrows.
 
+---
+
+## 2026-12-09 — Ready to be public: licence, self-hosted font, credits, SBOM (Trevor)
+
+The repo was already public with no licence and the page asked Google for its font on every load. Trevor's
+rulings: real game names are fine; his daughter's name in the repo is fine; add the MIT licence and an
+open-source thanks as part of the SBOM; download the font so Google never sees a visitor's IP.
+
+- **MIT licence** — `LICENSE` (the unmerged `origin/add-mit-license` commit, cherry-picked).
+- **Font self-hosted** — Press Start 2P (SIL OFL 1.1) in `css/fonts/` with `OFL.txt`, `@font-face` in
+  `css/base.css`; the Google Fonts `<link>` is gone. Fetched from the `google/fonts` source repo and
+  hash-pinned (`js/credits.js` `sha256`). Old and new builds diffed pixel for pixel: text identical.
+- **One list, three outputs** — `js/credits.js` feeds the in-game **Settings → THANKS AND CREDITS** screen
+  (`renderCredits`, `js/main.js`), `THIRD-PARTY-NOTICES.md` and a CycloneDX 1.5 `sbom.cdx.json`
+  (`node scripts/gen-credits.mjs [--check]`). Licences verified against each project's repo, not memory.
+- **Privacy guards** — `tests/static/no-third-party-requests.test.mjs` (index.html + every stylesheet; bites
+  — checked by putting the Google link back), `tests/integration/settings-credits.test.mjs` (a real browser,
+  every request checked against the game's own origin, run twice), and a `url()` crawl in
+  `scripts/static-host-check.mjs` (fails with exit 2 if the font is missing). `security.md` rule 6 amended.
+- README: privacy sentence, licence and thanks. `make test-fast` 534 pass / 0 fail; Settings, boot and
+  credits integration suites 64/64; static-host-check PASS (82 resources).
+

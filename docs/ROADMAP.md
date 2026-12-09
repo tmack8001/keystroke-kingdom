@@ -40,6 +40,22 @@ commits stale, and the published static-host gate keeps failing until merge.
 
 **Gate:** Trevor plays through and approves.
 
+### 1.1a Before the public link goes out *(opened 2026-12-09; the repo is already public)*
+
+The licence, self-hosted font, credits screen, notices and SBOM are done (see `roadmap-history.md`
+2026-12-09). Still open:
+
+- **Third-party plugin bundles are committed.** `.obsidian/plugins/{dataview,smart-connections,
+  templater-obsidian}/main.js` are other people's built code in a public repo: Templater is **AGPL-3.0**
+  and Smart Connections uses its own **Smart Plugins License Agreement**, neither covered by this
+  project's MIT. Recommended: stop tracking `.obsidian/plugins/` (keep `community-plugins.json`, which
+  names them) and say in the README to install them from Obsidian. **Needs Trevor's OK** — it changes
+  his vault setup on other machines. Until then `THIRD-PARTY-NOTICES.md` lists them honestly.
+- **GitHub "About" box** has no homepage URL or topics (`gh repo edit`) — outward-facing, Trevor's call.
+- **`/security-review`** before merging (new DOM built in `renderCredits`, a new settings row, new
+  static/integration tests) per `.claude/rules/security.md` §When to re-run.
+- Optional: a `SECURITY.md` (where to report a problem) and a short `CONTRIBUTING.md`.
+
 ### 1.2 The Stats Cabinet — unbuilt
 Documented in `.claude/rules/product.md`; no screen, no code (`grep -rni "stats.cabinet" js/ index.html`
 → zero). Remaining tenants: accuracy-over-time graph, keys-learned timeline, words unlocked, session

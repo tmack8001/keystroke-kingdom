@@ -48,7 +48,14 @@ HTML, shell, or JavaScript.
 5. **No dynamic code.** No `eval`, `new Function`, string `setTimeout`/`setInterval`,
    or runtime `<script>` construction. *Check:* `grep -rnE "\beval\(|new Function\(" js/`
    must return nothing.
-6. **No EXTERNAL network calls from game code.** The game never phones home — no
+6. **No EXTERNAL network calls from game code — and none from the page either.** *(Added
+   2026-12-09: `index.html` used to `<link>` Press Start 2P from fonts.googleapis.com, which sent
+   every visitor's IP address — children's included — to Google on every load, while this rule
+   and the README both said the page keeps to itself. The font is now served from `css/fonts/`
+   with its OFL licence beside it. Enforced by `tests/static/no-third-party-requests.test.mjs`
+   (index.html and every stylesheet), `tests/integration/settings-credits.test.mjs` (a real
+   browser, every request checked against the game's own origin) and `static-host-check`'s
+   `url()` crawl. A new asset is vendored into the repo, never linked.)* The game never phones home — no
    fetch/XHR/beacons/analytics/external URLs at runtime. Kids retype what they see;
    nothing on screen should be a live address (established easter-egg rule, now a
    security rule). *Narrow exception (Trevor, 2026-07-12, for local word generation):*

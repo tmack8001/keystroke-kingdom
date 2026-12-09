@@ -354,6 +354,20 @@ const ROWS = [
     },
   },
   {
+    // Opens the THANK YOU screen (main.js openCredits): the open-source creators the game is
+    // built with, from js/credits.js. Read-only, nothing to change, Escape returns here.
+    key: 'credits',
+    label: 'THANKS AND CREDITS',
+    values: [null],
+    display: () => '',
+    // No descriptor line: Settings is already close to the bottom of an 800px window, and the label
+    // plus PRESS RETURN say all there is to say.
+    descriptor: () => '',
+    active: () => true,
+    action: true,
+    editor: 'credits',
+  },
+  {
     key: 'erase',
     label: 'ERASE ALL PROGRESS',
     values: [null],

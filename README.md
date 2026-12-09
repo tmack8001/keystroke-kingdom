@@ -15,6 +15,9 @@ to modern particle light as the keyboard unlocks — because typing unlocks the 
 Free, in your browser, nothing to install. No account, no ads, no cost — to you or to us.
 Open it, press Space, and type.
 
+It keeps to itself: the page loads everything from this repository — even its font — and makes no
+request to any other site, so nobody learns who is playing. Saved games stay in your own browser.
+
 Best on a real keyboard at a desktop-sized window (the game is built around ten fingers on
 home row; touch keyboards and small screens aren't supported yet). Sound is on by default —
 click once if your browser is holding audio back, or turn it off in Settings (**Tab**).
@@ -174,5 +177,19 @@ Ollama reachable → the same silent static fallback as everywhere else.
 | `docs/screenshots/` | Canonical per-level captures (`node docs/screenshots/capture-all.js`) |
 | `docs/a11y/` | Reusable contrast audit + baselines |
 | `scripts/static-host-check.mjs` | The published-site gate (assets + module graph, no browser) |
+| `LICENSE` · `THIRD-PARTY-NOTICES.md` · `sbom.cdx.json` | MIT licence; the open-source projects the game stands on; a CycloneDX bill of materials (generated from `js/credits.js` by `node scripts/gen-credits.mjs`) |
+| `css/fonts/` | The Press Start 2P pixel font and its licence (SIL OFL 1.1), served from here, never from a CDN |
+
+## License and thanks
+
+Keystroke Kingdom is released under the [MIT License](LICENSE). The pixel font is
+[Press Start 2P](https://github.com/google/fonts/tree/main/ofl/pressstart2p) under the SIL Open
+Font License 1.1 (its text is in [`css/fonts/OFL.txt`](css/fonts/OFL.txt)).
+
+The game stands on a lot of free work. Everyone it is built, run and tested with is credited in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), in a machine-readable software bill of
+materials ([`sbom.cdx.json`](sbom.cdx.json), CycloneDX 1.5), and in the game itself:
+**Settings (Tab) → THANKS AND CREDITS**. All three are generated from one list, `js/credits.js`,
+so they cannot drift apart (`node scripts/gen-credits.mjs --check`).
 
 *This is a living project. Built with love by a dad and his daughter.*

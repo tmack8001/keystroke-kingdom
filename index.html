@@ -20,7 +20,6 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0b0e1a">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/levels.css">
 <link rel="stylesheet" href="css/screens.css">
@@ -232,6 +231,17 @@
     &nbsp;&middot;&nbsp; BACKSPACE (EMPTY BOX) REMOVES
     &nbsp;&middot;&nbsp; ESC BACK
   </div>
+</div>
+
+<!-- THANKS AND CREDITS — the open-source creators the game stands on (Settings → THANKS AND
+     CREDITS). Everything inside #credits-list is built by js/main.js renderCredits() from the single
+     list in js/credits.js, with textContent only (security.md rule 1). -->
+<div class="screen hidden" id="credits-screen">
+  <div class="settings-title">THANK YOU</div>
+  <div class="credits-intro">THIS GAME STANDS ON THE WORK OF PEOPLE WHO SHARE THEIR TOOLS FOR FREE.</div>
+  <div class="credits-list" id="credits-list"></div>
+  <div class="credits-license" id="credits-license"></div>
+  <div class="settings-hint-bottom">ESC BACK</div>
 </div>
 
 <!-- LEVEL SELECT (WarGames) -->

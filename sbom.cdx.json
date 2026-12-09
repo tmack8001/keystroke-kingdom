@@ -1,0 +1,472 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:7d961c78-17e3-418d-b3d5-7df26ac821ec",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "bom-ref": "keystroke-kingdom",
+      "name": "Keystroke Kingdom",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/tmack8001/keystroke-kingdom"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "file",
+      "bom-ref": "kk:press-start-2p",
+      "name": "Press Start 2P",
+      "author": "The Press Start 2P Project Authors",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/google/fonts/tree/main/ofl/pressstart2p"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "034c77f1f05ec89421e4a63f0e3a4ca1ecf852cc6d2bf611f126f275728e017d"
+        }
+      ],
+      "properties": [
+        {
+          "name": "keystroke-kingdom:role",
+          "value": "the pixel letters on every screen"
+        },
+        {
+          "name": "keystroke-kingdom:group",
+          "value": "letters"
+        },
+        {
+          "name": "keystroke-kingdom:file",
+          "value": "css/fonts/PressStart2P-Regular.ttf"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "kk:go",
+      "name": "Go",
+      "author": "The Go Authors",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/golang/go"
+        }
+      ],
+      "properties": [
+        {
+          "name": "keystroke-kingdom:role",
+          "value": "runs the game on your own computer"
+        },
+        {
+          "name": "keystroke-kingdom:group",
+          "value": "server"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "kk:ollama",
+      "name": "Ollama",
+      "author": "Ollama",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/ollama/ollama"
+        }
+      ],
+      "properties": [
+        {
+          "name": "keystroke-kingdom:role",
+          "value": "thinks up fresh words on your own computer"
+        },
+        {
+          "name": "keystroke-kingdom:group",
+          "value": "server"
+        }
+      ]
+    },
+    {
+      "type": "container",
+      "bom-ref": "kk:distroless",
+      "name": "distroless",
+      "author": "The distroless authors (GoogleContainerTools)",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/GoogleContainerTools/distroless"
+        }
+      ],
+      "properties": [
+        {
+          "name": "keystroke-kingdom:role",
+          "value": "a tiny, safe box to ship the server in"
+        },
+        {
+          "name": "keystroke-kingdom:group",
+          "value": "server"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "kk:nodejs",
+      "name": "Node.js",
+      "author": "Node.js contributors",
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/nodejs/node"
+        }
+      ],
+      "properties": [
+        {
+          "name": "keystroke-kingdom:role",
+          "value": "runs the tests that keep the game honest"
+        },
+        {
+          "name": "keystroke-kingdom:group",
+          "value": "workshop"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "kk:playwright",
+      "name": "Playwright",
+      "author": "Microsoft Corporation",
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/microsoft/playwright"
+        }
+      ],
+      "properties": [
+        {
+          "name": "keystroke-kingdom:role",
+          "value": "plays the game like a robot, to find bugs"
+        },
+        {
+          "name": "keystroke-kingdom:group",
+          "value": "workshop"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "kk:python",
+      "name": "Python",
+      "author": "Python Software Foundation",
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "id": "Python-2.0"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/python/cpython"
+        }
+      ],
+      "properties": [
+        {
+          "name": "keystroke-kingdom:role",
+          "value": "a quick web server for trying the game out"
+        },
+        {
+          "name": "keystroke-kingdom:group",
+          "value": "workshop"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "kk:ffmpeg",
+      "name": "FFmpeg",
+      "author": "The FFmpeg developers",
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-2.1-or-later"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/FFmpeg/FFmpeg"
+        }
+      ],
+      "properties": [
+        {
+          "name": "keystroke-kingdom:role",
+          "value": "turns the robot's playthroughs into video"
+        },
+        {
+          "name": "keystroke-kingdom:group",
+          "value": "workshop"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "kk:jq",
+      "name": "jq",
+      "author": "Stephen Dolan and contributors",
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/jqlang/jq"
+        }
+      ],
+      "properties": [
+        {
+          "name": "keystroke-kingdom:role",
+          "value": "reads and checks settings files"
+        },
+        {
+          "name": "keystroke-kingdom:group",
+          "value": "workshop"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "kk:git-lfs",
+      "name": "Git LFS",
+      "author": "GitHub, Inc. and Git LFS contributors",
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/git-lfs/git-lfs"
+        }
+      ],
+      "properties": [
+        {
+          "name": "keystroke-kingdom:role",
+          "value": "keeps the big playthrough video"
+        },
+        {
+          "name": "keystroke-kingdom:group",
+          "value": "workshop"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "kk:homebrew",
+      "name": "Homebrew",
+      "author": "The Homebrew contributors",
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-2-Clause"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/Homebrew/brew"
+        }
+      ],
+      "properties": [
+        {
+          "name": "keystroke-kingdom:role",
+          "value": "installs the tools above on a Mac"
+        },
+        {
+          "name": "keystroke-kingdom:group",
+          "value": "workshop"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "kk:obsidian-dataview",
+      "name": "Dataview (Obsidian plugin)",
+      "version": "0.5.68",
+      "author": "Michael Brenan",
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/blacksmithgu/obsidian-dataview"
+        }
+      ],
+      "properties": [
+        {
+          "name": "keystroke-kingdom:role",
+          "value": "lists the research notes as tables"
+        },
+        {
+          "name": "keystroke-kingdom:group",
+          "value": "notes"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "kk:obsidian-templater",
+      "name": "Templater (Obsidian plugin)",
+      "version": "2.23.1",
+      "author": "SilentVoid13",
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "id": "AGPL-3.0-only"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/SilentVoid13/Templater"
+        }
+      ],
+      "properties": [
+        {
+          "name": "keystroke-kingdom:role",
+          "value": "stamps out new research pages"
+        },
+        {
+          "name": "keystroke-kingdom:group",
+          "value": "notes"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "kk:obsidian-smart-connections",
+      "name": "Smart Connections (Obsidian plugin)",
+      "version": "4.5.3",
+      "author": "Jobsi, Inc.",
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "Smart Plugins License Agreement"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/brianpetro/obsidian-smart-connections"
+        }
+      ],
+      "properties": [
+        {
+          "name": "keystroke-kingdom:role",
+          "value": "finds related research notes"
+        },
+        {
+          "name": "keystroke-kingdom:group",
+          "value": "notes"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "keystroke-kingdom",
+      "dependsOn": [
+        "kk:press-start-2p",
+        "kk:go",
+        "kk:ollama",
+        "kk:distroless"
+      ]
+    }
+  ]
+}
