@@ -2332,3 +2332,64 @@ it has `paths:` frontmatter, and three were also `@`-imported. Commit `6543b0d` 
   and `--index` regenerated (L54 views). The lint first failed on `docs/features/QUICK-MAP.md`, which is an
   inventory, not a feature page, so `scripts/wiki-search.mjs` now skips it like `README.md`. The full
   `make test` integration run was not repeated after this commit (339/339 on the previous tree).
+
+---
+
+## 2026-12-09 — Two small playtest findings closed
+
+- **Survival HUD plural label.** One coin read `QUARTERS ●`. The label is now its own element
+  (`hud-quarters-label`, `index.html`) and `renderQuarters` (`js/ui/hud.js`) writes `QUARTER` when the run's
+  total is 1, `QUARTERS` otherwise. The mercy spare coin makes a 1-quarter run total 2, so it correctly
+  reads plural then. Pinned by `tests/unit/quarters-label-singular.test.mjs`.
+- **Persona typed-log undercount.** A mash key that equalled the prompt's token advanced the word but was
+  never pushed to `pctx.typed` (`scripts/playtest.mjs`, mash case), so the report could show `semicol` for
+  `semicolon`. It is now recorded. The One Rule verdict and the decision-trace hash are unaffected.
+- Checks: `make test-fast` 518 pass / 0 fail; the two Survival integration suites 16/16. Not played in a
+  browser by a person or the game-player agent; the label change is a one-word HUD text swap.
+
+---
+
+## 2026-12-09 — The back-wall door no longer looks like a cabinet (Trevor)
+
+On the Act 7 and Act 8 walls the entry door was drawn as a cabinet-sized card under the wing's own name
+("THE BACK ROOM", "THE HARDWARE"), and Trevor reached for it as if it were pickable. It was always set
+dressing (`pointer-events: none`, never a cursor target); it just did not look like it. In
+`js/ui/cabinet-art.js` `renderWingAct` its label is now `◀ THE DOOR` with the hint `YOU CAME IN THIS WAY`,
+and `css/screens.css` `.select-wall-door` draws it smaller, greyer, and behind a dashed divider. Act 6 is
+unchanged: its door IS the target, so it keeps its own name. Pinned by
+`tests/unit/wall-door-affordance.test.mjs`. Checked in frames of the Act 7 and Act 8 walls; `make test-fast`
+520 pass / 0 fail, `tests/integration/speedway.test.mjs` 17/17. `docs/screenshots/speedway/00-the-speedway-door.png`
+refreshed.
+
+---
+
+## 2026-12-09 — Nav arrows vertically centred on their text (Trevor)
+
+The `▲` `▼` `◀` markers on the select screen (act lines, the wall door's label) and the card gallery's
+`MORE ABOVE` / `MORE BELOW` sat low against their text: Press Start 2P's triangle glyphs are small and
+drawn low in the line box, so no CSS on a typed glyph centres them. They are now CSS-drawn triangles
+(`.tri`, `css/screens.css`) built by `navLine` (`js/ui/cabinet-art.js`) and in `index.html`, coloured by
+`currentColor` so every dimming rule still applies. Calibrated by measuring rendered ink rows at 6x zoom:
+the line box centre sat 0.14em below the capitals' centre, so the triangle is lifted by that; afterwards
+the triangle centre is within ~0.5 zoomed px of the caps' centre on all three lines. Pinned by
+`tests/unit/wall-door-affordance.test.mjs`. `make test-fast` 521 pass / 0 fail; `collection-gallery` and
+`speedway` integration 21/21. Other typed arrows (`▶` slot cursors, the key-hint line's glyphs) are not
+touched and may show the same low-sitting; not reported.
+
+---
+
+## 2026-12-09 — Every other typed arrow is now a drawn triangle (Trevor)
+
+Follow-on to the same day's nav-triangle fix: the remaining typed arrows sat low against their text and
+looked different on every visitor's machine (Press Start 2P's glyphs are small and low; a fallback font
+supplies them elsewhere). DOM: the select prompt's `↑ ↓`, the card-gallery hint, the Settings and Blocked
+Words hints (`&uarr; &darr; &larr; &rarr;`, entity-encoded and so missed by the first glyph search), and the
+save-slot `▶` cursors are `.tri` spans (`css/screens.css`; new `.tri-right`). Canvas: a new
+`js/ui/canvas-arrows.js` `fillArrowText(ctx, text, x, y)` draws `↑ ↓ ▸` as paths centred on the capitals'
+measured ink (each takes one monospace cell, so menu rows keep their alignment); used by the Speedway,
+Text Worlds, Hardware and IM-friend hint lines and the Speedway and Text Worlds `▸` menu cursors. The
+select prompt now rewrites only its `#select-prompt-fp` suffix, so its drawn arrows are not flattened.
+Pinned by `tests/unit/canvas-arrows.test.mjs`. Checked in frames of every screen above; `make test-fast`
+527 pass, `make static-host-check` PASS (71 modules), `make test-integration` 339/339. Left alone: the
+keycap legends `⇧ ⌫ ␣`, which are key symbols, not navigation arrows.
+

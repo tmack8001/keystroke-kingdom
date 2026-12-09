@@ -36,6 +36,7 @@
 
 import * as Audio from '../audio.js';
 import { enterLabel } from '../key-label.js';
+import { fillArrowText } from '../ui/canvas-arrows.js';
 import { sendChat } from '../chat.js';
 import {
   CURATED,
@@ -483,7 +484,7 @@ function renderPicker(W, H) {
   const hint = canForget
     ? `↑ ↓ CHOOSE  ·  ${enterLabel()} CHAT  ·  X FORGET  ·  ESC BACK`
     : `↑ ↓ CHOOSE  ·  ${enterLabel()} / SPACE CHAT  ·  ESC BACK`;
-  ctx.fillText(hint, W / 2, Math.round(H * 0.9));
+  fillArrowText(ctx, hint, W / 2, Math.round(H * 0.9));
 
   if (forgetId) drawForgetConfirm(W, H);
   ctx.textBaseline = 'alphabetic';
@@ -567,7 +568,7 @@ function renderMake(W, H) {
     const sm = Math.max(9, Math.floor(W * 0.011));
     ctx.font = `${sm}px "Press Start 2P", monospace`;
     ctx.fillStyle = PAL.dim;
-    ctx.fillText(`↑ ↓ CHOOSE  ·  ${enterLabel()} to keep going`, W / 2, Math.round(H * 0.82));
+    fillArrowText(ctx, `↑ ↓ CHOOSE  ·  ${enterLabel()} to keep going`, W / 2, Math.round(H * 0.82));
   }
 
   ctx.font = `${Math.max(9, Math.floor(W * 0.01))}px "Press Start 2P", monospace`;

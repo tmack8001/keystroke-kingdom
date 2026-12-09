@@ -100,10 +100,10 @@
          there is". These markers, not the scrollbar, ARE the affordance — a
          macOS overlay scrollbar measures 0px wide and is invisible until you
          already know to scroll, which is the wrong way round for a child. -->
-    <div class="collection-more collection-more-up hidden" id="collection-more-up">▲  MORE ABOVE</div>
-    <div class="collection-more hidden" id="collection-more">▼  MORE BELOW</div>
+    <div class="collection-more collection-more-up hidden" id="collection-more-up"><span class="tri tri-up" aria-hidden="true"></span>MORE ABOVE</div>
+    <div class="collection-more hidden" id="collection-more"><span class="tri tri-down" aria-hidden="true"></span>MORE BELOW</div>
   </div>
-  <div class="collection-hint">↑ ↓ SCROLL &middot; ★ FOUND &middot; ??? KEEP PLAYING &middot; ESC BACK</div>
+  <div class="collection-hint"><span class="tri tri-up" aria-hidden="true"></span><span class="tri tri-down" aria-hidden="true"></span>SCROLL &middot; ★ FOUND &middot; ??? KEEP PLAYING &middot; ESC BACK</div>
 </div>
 
 <!-- READY SCREEN -->
@@ -141,7 +141,7 @@
     <div class="hud-line hidden" id="hud-mistakes-line">MISSES <span class="hud-value" id="hud-mistakes">0</span></div>
     <div class="hud-line">STREAK <span class="hud-value" id="hud-streak">0</span></div>
     <div class="hud-line hidden" id="hud-wpm-line">SPEED <span class="hud-value" id="hud-wpm">--</span> WPM</div>
-    <div class="hud-line hidden" id="hud-quarters-line">QUARTERS <span class="hud-value" id="hud-quarters">● ● ●</span></div>
+    <div class="hud-line hidden" id="hud-quarters-line"><span id="hud-quarters-label">QUARTERS</span> <span class="hud-value" id="hud-quarters">● ● ●</span></div>
     <div class="hud-bonus hidden" id="hud-bonus">BONUS QUARTER</div>
   </div>
   <div class="game-area">
@@ -200,7 +200,7 @@
   <div class="settings-erase-confirm settings-harder-confirm hidden" id="settings-harder-confirm">
     <span id="settings-harder-text">YOU CHOSE 1979 RULES — KEEP IT?</span> <kbd>Y</kbd> / <kbd>N</kbd>
   </div>
-  <div class="settings-hint-bottom">&uarr; &darr; SELECT &nbsp;&middot;&nbsp; &larr; &rarr; CHANGE &nbsp;&middot;&nbsp; ESC SAVE &amp; EXIT</div>
+  <div class="settings-hint-bottom"><span class="tri tri-up" aria-hidden="true"></span><span class="tri tri-down" aria-hidden="true"></span>SELECT &nbsp;&middot;&nbsp; <span class="tri tri-left" aria-hidden="true"></span><span class="tri tri-right" aria-hidden="true"></span>CHANGE &nbsp;&middot;&nbsp; ESC SAVE &amp; EXIT</div>
 </div>
 
 <!-- BLOCKED WORDS EDITOR — parent-facing free-text safety control (additive only) -->
@@ -228,7 +228,7 @@
   <div class="blockwords-list" id="blockword-list"></div>
   <div class="settings-hint-bottom">
     TYPE + <kbd data-enter-key>ENTER</kbd> ADDS
-    &nbsp;&middot;&nbsp; &uarr; &darr; PICK
+    &nbsp;&middot;&nbsp; <span class="tri tri-up" aria-hidden="true"></span><span class="tri tri-down" aria-hidden="true"></span>PICK
     &nbsp;&middot;&nbsp; BACKSPACE (EMPTY BOX) REMOVES
     &nbsp;&middot;&nbsp; ESC BACK
   </div>
@@ -242,7 +242,7 @@
   <div class="select-act-label" id="select-act-label"></div>
   <div class="select-cabinets" id="select-cabinets"></div>
   <div class="select-act-next" id="select-act-next"></div>
-  <div class="select-prompt" id="select-prompt">1-5 OR &lt; &gt; TO SELECT  ·  ↑ ↓ TO CHANGE ACT</div>
+  <div class="select-prompt" id="select-prompt">1-5 OR &lt; &gt; TO SELECT  ·  <span class="tri tri-up" aria-hidden="true"></span><span class="tri tri-down" aria-hidden="true"></span>TO CHANGE ACT<span id="select-prompt-fp"></span></div>
   <div class="select-hint"><span data-enter-key>ENTER</span> TO START / ESC TO CANCEL</div>
 </div>
 

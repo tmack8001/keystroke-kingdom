@@ -130,6 +130,9 @@ export function renderQuarters(remaining, total) {
     dots.push(i < remaining ? '●' : '○');
   }
   $('hud-quarters').textContent = dots.join(' ');
+  // One coin reads QUARTER, never a plural label over a single dot.
+  const label = $('hud-quarters-label');
+  if (label) label.textContent = total === 1 ? 'QUARTER' : 'QUARTERS';
 }
 
 export function flashBonusQuarter() {

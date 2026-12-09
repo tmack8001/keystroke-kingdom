@@ -1374,6 +1374,9 @@ async function personaAction(pctx, a) {
         const before = await psnap(page);
         if (!playable(before)) break;
         await pressChecked(pctx, 'mash', key, before);
+        // A mash key that IS the prompt's token is a correct press that advanced the word;
+        // record it, or the typed log omits letters of a word that was in fact completed.
+        if (key === before.token) pctx.typed.push(key);
         await pwait(pctx, a.gapMs, { scale: false });
       }
       await firstShot(pctx, 'mash', `a ${a.keys.length}-key mash burst`);

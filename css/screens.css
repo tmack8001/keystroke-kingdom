@@ -1415,13 +1415,20 @@
 .select-wall-door {
   cursor: default;
   pointer-events: none;
-  margin-right: 20px;
+  /* A divider, so the wall reads as DOOR | machines — you walk the machines, you
+     do not walk to the door (Trevor, 2026-12-09: it looked pickable). */
+  margin-right: 28px;
+  padding-right: 28px;
+  border-right: 2px dashed #3a3a3a;
+  /* Smaller than a machine: a doorway is part of the wall, not a cabinet. */
+  transform: scale(0.82);
+  transform-origin: bottom center;
 }
 
 /* It recedes by being dimmer ART, not dimmer TEXT — its label keeps the same
    readable --atari-dim every cabinet label uses (css/base.css: #555 failed WCAG
    across a dozen classes and was raised for exactly this reason). */
-.select-wall-door canvas { filter: brightness(0.72); }
+.select-wall-door canvas { filter: grayscale(0.7) brightness(0.6); }
 
 .select-prompt {
   font-size: 8px;
@@ -1836,3 +1843,27 @@
   line-height: 1;
   color: #8a8a8a;
 }
+
+/* CSS-drawn ▲ ▼ ◀ markers (navLine in js/ui/cabinet-art.js). A typed triangle is
+   drawn by whatever font supplies it, small and low, so it never centres on its
+   line; a bordered span does, on every machine. currentColor keeps it the text's
+   own colour, so every dimming rule on the line still applies. */
+.tri {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  vertical-align: middle;
+  margin-right: 0.9em;
+  /* Press Start 2P's capitals sit in the upper part of the line box, so a triangle
+     centred on the BOX reads low. Measured against the rendered capitals (ink rows,
+     6x zoom): the box centre sat 0.14em below the caps' centre, so lift by that. */
+  position: relative;
+  top: -0.2em;
+}
+.tri-up   { border-left: 0.42em solid transparent; border-right: 0.42em solid transparent; border-bottom: 0.7em solid currentColor; }
+.tri-down { border-left: 0.42em solid transparent; border-right: 0.42em solid transparent; border-top: 0.7em solid currentColor; }
+.tri-left { border-top: 0.42em solid transparent; border-bottom: 0.42em solid transparent; border-right: 0.7em solid currentColor; }
+.tri-right { border-top: 0.42em solid transparent; border-bottom: 0.42em solid transparent; border-left: 0.7em solid currentColor; }
+/* A pair of arrows reads as one control (up down), not an arrow and a label. */
+.tri + .tri { margin-left: -0.5em; }
+.slot-cursor .tri { margin-right: 0; }

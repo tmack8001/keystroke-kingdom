@@ -109,7 +109,6 @@ Each verified open against source by the 2026-09-16 audit.
   - **No escape hatch on a first Mystery viewing** — by ruling nothing skips it (~50 s); if a child is
     distressed there is no exit. Revisit if a real child finds it long.
   - **Level 13 beat polish** (found by the final play gate; none blocking): the caption is ~9 px and sits 4 px above the keyboard (a 5-year-old will not read it; the glow and the card carry the lesson); Escape/pause drops the caption for that play and it does not return on resume (the card is already credited); the comma prompt follows the beat while a caption naming the semicolon is above it (the two glyphs look alike in Press Start 2P).
-  - **Survival HUD reads `QUARTERS .` for a single coin** (persona playtest 2026-11-07, speedrunner:survival) — a plural label over one coin; decide whether one coin should read `QUARTER`.
   - **ERASE ALL leaves `kk-friends` and `kk-stories`** (only `kk-slots` goes). "YOUR SETTINGS STAY" is
     true but does not mention friends; decide whether ERASE ALL should wipe them.
   - **L21's opening screen says TYPE YOUR NAME**, but L21 is dash and equals (`js/fullcircle.js`).
@@ -157,7 +156,6 @@ Each verified open against source by the 2026-09-16 audit.
   cache-derived values.
 
 ### Tooling & tests
-- **`scripts/playtest.mjs` persona report undercounts typed keys.** A mash that happens to hit the prompt's correct key is not pushed to `pctx.typed` (`scripts/playtest.mjs` ~1528-1533), so the report's typed log can omit letters of a word that was in fact completed (seed 7 logged `semicol` for `semicolon`). The One Rule verdict is unaffected; the decision-trace hash is reproducible. Fix by recording the pressed token.
 - **Full integration needs the Mac awake (`caffeinate -dimsu`).** 2026-11-08: without it single tests took 450–1000 s and the suite failed on timeouts (a file that takes 46 s awake took 1026 s). With `caffeinate -dimsu` the whole suite passed 339/339 in ~49 min. The Makefile now uses `-dimsu`; a bare `node --test tests/integration/*.test.mjs` from a backgrounded terminal still stalls — wrap it. Still worth profiling why the suite is ~49 min.
 - **The new history-card sound has never been HEARD.** `Audio.historyCard()` is verified to fire on
   all three reveal paths and to create **zero** WebAudio nodes when sound is off (measured by
