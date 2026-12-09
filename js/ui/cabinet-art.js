@@ -2099,6 +2099,20 @@ function drawCabinet(canvas, levelNum, scale = 2) {
 // One row of machines, built the same way for every act in the game: a curriculum
 // act passes its five cabinets, a bonus act passes its wall. `spec` rows are
 // { key, className, label, keys, draw, locked, onPick }.
+// A ▲ / ▼ / ◀ marker drawn in CSS (.tri), not typed as a glyph. Press Start 2P's
+// triangles sit small and low in the line, and a fallback font would sit somewhere
+// else again, so a typed arrow is never vertically centred on its text. A bordered
+// span is the same on every machine (Trevor, 2026-12-09).
+function navLine(el, dir, text) {
+  el.textContent = '';
+  if (!text) return;
+  const tri = document.createElement('span');
+  tri.className = `tri tri-${dir}`;
+  tri.setAttribute('aria-hidden', 'true');
+  el.appendChild(tri);
+  el.appendChild(document.createTextNode(text));   // text node only (security.md rule 1)
+}
+
 function renderMachineRow(container, specs) {
   container.innerHTML = '';
   for (const spec of specs) {
@@ -2111,7 +2125,8 @@ function renderMachineRow(container, specs) {
 
     const label = document.createElement('div');
     label.className = 'cabinet-label';
-    label.textContent = spec.label;          // textContent only (security.md rule 1)
+    if (spec.arrow) navLine(label, spec.arrow, spec.label);
+    else label.textContent = spec.label;     // textContent only (security.md rule 1)
 
     const keys = document.createElement('div');
     keys.className = 'select-keys';
@@ -2191,17 +2206,13 @@ export function renderSelectScreen(state) {
     + (state.freePlay ? '  ·  F: FREE PLAY ON' : '  ·  F: FREE PLAY OFF');
 
   const prevAct = ACTS[actIdx - 1];
-  $('select-act-prev').textContent = prevAct
-    ? `▲  ACT ${prevAct.num}  —  ${prevAct.name}`
-    : '';
+  navLine($('select-act-prev'), 'up', prevAct ? `ACT ${prevAct.num}  —  ${prevAct.name}` : '');
 
   // Past the last curriculum act the walk continues into the bonus acts — but
   // only the ones this player has earned. A locked wing is named nowhere and
   // drawn nowhere: it does not exist yet.
   const nextAct = ACTS[actIdx + 1] || availableDoors(state)[0];
-  $('select-act-next').textContent = nextAct
-    ? `▼  ACT ${nextAct.num}  —  ${nextAct.name}`
-    : '';
+  navLine($('select-act-next'), 'down', nextAct ? `ACT ${nextAct.num}  —  ${nextAct.name}` : '');
 
   const container = $('select-cabinets');
   container.classList.remove('wing-wall', 'wing-wall-panning');
@@ -2248,14 +2259,12 @@ function renderWingAct(state, wing) {
 
   const prevWing = wings[idx - 1];
   const lastAct = ACTS[ACTS.length - 1];
-  $('select-act-prev').textContent = prevWing
-    ? `▲  ACT ${prevWing.num}  —  ${prevWing.name}`
-    : `▲  ACT ${lastAct.num}  —  ${lastAct.name}`;
+  navLine($('select-act-prev'), 'up', prevWing
+    ? `ACT ${prevWing.num}  —  ${prevWing.name}`
+    : `ACT ${lastAct.num}  —  ${lastAct.name}`);
 
   const nextWing = wings[idx + 1];
-  $('select-act-next').textContent = nextWing
-    ? `▼  ACT ${nextWing.num}  —  ${nextWing.name}`
-    : '';
+  navLine($('select-act-next'), 'down', nextWing ? `ACT ${nextWing.num}  —  ${nextWing.name}` : '');
 
   const container = $('select-cabinets');
   container.classList.add('wing-wall');
@@ -2273,7 +2282,8 @@ function renderWingAct(state, wing) {
       // "THE HARDWARE") in the same card as the cabinets, and a player — Trevor
       // included — reached for it as if it were a machine. It is the door they came
       // in by: a ◀ says "behind you", and the hint says so in words.
-      label: '\u25C0 THE DOOR',
+      label: 'THE DOOR',
+      arrow: 'left',
       keys: 'YOU CAME IN THIS WAY',
     });
   }

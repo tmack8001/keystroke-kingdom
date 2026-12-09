@@ -1843,3 +1843,23 @@
   line-height: 1;
   color: #8a8a8a;
 }
+
+/* CSS-drawn ▲ ▼ ◀ markers (navLine in js/ui/cabinet-art.js). A typed triangle is
+   drawn by whatever font supplies it, small and low, so it never centres on its
+   line; a bordered span does, on every machine. currentColor keeps it the text's
+   own colour, so every dimming rule on the line still applies. */
+.tri {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  vertical-align: middle;
+  margin-right: 0.9em;
+  /* Press Start 2P's capitals sit in the upper part of the line box, so a triangle
+     centred on the BOX reads low. Measured against the rendered capitals (ink rows,
+     6x zoom): the box centre sat 0.14em below the caps' centre, so lift by that. */
+  position: relative;
+  top: -0.2em;
+}
+.tri-up   { border-left: 0.42em solid transparent; border-right: 0.42em solid transparent; border-bottom: 0.7em solid currentColor; }
+.tri-down { border-left: 0.42em solid transparent; border-right: 0.42em solid transparent; border-top: 0.7em solid currentColor; }
+.tri-left { border-top: 0.42em solid transparent; border-bottom: 0.42em solid transparent; border-right: 0.7em solid currentColor; }

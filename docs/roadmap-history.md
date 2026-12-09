@@ -2361,3 +2361,18 @@ unchanged: its door IS the target, so it keeps its own name. Pinned by
 520 pass / 0 fail, `tests/integration/speedway.test.mjs` 17/17. `docs/screenshots/speedway/00-the-speedway-door.png`
 refreshed.
 
+---
+
+## 2026-12-09 — Nav arrows vertically centred on their text (Trevor)
+
+The `▲` `▼` `◀` markers on the select screen (act lines, the wall door's label) and the card gallery's
+`MORE ABOVE` / `MORE BELOW` sat low against their text: Press Start 2P's triangle glyphs are small and
+drawn low in the line box, so no CSS on a typed glyph centres them. They are now CSS-drawn triangles
+(`.tri`, `css/screens.css`) built by `navLine` (`js/ui/cabinet-art.js`) and in `index.html`, coloured by
+`currentColor` so every dimming rule still applies. Calibrated by measuring rendered ink rows at 6x zoom:
+the line box centre sat 0.14em below the capitals' centre, so the triangle is lifted by that; afterwards
+the triangle centre is within ~0.5 zoomed px of the caps' centre on all three lines. Pinned by
+`tests/unit/wall-door-affordance.test.mjs`. `make test-fast` 521 pass / 0 fail; `collection-gallery` and
+`speedway` integration 21/21. Other typed arrows (`▶` slot cursors, the key-hint line's glyphs) are not
+touched and may show the same low-sitting; not reported.
+
