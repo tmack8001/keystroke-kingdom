@@ -11,7 +11,7 @@ Now each is one flag.
 
 ```bash
 # your own server — never .dev-url, which can serve a stale embedded build
-python3 -m http.server 8834 --directory ~/dev/keystroke-kingdom
+python3 -m http.server 8834 --directory .
 
 DEV_URL=http://127.0.0.1:8834 node scripts/playtest.mjs --at=level:7
 ```
@@ -168,7 +168,7 @@ match only as far as the game's intro drills, because the pattern pool after the
 by design.
 
 ```bash
-python3 -m http.server 8834 --directory ~/dev/keystroke-kingdom
+python3 -m http.server 8834 --directory .
 U=--url=http://127.0.0.1:8834/
 node scripts/playtest.mjs $U --at=level:1 --laps=2 --persona=first-timer           # guide on run 1, gone on run 2
 node scripts/playtest.mjs $U --at=level:8 --persona=struggling-beginner --seed=7   # the One Rule under fire
@@ -197,7 +197,7 @@ personal field (security.md rule 8).
 ### 1. "I changed something, let me look at it"
 
 ```bash
-python3 -m http.server 8834 --directory ~/dev/keystroke-kingdom
+python3 -m http.server 8834 --directory .
 
 DEV_URL=http://127.0.0.1:8834 node scripts/playtest.mjs --at=level:9          # look
 DEV_URL=http://127.0.0.1:8834 node scripts/playtest.mjs --at=level:9 --laps=2 # look again

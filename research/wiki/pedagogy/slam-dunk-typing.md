@@ -19,7 +19,7 @@ Trevor's childhood. Once identified, it became the sharpest possible contrast ca
 Keystroke Kingdom's One Rule ("the game should only ever stop a player's flow with joy,
 never with punishment"): Slam Dunk Typing bricks the shot on a wrong keypress, a small
 punishment baked directly into its core loop. Keystroke Kingdom's wrong-keypress behavior
-(documented in `.claude/rules/tech.md` and `CLAUDE.md`, and grounded in
+(documented in `.claude/rules/tech.md` and `AGENTS.md`, and grounded in
 [[error-feedback-pedagogy]]) is the deliberate opposite — the
 letter simply stays on screen and waits, no shot is ever missed. This comparison is also
 why Survival Mode, added 2026-07-11, was designed so carefully: even in its opt-in

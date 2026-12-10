@@ -51,10 +51,18 @@ The licence, self-hosted font, credits screen, notices and SBOM are done (see `r
   project's MIT. Recommended: stop tracking `.obsidian/plugins/` (keep `community-plugins.json`, which
   names them) and say in the README to install them from Obsidian. **Needs Trevor's OK** — it changes
   his vault setup on other machines. Until then `THIRD-PARTY-NOTICES.md` lists them honestly.
-- **GitHub "About" box** has no homepage URL or topics (`gh repo edit`) — outward-facing, Trevor's call.
-- **`/security-review`** before merging (new DOM built in `renderCredits`, a new settings row, new
-  static/integration tests) per `.claude/rules/security.md` §When to re-run.
-- Optional: a `SECURITY.md` (where to report a problem) and a short `CONTRIBUTING.md`.
+- **GitHub settings (Trevor's call, outward-facing):** turn on private vulnerability reporting
+  (`SECURITY.md` points at it; `gh api repos/tmack8001/keystroke-kingdom/private-vulnerability-reporting`
+  reads `enabled: false` on 2026-12-10), and refresh the About box once the custom domain is live.
+- **Custom domain `keystrokekingdom.com` on Cloudflare.** The game uses only relative paths, so it runs at
+  a domain root as well as at `/keystroke-kingdom/`; gate the new host with
+  `node scripts/static-host-check.mjs --url=https://keystrokekingdom.com/`. Choice still open: Cloudflare
+  Pages building from `main`, or GitHub Pages with Cloudflare DNS in front.
+- **Demo video is 89 MB** (`docs/keystroke_kingdoms.mov`, 21 min, 1280×800 H.264 25 fps). A 60 s trial
+  at 15 fps / CRF 30 / `-tune animation` was 5× smaller with readable text (~10 MB whole). Git LFS does
+  not suit it: GitHub Pages serves an LFS pointer, not the file, and LFS alone does not shrink the history
+  the old file is already in. Plan: re-encode in place (and change the recorder's encode settings), attach
+  the full-quality original to a tagged GitHub Release.
 
 ### 1.2 The Stats Cabinet — unbuilt
 Documented in `.claude/rules/product.md`; no screen, no code (`grep -rni "stats.cabinet" js/ index.html`
@@ -94,7 +102,7 @@ Proposals and specs with no implementation. Detail for each is in `roadmap-histo
 | **Act 6 / Act 7 exclusive card sets** | THE HARDWARE has cards; the others have none | Blocked on deciding each wing's attachment axis (a text world is not a station) |
 | **A `moth` card at Level 11** | Decided 2026-09-18; research in flight | Nudges toward the select-screen moth egg. ⚠️ **Two traps:** the moth did NOT coin "bug" (predates 1947, per CHM) — the logbook says *"first actual case of bug being found"*, i.e. the first bug FOUND, not the first use of the word; and it must not retell L13's `grace` card, which is about Hopper's popularising role |
 | **Keyboard cards, Phase 2a** — `, . / - [ ] \ ` '` (`docs/specs/semicolon-teaching-beat.md` §5.9) | The mechanism and the semicolon shipped (see `roadmap-history.md`) | **Each symbol needs its own arcade-historian pass BEFORE any player text.** Open question Q-P2a: how the comma/period/slash code lessons reach the Level 20 terminal (default: one quiet extra line under the couplet, only when the save owns the card). `=` gets no card (`1=1`/`1==1` already teach it) |
-| **Keyboard cards, Phase 2b** — `( ) { } :` | Blocked | Needs the engine input contract extended first (`js/main.js` input regex rejects them; CLAUDE.md marks it "do not break") |
+| **Keyboard cards, Phase 2b** — `( ) { } :` | Blocked | Needs the engine input contract extended first (`js/main.js` input regex rejects them; AGENTS.md marks it "do not break") |
 | **Topical card collections + card detail view** (`docs/specs/topical-card-collections.md`) | Spec written 2026-11-04; nothing built. Today a card's fact is shown once, at LEVEL COMPLETE, and can never be re-read: the gallery shows word + title only and has no cursor | **Awaiting Trevor**: 6 questions in spec §11 (the 10-topic vocabulary and its draft assignment of all 85 cards in Appendix A; Space opening a card in the gallery; how topic shelves count). Then 3 phases: topics as data → BY TOPIC view (`T`) → cursor + detail panel (shows the keyboard card's `codeFact` once that save has cleared L20). Bank counts, picker ★ and saves never change. Invariants reserved INV-200..219 |
 | **The math-vs-code symbol sub-theme** | Proof pair shipped (`1=1` / `1==1` at L21); the `;` entry is **superseded** by the L13 keyboard card | The rest of the map: `,` L13, `.` L14, `//` L15, `[ ]` L22, and the Shift cluster at L24. These stay *arcade history* cards (a moment in time); the keyboard-card mechanism covers what a key is *called and does* |
 | **Visual theme selector** | Theming is modular (CSS vars per level); no settings row | `js/settings.js` ROWS has no theme entry |

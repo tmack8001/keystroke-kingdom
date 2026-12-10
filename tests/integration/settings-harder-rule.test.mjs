@@ -8,7 +8,7 @@
 //    - An unconfirmed harder value is never saved, not even if the tab is closed
 //      while the question is on screen. It lives only on screen until Y.
 //    - Easier changes stay instant — moving back to ADVENTURE never asks."
-// plus CLAUDE.md §One Rule / product.md §1 ("Survival Mode is opt-in only — never
+// plus AGENTS.md §One Rule / product.md §1 ("Survival Mode is opt-in only — never
 // the default") — the whole point is that no accident can opt a child in.
 //
 // Interaction: real keys on the real Settings screen (Tab from the attract title).

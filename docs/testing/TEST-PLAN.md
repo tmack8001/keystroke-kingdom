@@ -123,7 +123,7 @@ swapped per platform via `navigator.platform` emulation contexts (INV-28).
 ## Wave — 2026-10-30 sign-off (INV-130..144; test-engineer lane)
 
 Six game lanes changed behaviour with Trevor's sign-off; the design clauses were written
-into `onboarding.md` / `product.md` / `CLAUDE.md` / `act1.md` / `easter-eggs.md` first.
+into `onboarding.md` / `product.md` / `AGENTS.md` / `act1.md` / `easter-eggs.md` first.
 Numbering note: INV-107..127 are held by unbuilt-spec reserved blocks, so this wave takes
 130+ (STRATEGY §5, "The 2026-10-30 sign-off wave").
 

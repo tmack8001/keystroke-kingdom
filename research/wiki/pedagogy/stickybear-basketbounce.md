@@ -19,7 +19,7 @@ the single best candidate for the half-memory documented on [[bear-on-a-blue-scr
 ## In this game
 
 Nothing in Keystroke Kingdom is built from Basketbounce, and nothing should be — it is a
-catch-the-falling-thing arcade game, and the arcade-cabinet rule (`CLAUDE.md`) has no slot
+catch-the-falling-thing arcade game, and the arcade-cabinet rule (`AGENTS.md`) has no slot
 free. Its value here is **identification**, not adaptation: it is the discriminating exhibit
 in [[bear-on-a-blue-screen]], the page that tries to work out which piece of 1980s software
 Trevor actually remembers. See [[stickybear]] for the line, [[stickybear-typing]] for the

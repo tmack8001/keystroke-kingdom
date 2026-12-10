@@ -12,7 +12,7 @@
  *
  * QUICK START
  *   # serve the repo somewhere (this recorder never reads .dev-url):
- *   python3 -m http.server 8130 --directory ~/dev/keystroke-kingdom
+ *   python3 -m http.server 8130 --directory .
  *   # then record:
  *   DEV_URL=http://127.0.0.1:8130 node scripts/record-playthrough.js \
  *       --levels=1-3 --profile=kid --out=/tmp/kk.mov
@@ -268,7 +268,7 @@ const WATCHDOG_MS = 90000;
 
 const { chromium } = PLAYWRIGHT_MODULE;
 
-// Curriculum newKeys per level — mirrors js/levels.js / CLAUDE.md level table.
+// Curriculum newKeys per level — mirrors js/levels.js / AGENTS.md level table.
 // Used only for PACING (slower on newly-introduced keys).
 const NEW_KEYS = {
   1: ['f', 'j'], 2: ['d', 'k'], 3: ['s', 'l'], 4: ['a', ';'], 5: ['g', 'h'],
@@ -416,7 +416,11 @@ function renderTimelineMarkdown(events, hdr) {
   const lines = [];
   lines.push(`# Playthrough Transcript — Timeline`);
   lines.push('');
-  lines.push(`- **out:** \`${hdr.out}\``);
+  // Repo-relative when the video lands in the repo, else just the file name: an
+  // absolute path leaks the recording machine's home folder into a public file.
+  const outRel = path.relative(path.join(__dirname, '..'), hdr.out);
+  const outShown = outRel.startsWith('..') || path.isAbsolute(outRel) ? path.basename(hdr.out) : outRel;
+  lines.push(`- **out:** \`${outShown}\``);
   lines.push(`- **mode:** ${hdr.mode}  ·  **profile:** ${hdr.profile}  ·  ` +
     `**seed:** ${hdr.seed}  ·  **levels:** ${hdr.levels}  ·  **name:** ${hdr.name}`);
   const wins = events.filter(e => e.type === 'win');

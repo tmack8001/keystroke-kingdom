@@ -170,11 +170,11 @@ moral; it is a market result that happens to point the same direction as the One
 ## 5. ⚠️ The structural collision — read this before designing anything
 
 > *"The game should only ever stop a player's flow with joy, never with punishment."*
-> — `CLAUDE.md`, The One Rule
+> — `AGENTS.md`, The One Rule
 >
 > *Wrong key pressed → gentle nudge sound → the letter **stays on screen and waits** → player
 > hits the correct key → advance normally, no double penalty.*
-> — `CLAUDE.md`, Wrong Keypress Behavior ("critical, never change without discussion")
+> — `AGENTS.md`, Wrong Keypress Behavior ("critical, never change without discussion")
 
 A rhythm game's note **arrives on a schedule the player does not control**, and its judgement
 (Marvelous / Perfect / Great / Good / Miss) is *a measurement of the gap between the schedule

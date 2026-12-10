@@ -1,7 +1,7 @@
 // Enforces: INV-156 (Free Play), INV-158 (levers), INV-159 (Survival), INV-162 (withheld before Level 13,
 // the gallery shelf), INV-166 (the Level 20 eighth-key confession, two variants) — docs/specs/
 // semicolon-teaching-beat.md §5.5–§5.8, §10; product.md §"The Key Names", §Word Length ("guaranteed
-// content is never filtered"), §EXPERIENCE; easter-eggs.md §The eighth-key confession; CLAUDE.md One Rule.
+// content is never filtered"), §EXPERIENCE; easter-eggs.md §The eighth-key confession; AGENTS.md One Rule.
 //
 // Every scenario is the player's route (real key events); expected strings come from the keyboard
 // card record (the design's single source for the sentences), never re-typed here.

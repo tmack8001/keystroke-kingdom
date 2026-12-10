@@ -2415,3 +2415,23 @@ open-source thanks as part of the SBOM; download the font so Google never sees a
 - README: privacy sentence, licence and thanks. `make test-fast` 534 pass / 0 fail; Settings, boot and
   credits integration suites 64/64; static-host-check PASS (82 resources).
 
+
+---
+
+## 2026-12-10 — Public cleanup: AGENTS.md canonical, SECURITY/CONTRIBUTING, security review (Trevor)
+
+- **`AGENTS.md` is now the project instruction file**; `CLAUDE.md` is the one-line `@AGENTS.md` import the
+  Claude Code docs recommend (Claude Code reads AGENTS.md only when no CLAUDE.md exists and only from
+  v2.1.277, so a bare rename could have silently dropped the rules). The old AGENTS.md pointer's unique
+  parts (agent non-negotiables, test commands) were folded in; its stale "never say semicolon" line was
+  dropped. Live references (`js/`, `tests/`, `scripts/`, `.claude/`, specs, features, research) now cite
+  AGENTS.md; journal and history files keep their wording.
+- **`SECURITY.md`** (private reporting, scope, what the game does with data) and **`CONTRIBUTING.md`**.
+- **No machine paths in the repo**: `tests/static/invariants.test.mjs` derived its repo root from a
+  hard-coded home folder (broke every other clone); it now uses `import.meta.url`. Serve commands say
+  `--directory .`; recorder transcripts record a repo-relative output path (`scripts/record-playthrough.js`);
+  old transcripts' scratchpad paths read `<scratchpad>/`.
+- **Security review** of `static-hosting-2026-09` vs `main` (js, index.html, main.go, scripts, CI): no
+  findings. New `innerHTML` writes only clear containers; every saved/typed string is `textContent`;
+  LLM replies are canvas-drawn; child processes use array args; CI runs on `pull_request` without secrets.
+- `make test-fast` 534 pass / 0 fail.

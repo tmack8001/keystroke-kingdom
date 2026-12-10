@@ -2,7 +2,7 @@
 // ("any number of independent saved games... a whole family on one machine, a
 // separate game and a separate collection to complete for each of them" — Trevor,
 // 2026-07-19: "a family may have more than 3 members — there is no reason to
-// limit"), product.md §History Cards, CLAUDE.md §Returning-player persistence,
+// limit"), product.md §History Cards, AGENTS.md §Returning-player persistence,
 // security.md rule 4 ("localStorage is untrusted input... tolerate garbage") and
 // rule 8 (the PII floor — the only extra datum a game stores beyond curriculum
 // progress is the display name).

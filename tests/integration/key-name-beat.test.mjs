@@ -1,7 +1,7 @@
 // Enforces: INV-155, INV-156, INV-157, INV-160, INV-161, INV-164 — docs/specs/semicolon-teaching-beat.md
 // §5.2/§5.3/§10 (the keyboard card's header reads FOUND UNDER THE KEYBOARD per Trevor's ruling of 2026-11-04;
 // arcade cards keep FOUND ON THE ARCADE FLOOR); product.md §"The Key Names" (Trevor 2026-10-31: the name is taught at Level 13, the
-// programming meaning waits for the Level 20 terminal); CLAUDE.md §Wrong Keypress; levels/act3.md L13.
+// programming meaning waits for the Level 20 terminal); AGENTS.md §Wrong Keypress; levels/act3.md L13.
 //
 // The player's route: boot a seeded save, play Level 13 with real key events, look only at the
 // rendered prompt, caption, guide, HUD, LEVEL COMPLETE card and the persisted save.

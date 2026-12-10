@@ -77,7 +77,7 @@ strings. Orchestrator triage notes added; final call is Trevor's.*
   are wanted; doc must then change.
 
 ### TF-3 — Canvas keyboard guide renders the key label 'ENTER' without platform-awareness
-- **Invariant:** INV-30 (CLAUDE.md §Platform Key Label — the rule exists because
+- **Invariant:** INV-30 (AGENTS.md §Platform Key Label — the rule exists because
   "Oona was confused when the UI said ENTER and her keyboard said RETURN")
 - **Status:** FIXED (Trevor triage 2026-07-13) — keyboard-preview.js now resolves the
   label via the same `/Mac/` platform ternary main.js uses. **Triage context (Trevor):
@@ -260,13 +260,13 @@ held-key/gap 4 of 10, survival floors 5 of 10, tile stride 2 of 2, history-card 
 ## Dismissed at close-out (test misread the doc; tests corrected 2026-07-12)
 
 ### ex-TF-1 — index.html "ENTER YOUR NAME" — DISMISSED
-CLAUDE.md's rule targets ENTER "as a key-press instruction" (the key label). Here
+AGENTS.md's rule targets ENTER "as a key-press instruction" (the key label). Here
 ENTER is the plain verb with an object — ordinary language, not a key reference.
 Static test refined to allow verb usage (`ENTER <word>`); key-label usage stays
 flagged.
 
 ### ex-TF-2 — js/main.js enterLabel ternary — DISMISSED
-That line IS the mechanism CLAUDE.md's rule mandates ("main.js replaces all
+That line IS the mechanism AGENTS.md's rule mandates ("main.js replaces all
 [data-enter-key] elements with RETURN on Mac, ENTER elsewhere") — the swapper must
 contain both label literals. Static test now exempts a line containing both
 'RETURN' and 'ENTER' literals.
@@ -315,7 +315,7 @@ contain both label literals. Static test now exempts a line containing both
 
 ### TF-V1 — A Survival clock expiry deletes a GUARANTEED word; the level then can never be won (One Rule violation) — RESOLVED 2026-10-31
 - **Invariant:** INV-170. **Design:** product.md §1 ("No forced failure states"), §History Cards ("a level
-  won't end until a moment word has appeared"), §The Name Moment, act5.md §Level 24, CLAUDE.md One Rule.
+  won't end until a moment word has appeared"), §The Name Moment, act5.md §Level 24, AGENTS.md One Rule.
 - **Symptom:** In Survival, letting the clock run out while the current prompt is the history-card moment
   word or the Name Moment word costs the quarter AND permanently removes that word from the level. The win
   gate (`cardPending` / `namePending`, js/main.js ~981-1005) stays armed forever, so no amount of correct

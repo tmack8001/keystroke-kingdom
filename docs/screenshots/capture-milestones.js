@@ -27,7 +27,7 @@
 // (see that file's comments for the frame-timing math).
 //
 // Usage:
-//   python3 -m http.server 8220 --directory ~/dev/keystroke-kingdom
+//   python3 -m http.server 8220 --directory .
 //   DEV_URL=http://127.0.0.1:8220 node docs/screenshots/capture-milestones.js
 //   DEV_URL=http://127.0.0.1:8220 node docs/screenshots/capture-milestones.js home-row,top-row
 

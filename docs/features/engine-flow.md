@@ -166,7 +166,7 @@ in the wing, and [[free-play]] for the panel itself.
 
 **Wrong key**: `state.mistakes[expected]++`, `streak = 0`, theme's `miss()` fires,
 `Audio.wrong()`, gentle 300ms `.wrong` flash — **the letter never advances**. This is
-the One Rule, unconditional, matching CLAUDE.md exactly.
+the One Rule, unconditional, matching AGENTS.md exactly.
 
 `getNextPattern()` persists any past-the-list random draw at its index
 (`state.patterns[state.currentPattern]`) so repeated reads (render vs. validate) never

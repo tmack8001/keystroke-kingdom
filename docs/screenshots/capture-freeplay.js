@@ -6,7 +6,7 @@
 // together, which is exactly what this second capture verifies).
 //
 // Usage:
-//   python3 -m http.server 8190 --directory ~/dev/keystroke-kingdom
+//   python3 -m http.server 8190 --directory .
 //   DEV_URL=http://127.0.0.1:8190 node docs/screenshots/capture-freeplay.js
 //   DEV_URL=http://127.0.0.1:8190 node docs/screenshots/capture-freeplay.js adventure
 //

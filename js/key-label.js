@@ -1,6 +1,6 @@
 // ─── The platform key label for canvas text ─────────────────────────────────
 //
-// CLAUDE.md §Platform Key Label: Mac keyboards say RETURN, everyone else says
+// AGENTS.md §Platform Key Label: Mac keyboards say RETURN, everyone else says
 // ENTER, and Oona was confused when the screen said one word and her keyboard
 // said the other. The DOM handles this with `<span data-enter-key>` swapped at
 // load by main.js — but the bonus wings draw on the shared CANVAS, where there is

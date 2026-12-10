@@ -21,10 +21,10 @@ a new graphics rendering library and that should be ok"* (§5.6d).
 
 **⚠️ Decision 7 relaxes a founding tenet and the design doc must move FIRST.**
 `.claude/rules/tech.md` ("Game Engine | Bespoke (deliberate — no framework) | Low-level control,
-agent-friendly") and `CLAUDE.md` §Stack have said *no framework* since the project began. Trevor
+agent-friendly") and `AGENTS.md` §Stack have said *no framework* since the project began. Trevor
 has relaxed that **for graphics specifically**. Per `.claude/rules/testing.md` rule 1's doctrine —
 the design doc changes first, with sign-off, then the feature, in that order — **no vendored
-graphics byte should land until `tech.md` and `CLAUDE.md` carry the narrowed exemption in
+graphics byte should land until `tech.md` and `AGENTS.md` carry the narrowed exemption in
 Trevor's name.** This spec does not edit those files; it flags the edit as a gate (§11 Q9).
 
 ---
@@ -729,14 +729,14 @@ rubber duck). Each cites its design source, per `.claude/rules/testing.md`.
   completes when the last character of the lap is typed correctly, and by no other means. No
   clock, timer, countdown, checkpoint, or elapsed-time threshold can end, shorten, fail, or
   interrupt a lap; a lap left idle for an arbitrary period is still exactly where it was, and
-  still finishable. (`product.md` §1 "No timers running out. No forced failure states."; CLAUDE.md
+  still finishable. (`product.md` §1 "No timers running out. No forced failure states."; AGENTS.md
   §The One Rule; `racing-games-by-era.md` §12 — the arcade coin contract, inverted.)
 - **INV-77** (L2) **The wrong-keypress contract holds verbatim in Act 7, and nothing is ever
   taken.** A wrong key in a track produces a gentle nudge, the letter stays and waits, the
   mistake is logged quietly, and the correct key then advances with no double penalty. In
   addition, a wrong key never reduces charge/boost, never reduces speed below the floor, never
   moves the vehicle backwards, never resets a streak counter, and never decrements the lap
-  progress, the odometer, the lap count, or the clean-run best. (CLAUDE.md §Wrong Keypress
+  progress, the odometer, the lap count, or the clean-run best. (AGENTS.md §Wrong Keypress
   Behavior; `product.md` §3; Survival's "wrong keys cost nothing".)
 - **INV-78** (L2) **The advance floor is invariant.** Every correct keystroke advances the
   vehicle by the same fixed distance, independent of typing rate, accuracy, charge level, ghost
@@ -861,7 +861,7 @@ rubber duck). Each cites its design source, per `.claude/rules/testing.md`.
    era-correct open-city night racer. Both are rating-clean; GTA is out (regulator-sourced) and
    Forza Horizon is ESRB T, not a safe substitute.
 9. **Decision 7 needs a doc edit before it needs any code.** `.claude/rules/tech.md` and
-   `CLAUDE.md` both still say the engine is *"Bespoke (deliberate — no framework)."* Sign off on a
+   `AGENTS.md` both still say the engine is *"Bespoke (deliberate — no framework)."* Sign off on a
    narrowed exemption — *graphics rendering only, vendored ES modules only, no build step, no
    CDN* — and I (or whoever you prefer) will edit those two files **before** a single vendored byte
    lands. Doc first, then feature, per `testing.md` rule 1.

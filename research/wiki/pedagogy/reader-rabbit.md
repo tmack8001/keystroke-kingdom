@@ -18,7 +18,7 @@ Of every title surveyed in [[educational-software]], Reader Rabbit is the one wh
 matches ours most exactly — early reading, for a child who cannot yet read the instructions.
 [[stickybear-typing]] is our closest ancestor on the typing axis; Reader Rabbit is the
 closest on the reading axis, and Keystroke Kingdom is deliberately both at once (the Word
-Bank Principle in `CLAUDE.md`: "Typing a real word they can read is a double win").
+Bank Principle in `AGENTS.md`: "Typing a real word they can read is a double win").
 
 Two inherited design facts are worth naming:
 

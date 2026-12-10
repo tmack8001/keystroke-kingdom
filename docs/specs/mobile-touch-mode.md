@@ -171,7 +171,7 @@ The failure in §2b was one verdict over unlike surfaces. Here they are, separat
 |---|---|---|
 | **Levels 1–25 (the curriculum)** | Total — it *is* finger assignment | **NEVER.** Hard line; INV-TM1/TM3. |
 | **Free Play** (`js/freeplay.js`) | Total — full keyboard + WPM | **NEVER.** It is the curriculum with the training wheels off; WPM on glass would be a speed claim about the wrong skill. |
-| **Act 6 — Green Dragon (prose)** | High — free-form typed commands | **No.** The typed reply *is* the pedagogy ("a reply is always typed, never selected — learn-to-type first", CLAUDE.md). Turning it into menu taps reverts it to the LORD letter-menus we deliberately rejected. |
+| **Act 6 — Green Dragon (prose)** | High — free-form typed commands | **No.** The typed reply *is* the pedagogy ("a reply is always typed, never selected — learn-to-type first", AGENTS.md). Turning it into menu taps reverts it to the LORD letter-menus we deliberately rejected. |
 | **Act 6 — tile worlds** (Glimmer Deep, Whisperwood) | High — typed movement + typed riddle answers | **No**, same reason. A d-pad would be a different game. |
 | **Act 6 — the maker ("YOUR OWN WORLD")** | **None in meaning.** Input is a **fixed 12-word allowlist** with prefix matching; the scene renderer is pure canvas and does not care where the word came from | **YES — Phase 2.** See §5.2. |
 | **Act 6 — the IM-friend** | Free text | **PERMANENT NON-GOAL.** Free-text + LLM; its safety rests on `main.go chatBaseSafety` + server-side `chatOutputOK` with no client equivalent (`security.md` rule 8; `docs/specs/browser-llm.md` reaches the same verdict for the same reason). A touch build changes none of that and adds a keyboard the child would have to glass-type into. |
@@ -203,7 +203,7 @@ to maintain. The notice gains exactly **one** tappable line beneath its existing
 **THE FLYER RACK** — the stack of paper by the arcade door you could take home and read. Fallback
 if that artifact does not check out: **THE LOBBY**. *The arcade-flyer framing is a historical claim
 and must be verified by the `arcade-historian` agent before it reaches player-facing copy — do not
-ship it on a model's say-so (CLAUDE.md §Research).*
+ship it on a model's say-so (AGENTS.md §Research).*
 
 ### 5.1 Phase 1 — the gallery on glass
 
@@ -472,7 +472,7 @@ layer). IDs are provisional — assign real INV numbers on adoption.
   touch-surface session — entering the door, browsing every card, placing every word, waking the
   world, leaving — the serialized `kk-slots` value is byte-identical before and after. No write
   to `furthestLevel`, `completed`, `nameMoment`, `textWorlds`, `cards`, `cardRotation` or
-  `storyRotation` occurs by any path. *(This spec §5.3; `js/slots.js`; CLAUDE.md §Save slots.)*
+  `storyRotation` occurs by any path. *(This spec §5.3; `js/slots.js`; AGENTS.md §Save slots.)*
 - **INV-TM2** (L1/L2) **No history card is ever collected on glass.** `Slots.collectedIds()` is
   unchanged by every touch interaction; the glass gallery renders found cards revealed and
   unfound as `???`, and exposes no interaction that reveals an uncollected card. *(§5.1;
@@ -495,12 +495,12 @@ layer). IDs are provisional — assign real INV numbers on adoption.
   "touchscreen/phone/tablet" as a claim, or (b) **contains a readiness claim — "ready for",
   "builds toward", "head start", "prepares" within N words of "keyboard"/"typing"**
   *[strengthened 2026-09-12: glass→physical transfer is unstudied, so this sentence can never
-  become true by accident]*. *(§10; `research/mobile-touch-typing.md` §6; CLAUDE.md §Settings are
+  become true by accident]*. *(§10; `research/mobile-touch-typing.md` §6; AGENTS.md §Settings are
   additive-only; security.md §unremovable safety prompt precedent.)*
 - **INV-TM7** (L2) **No punishment on glass.** The touch surface runs no timer, keeps no score,
   has no fail state and no lockout; an unavailable tile responds with a gentle nudge and remains
   on screen (the wrong-keypress contract's shape, one device over); an exit affordance is visible
-  at all times. *(product.md §1/§3; CLAUDE.md §The One Rule.)*
+  at all times. *(product.md §1/§3; AGENTS.md §The One Rule.)*
 - **INV-TM8** (L1/L2) **No new input, storage, or network surface.** Touch mode introduces no
   free-text field (maker input stays a fixed `VOCAB` allowlist), no new localStorage namespace,
   and no `fetch`/XHR; every rendered string is either an authored literal or a slot display name

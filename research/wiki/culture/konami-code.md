@@ -16,7 +16,7 @@ same input sequence.
 
 The Konami Code grants 30 extra *stars* in Keystroke Kingdom, not lives — "we grant
 light, not lives," consistent with the game's no-punishment design law (see
-CLAUDE.md). Dangling link: [[contra]] (the game most associated with the "30 lives"
+AGENTS.md). Dangling link: [[contra]] (the game most associated with the "30 lives"
 meme, if covered by another agent's video-game-history domain). See
 [[hacker-culture]] and [[easter-egg-culture]].
 

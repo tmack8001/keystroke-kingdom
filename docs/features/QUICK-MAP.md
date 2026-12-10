@@ -1,6 +1,6 @@
 # Built Features Quick Map
 
-*Moved verbatim out of CLAUDE.md (2026-11-24) to keep always-loaded context small. CLAUDE.md links here; load on demand.*
+*Moved verbatim out of AGENTS.md (2026-11-24) to keep always-loaded context small. AGENTS.md links here; load on demand.*
 
 ### Built Features Quick Map (as of 2026-09-15, branch `static-hosting-2026-09`)
 

@@ -10,7 +10,7 @@
 //    judged against a word that is not on screen, and a finished letter is never
 //    re-highlighted. A key pressed after the level's last pattern, while the win is
 //    being shown, is simply ignored."
-// and the SACRED contract it must not disturb (CLAUDE.md §Wrong Keypress Behavior,
+// and the SACRED contract it must not disturb (AGENTS.md §Wrong Keypress Behavior,
 // INV-1..INV-4): a wrong key still nudges, the letter STAYS and WAITS, the mistake
 // is logged quietly, the correct key then advances with no double penalty.
 //

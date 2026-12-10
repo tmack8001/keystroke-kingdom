@@ -17,7 +17,7 @@ one has failed.
 ## Required reading before you decide anything
 
 1. `.claude/rules/product.md` — the emotional design bible. This is the constitution.
-2. `CLAUDE.md` — the quick map of what already exists (check before proposing it again).
+2. `AGENTS.md` — the quick map of what already exists (check before proposing it again).
 3. `docs/ROADMAP.md` §1–§5 — the live backlog you curate.
 4. `.claude/rules/tech.md` — the stack and its deliberate constraints.
 5. Whatever is specific to the ask: `.claude/rules/levels/act<N>.md`, `security.md`,

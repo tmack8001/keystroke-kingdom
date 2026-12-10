@@ -1,4 +1,4 @@
-// Enforces: INV-1..7 — CLAUDE.md §Wrong Keypress Behavior, §Engine input
+// Enforces: INV-1..7 — AGENTS.md §Wrong Keypress Behavior, §Engine input
 // contract; product.md §"Reinforce, Don't Punish"; STRATEGY.md §5.
 //
 // This is the heart of the suite: the sacred wrong-keypress contract rendered
@@ -99,7 +99,7 @@ function wrongOutsideSet(activeToken) {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GROUP 1 — Level 1 (lowercase 'j'/'f'): the sacred wrong-key behavior.
-// Enforces: INV-1, INV-2, INV-4 — CLAUDE.md §Wrong Keypress Behavior (1–4),
+// Enforces: INV-1, INV-2, INV-4 — AGENTS.md §Wrong Keypress Behavior (1–4),
 // product.md §"Reinforce, Don't Punish".
 // ─────────────────────────────────────────────────────────────────────────────
 describe('the sacred wrong-keypress contract (level 1, lowercase keys)', () => {
@@ -183,7 +183,7 @@ describe('the sacred wrong-keypress contract (level 1, lowercase keys)', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 // GROUP 2 — "no double penalty": correct-after-wrong advances, one mistake per
 // incident, streak rebuilds.
-// Enforces: INV-3 — CLAUDE.md §Wrong Keypress Behavior (4: "no double penalty"),
+// Enforces: INV-3 — AGENTS.md §Wrong Keypress Behavior (4: "no double penalty"),
 // product.md §"Reinforce, Don't Punish".
 // ─────────────────────────────────────────────────────────────────────────────
 describe('correct key after a wrong key — "advance normally, no double penalty"', () => {
@@ -296,7 +296,7 @@ describe('correct key after a wrong key — "advance normally, no double penalty
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GROUP 3 — Pure modifier keydowns are ignored entirely; never a mistake.
-// Enforces: INV-5 — CLAUDE.md §Engine input contract ("Pure modifier keydowns
+// Enforces: INV-5 — AGENTS.md §Engine input contract ("Pure modifier keydowns
 // are ignored entirely — never a mistake").
 // ─────────────────────────────────────────────────────────────────────────────
 describe('pure modifier keydowns are ignored entirely — never a mistake', () => {
@@ -336,7 +336,7 @@ describe('pure modifier keydowns are ignored entirely — never a mistake', () =
 // ─────────────────────────────────────────────────────────────────────────────
 // GROUP 4 — Case sensitivity at a LOWERCASE level (level 1): Shift-held letter
 // still matches, because the expected token is lowercase.
-// Enforces: INV-6 — CLAUDE.md §Engine input contract ("Case-sensitivity applies
+// Enforces: INV-6 — AGENTS.md §Engine input contract ("Case-sensitivity applies
 // ONLY when the expected token is uppercase").
 // ─────────────────────────────────────────────────────────────────────────────
 describe('case rule at a lowercase level — Shift held does NOT make a match wrong', () => {
@@ -379,7 +379,7 @@ describe('case rule at a lowercase level — Shift held does NOT make a match wr
 // ─────────────────────────────────────────────────────────────────────────────
 // GROUP 5 — The Shift level (24): uppercase tokens require exact-case; wrong
 // case does not advance.
-// Enforces: INV-6, INV-7 — CLAUDE.md §Engine input contract (uppercase A–Z =
+// Enforces: INV-6, INV-7 — AGENTS.md §Engine input contract (uppercase A–Z =
 // Shift+letter exact-case matched), act5.md §Level 24 (Shift / capitals).
 // ─────────────────────────────────────────────────────────────────────────────
 describe('the Shift level (24) — uppercase tokens are exact-case', () => {
@@ -454,7 +454,7 @@ describe('the Shift level (24) — uppercase tokens are exact-case', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 // GROUP 6 — Level 25 vocabulary: `' '` (Space) and `'Backspace'` are real tokens
 // exercised via real Space/Backspace key presses.
-// Enforces: INV-7 — CLAUDE.md §Engine input contract (`' '`, `'Backspace'`
+// Enforces: INV-7 — AGENTS.md §Engine input contract (`' '`, `'Backspace'`
 // tokens), act5.md §Level 25 (Space & Backspace).
 // ─────────────────────────────────────────────────────────────────────────────
 describe('level 25 vocabulary — Space and Backspace are real, pressable tokens', () => {

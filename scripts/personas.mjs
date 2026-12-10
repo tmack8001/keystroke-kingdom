@@ -115,7 +115,7 @@ export function neighboursOf(token) {
 // `host` — 'root' | 'prefix' (the GitHub Pages /keystroke-kingdom/ shape, no backend).
 // `focus` — what this persona is FOR: --at targets and what to judge there.
 // `acceptance` — what a run must show. `wrongKeyNeverAdvances` is the One Rule's
-//   sacred wrong-keypress contract (CLAUDE.md §Wrong Keypress Behavior); a violation
+//   sacred wrong-keypress contract (AGENTS.md §Wrong Keypress Behavior); a violation
 //   fails the run. `maxLevelMinutes` is persona-paced time per level, REPORTED.
 
 const ADVENTURE_DEFAULTS = Object.freeze({

@@ -1,4 +1,4 @@
-// Enforces: INV-140 (behavioural face), INV-29 (clarified) — CLAUDE.md §Levels
+// Enforces: INV-140 (behavioural face), INV-29 (clarified) — AGENTS.md §Levels
 // footnote: "The eighth key… is a MYSTERY key the game teaches — the WORD
 // 'semicolon' is withheld… The `;` GLYPH itself is shown — on the prompt and the
 // keyboard guide, like every other key (clarified by Trevor, 2026-10-30; the prompt

@@ -7,8 +7,9 @@ import { test } from 'node:test';
 import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const REPO = '~/dev/keystroke-kingdom';
+const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 // Simple recursive directory walk — no external dependencies
 function findFilesMatching(dir, pattern) {
@@ -225,7 +226,7 @@ test('INV-30: hard-coded ENTER display strings must use [data-enter-key] in inde
   lines.forEach((line, idx) => {
     const lineNo = idx + 1;
     // Match ENTER as a standalone word (not part of a longer identifier).
-    // CLAUDE.md's rule targets ENTER "as a key-press instruction" — the key
+    // AGENTS.md's rule targets ENTER "as a key-press instruction" — the key
     // LABEL ("PRESS ENTER", "[ENTER]"). ENTER as the plain verb followed by an
     // object ("ENTER YOUR NAME") is ordinary language, not a key reference —
     // triaged 2026-07-12 (ex-TF-1, dismissed as a test misreading of the doc).
@@ -265,7 +266,7 @@ test('INV-30: ENTER display strings in js/ must use data-enter-key markup or be 
         if (/'Enter'\b|"Enter"\b/.test(beforeComment) && !/ENTER/.test(beforeComment)) {
           return; // OK
         }
-        // Exception: the platform-swap mechanism itself — CLAUDE.md's rule says
+        // Exception: the platform-swap mechanism itself — AGENTS.md's rule says
         // main.js "replaces all [data-enter-key] elements with RETURN on Mac,
         // ENTER elsewhere"; the swapper line must contain both label literals.
         // Triaged 2026-07-12 (ex-TF-2, dismissed — this line IS the rule's fix).

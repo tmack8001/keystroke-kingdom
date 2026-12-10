@@ -10,10 +10,10 @@
 //       IT."), #9 (`allyourbase` → "ALL YOUR KEYS ARE BELONG TO YOU."),
 //       #8 (the one-time post-Level-20 eighth-key confession),
 //       #4 (the rubber duck: "Level 22+ hint text once says: STUCK? TELL THE DUCK.")
-//   - CLAUDE.md §"the eighth key": never called by its programmer name in-game.
+//   - AGENTS.md §"the eighth key": never called by its programmer name in-game.
 //   - onboarding.md §"Design Rules for the Opening": the very first prompt's
 //       finger guide is "the only unprompted hint in the whole game."
-//   - CLAUDE.md §"Wrong Keypress Behavior": the letter stays and waits.
+//   - AGENTS.md §"Wrong Keypress Behavior": the letter stays and waits.
 //
 // Doctrine: every assertion is on player-observable DOM, driven by real key
 // events. No engine internals, no timing assertions.
@@ -120,7 +120,7 @@ describe('INV-73 — the eighth-key confession is a once-ever reveal that never 
     );
     assert.doesNotMatch(
       first, /semi/i,
-      'CLAUDE.md: the eighth key is never called by its programmer name in-game (INV-29)',
+      'AGENTS.md: the eighth key is never called by its programmer name in-game (INV-29)',
     );
 
     // R replays this same level in this same saved game.
@@ -176,7 +176,7 @@ describe('INV-75 — the rubber duck rides alongside a hint, never instead of on
     const waiting = await readPrompt(g.page);
     assert.equal(
       waiting.activeToken, before.activeToken,
-      'CLAUDE.md: the letter stays on screen and waits — an easter egg changes nothing about that',
+      'AGENTS.md: the letter stays on screen and waits — an easter egg changes nothing about that',
     );
 
     // Correct it, then miss again: the duck is once-ever.

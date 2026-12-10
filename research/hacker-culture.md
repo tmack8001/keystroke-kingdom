@@ -213,7 +213,7 @@ See Corrections below — the file's "K&R, 1978" line has been annotated to note
 
 ### Design rules distilled (enforced in easter-eggs.md)
 
-*Internal design rules — the project's own law (CLAUDE.md), not external claims.*
+*Internal design rules — the project's own law (AGENTS.md), not external claims.*
 1. Summoned by name only — never interrupts play
 2. Kid-safe on discovery, parent-delightful on recognition
 3. Era-authentic, ideally act-matched

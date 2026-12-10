@@ -377,7 +377,7 @@ export const WING_CARDS = [
   // ⚠️ HALF-FILLED BY DESIGN AS OF 2026-09-15. Read this before adding a row.
   //
   // Every fact on a card a child reads is citation-verified research in
-  // research/wiki/**, never model memory (CLAUDE.md; journal F7 — an overstated
+  // research/wiki/**, never model memory (AGENTS.md; journal F7 — an overstated
   // attribution once shipped on a child-facing card; F29 — a source's SILENCE is
   // not a licence to default). When this bank was written it was EMPTY because
   // none of the components had a page. They do now: the 2026-09-14 wave landed

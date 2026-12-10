@@ -106,7 +106,7 @@ act's rules live here once.
 
 ### The sacred wrong-keypress contract, re-implemented (INV-77)
 
-Copied clause-for-clause from CLAUDE.md §"Wrong Keypress Behavior" / product.md §3,
+Copied clause-for-clause from AGENTS.md §"Wrong Keypress Behavior" / product.md §3,
 with `handleGameKey`'s token rules:
 
 1. Wrong key → `Audio.wrong()` (gentle nudge) and `wrongFlashMs = 260`.

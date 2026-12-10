@@ -11,7 +11,7 @@ theme that *looks* animated in code but produces static frames is scored NONE.
 locally served (non-Go) static server, batches of 5 concurrent recorders (journal L32 cap),
 win timestamp read from each run's `.transcript.jsonl` `"type":"win"` event, 6 frames
 extracted via `ffmpeg -ss` at win+{0.0, 0.7, 1.4, 2.1, 2.8, 3.5}s. Frame strips at
-`/private/tmp/claude-501/-Users-trevormack-dev-keystroke-kingdom/656c2989-19a9-479e-834e-87edec6c3c19/scratchpad/victory-audit/frames/level-NN/`
+`<scratchpad>/victory-audit/frames/level-NN/`
 (videos + transcripts alongside in `videos/`). Several levels needed a second, wider frame
 pull (`level-05b`, `level-10b`, `level-15b`) when the first pull landed on a lingering
 stale game-area frame before the theme's actual post-win render kicked in.

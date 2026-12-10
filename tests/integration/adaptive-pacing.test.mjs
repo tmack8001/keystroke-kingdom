@@ -11,7 +11,7 @@
 //        "The game adapts to the player's pace — if they're slow, the game slows
 //         with them. … No lives lost. No timers running out. No forced failure
 //         states."
-//   - CLAUDE.md §"The One Rule That Overrides Everything" + §"Wrong Keypress
+//   - AGENTS.md §"The One Rule That Overrides Everything" + §"Wrong Keypress
 //        Behavior": the letter stays and waits; no double penalty.
 //
 // Doctrine: the derived pace is read from the engine's declared OBSERVABLE
@@ -117,7 +117,7 @@ describe('INV-70/71 — adaptive pacing is derived from the player and only ever
     const stillThere = await readPrompt(g.page);
     assert.equal(
       stillThere.activeToken, before.activeToken,
-      'CLAUDE.md One Rule: no timer runs out — the same letter must still be waiting after a long idle',
+      'AGENTS.md One Rule: no timer runs out — the same letter must still be waiting after a long idle',
     );
     await press(g.page, stillThere.activeToken);
     await g.page.waitForTimeout(900);
@@ -143,7 +143,7 @@ describe('INV-70/71 — adaptive pacing is derived from the player and only ever
     const waiting = await readPrompt(g.page);
     assert.equal(
       waiting.activeToken, activeToken,
-      'CLAUDE.md §Wrong Keypress Behavior: the letter stays on screen and waits — the engine never advances',
+      'AGENTS.md §Wrong Keypress Behavior: the letter stays on screen and waits — the engine never advances',
     );
     assert.ok(waiting.activeToken != null);
     await press(g.page, waiting.activeToken);

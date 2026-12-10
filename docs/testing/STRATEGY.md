@@ -14,7 +14,7 @@ live in [`FINDINGS.md`](FINDINGS.md); the always-loaded working rules live in
 Every future change to this game — agentic or human — must satisfy the design intent
 that Trevor and Oona have already settled: the One Rule, the sacred wrong-keypress
 behavior, the curriculum's key progression, the no-punishment settings model. Today
-that intent lives in prose (product.md, CLAUDE.md, levels.md) and is enforced by
+that intent lives in prose (product.md, AGENTS.md, levels.md) and is enforced by
 review. This suite makes it enforced by machine: **each test is a design-doc clause
 rendered executable.** A change that breaks a test has either broken the design or
 discovered that the design doc is wrong — both are conversations, never silent drift.
@@ -110,7 +110,7 @@ already cover the suite. The Brewfile comments note the test roles.
 The authoritative list of what the suite enforces, organized by design source. Test
 files cite these IDs. (L0/L1/L2/L3 = layer.)
 
-### The One Rule & input contract — product.md §Core, CLAUDE.md §Wrong Keypress, §Engine input contract
+### The One Rule & input contract — product.md §Core, AGENTS.md §Wrong Keypress, §Engine input contract
 - **INV-1** (L2) Wrong key → letter stays on screen and waits; prompt does not advance. — *sacred*
 - **INV-2** (L2) Wrong key → mistake logged quietly (per-letter); no alarming display by default.
 - **INV-3** (L2) Correct key after wrong key → advances normally, no double penalty (streak/accuracy accounting matches one mistake, one advance).
@@ -127,7 +127,7 @@ files cite these IDs. (L0/L1/L2/L3 = layer.)
 - **INV-12** (L1) EXPERIENCE tiers scale required play (1 / 1.5 / 2.25 / 3.5) and the win gate remains reachable at every tier (engine pattern pool refills infinitely; wired themes scale targets, never geometry).
 - **INV-13** (L2) `patternComplete()` once won stays won (no regression on re-ask).
 
-### Curriculum integrity — levels.md, CLAUDE.md §Levels, §Word Bank Principle
+### Curriculum integrity — levels.md, AGENTS.md §Levels, §Word Bank Principle
 - **INV-14** (L1) Exactly 25 levels; union of all `keys` = the full taught keyboard; each level's new keys match the levels.md table.
 - **INV-15** (L1) Levels 1–3 have no spellable real words (key set has no vowel) — pattern drills only; no pattern in L1–3 pools contains a vowel.
 - **INV-16** (L1) Every pattern/word in a level's pool uses only keys unlocked at or before that level (cumulative key-set closure).
@@ -158,14 +158,14 @@ climbing; never hardcode a count, always derive it from `HISTORY_CARDS.length`.)
   corrupt storage is tolerated silently and degrades to an empty collection for that
   slot, never a crash.
 
-### Persistence & onboarding — onboarding.md, CLAUDE.md §Returning-player persistence
+### Persistence & onboarding — onboarding.md, AGENTS.md §Returning-player persistence
 - **INV-24** (L2) Name entry: 16-char cap; empty confirm keeps PLAYER ONE; any key clears the pre-filled default; Space types a literal space (multi-word names, like the default), only Return confirms.
 - **INV-25** (L2) `furthestLevel` never regresses (replay, revisit, reload).
 - **INV-26** (L2) Erase requires explicit Y; N or any other key preserves progress.
 - **INV-27** (L1/L2) `kk-progress` and `kk-settings` parse defensively: corrupt JSON, wrong shapes, and hostile strings degrade to defaults, never crash, never reach a DOM sink.
 - **INV-28** (L2) Platform key label: Mac shows RETURN, others ENTER, via `[data-enter-key]`; handler is `e.key === 'Enter'` everywhere.
 
-### Language & content rules — CLAUDE.md, security.md
+### Language & content rules — AGENTS.md, security.md
 - **INV-29** (L0) The WORD "semicolon" is withheld from every surface except ONE allowlisted teaching surface. *(Amended 2026-10-31, Trevor — product.md §"The Key Names": the name is taught at Level 13, the programming meaning waits for the Level 20 terminal; docs/specs/semicolon-teaching-beat.md §10.)* (a) It appears NOWHERE in `index.html` (comments included). (b) In `js/**` it appears in comment-free source ONLY in the allowlisted file `js/key-cards.js` — exactly that one file in Phase 1; adding a second allowlisted file is a design change (spec first). Every other module reads the record by its glyph and imports its sentences, never restating the word. (c) The `;` GLYPH is never restricted (INV-140). *(History: 2026-10-30 clarified the check is on the WORD, never the glyph.)*
 - **INV-30** (L0) No display string hard-codes ENTER outside `[data-enter-key]` wrappers. *(Extended 2026-10-30: canvas strings — the bonus wings draw on the shared canvas where no element can be swapped — must ask `js/key-label.js enterLabel()`; see INV-133.)*
 - **INV-31** (L0) Security greps hold: no `eval`/`new Function`/string timers; `playerName` (and any user-influenced value) never meets `innerHTML`/`insertAdjacentHTML`/`document.write`; no external network calls in js/ (only same-origin `/api/*`).
@@ -180,14 +180,14 @@ climbing; never hardcode a count, always derive it from `HISTORY_CARDS.length`.)
 - **INV-36** (L1) Every Free Play sentence is typeable with `FREEPLAY_KEYS` (full taught keyboard); builder output is well-formed token streams.
 - **INV-37** (L2) WPM is displayed, never enforced — no failure state exists in Free Play.
 
-### Word-length difficulty lever — product.md §Toggleable Settings (Visual/word-content siblings of EXPERIENCE), settings.js `getWordLengthRange`, CLAUDE.md §One Rule
+### Word-length difficulty lever — product.md §Toggleable Settings (Visual/word-content siblings of EXPERIENCE), settings.js `getWordLengthRange`, AGENTS.md §One Rule
 - **INV-38** (L2) The player-set WORD-LENGTH range (settings.js `getWordLengthRange`) filters ONLY a level's drawable real-word pool: when a bounded range is honorable at a level, observed POOL prompts fall within `[min,max]` — while EXEMPT content (intro drills, history-card word, name-moment/L24-name pattern) is never filtered and may be any length. Default (ANY/ANY) → behavior unchanged.
 - **INV-39** (L2) Winnability is the One Rule floor: NO (min,max) the settings UI allows can hang a level — an impossible range (e.g. `min` above every pool word's length) silently falls back to the level's unfiltered pool and the level STILL WINS, with zero console errors (the empty-pool draw crash is guarded).
 - **INV-40** (L2) Guaranteed content survives the filter: at a level with a history card, even an impossible word-length range still lets the card's moment word appear and the level complete (cards are earned, never missable — the filter is pool-only).
 - **INV-41** (L1/L3) Wordgen carries the setting-derived length window: the client sends `minWordLength`/`maxWordLength` from `getWordLengthRange()` clamped to the play-logic window `[2,24]` (ANY-floor→2, ANY-cap→24, default = current behavior), never the player name; the Go server parses both symmetrically (malformed→400, superset-bounded, min>max coerced so the window never inverts) and enforces them in both the Ollama prompt and `validateWords`. The ceiling is 24. **The prompt framing is length-aware** (`buildGenPrompt`): a long-word floor drops the early-reader framing and asks for harder vocabulary — measured, because the fixed early-reader framing suppressed long words (1/111 ≥13 letters) while the length-aware one yielded them; safety + charset rules hold at every tier.
 
 ### Act 6 — Text Worlds (guided command matcher) — product.md §Core Principles (the One Rule), memory act6-mastery-wing-idea, docs/ROADMAP.md §2 "Act 6 — Text Worlds"
-- **INV-42** (L2) The guided command matcher honors the One Rule exactly like the pattern engine: a key that would make the typed buffer NOT a prefix of any command the current room OFFERS is REJECTED — the command line stays and waits, never advances, never fires a command, and self-correction (Backspace) is always available. An exact, unambiguous match among offered commands auto-fires. (product.md §"Reinforce, Don't Punish"; CLAUDE.md §Wrong Keypress Behavior, extended by design to the text-world's typed-command surface — engine.js's own header comment: "A wrong key does the same thing the pattern engine does.")
+- **INV-42** (L2) The guided command matcher honors the One Rule exactly like the pattern engine: a key that would make the typed buffer NOT a prefix of any command the current room OFFERS is REJECTED — the command line stays and waits, never advances, never fires a command, and self-correction (Backspace) is always available. An exact, unambiguous match among offered commands auto-fires. (product.md §"Reinforce, Don't Punish"; AGENTS.md §Wrong Keypress Behavior, extended by design to the text-world's typed-command surface — engine.js's own header comment: "A wrong key does the same thing the pattern engine does.")
 - **INV-43** (L2) A room-offered command gated by `when(api)` is not matchable (any prefix of it is rejected) until its predicate holds, and stops being matchable once the predicate becomes false again (e.g. `take lamp` disappears from the offered set the instant the lamp is taken) — the guided-hint surface always reflects only currently legal actions.
 - **INV-44** (L1/L2) Persistence: `getProgress()`'s `textWorlds` field tolerates garbage (non-object, corrupt JSON, absent key) and degrades to `{}`, never throwing; completing a text world (engine `goal(api)` true → `onComplete`) records `{ [id]: { completed: true } }` in that namespace and the record survives a reload; an incomplete or abandoned attempt (Escape, or a run of only-rejected keys) records nothing.
 - **INV-45** (L2) *(revised 2026-07-17 — the tile worlds were rebuilt from tiny 15×9 single-key mazes into big, screen-chained, TYPED-movement worlds; arcade-historian-grounded — `research/wiki/tech/ascii-overhead-world-conventions.md` — after single-key n/s/e/w was flagged historically inauthentic)* Each tile world (THE GLIMMER DEEP `id:'cave'`, THE WHISPERWOOD `id:'forest'`) honors the same One Rule via a TYPED guided prefix-matcher (see INV-53), not a single literal keypress. A move into any non-walkable glyph OR off a map edge with NO linked exit is REJECTED — the player's grid position does not change, nothing fires, nothing crashes (tileworld.js header: "walls just stop you with a gentle nudge — no death, no loss, no timers"). A move into open floor advances the player; a move off a LINKED edge crosses into the adjacent screen (each world is ~46×16 × 3 screens chained by MegaZeux-style edge-exits, landing at the nearest walkable perpendicular tile). Reaching the goal triggers that world's reveal (`won=true`) exactly once and records its OWN id in `kk-progress.textWorlds`; both worlds are independently solvable. The key revision: solvability is now proven by an engine-equivalent BFS over each world's own screens/exits/glyphs data with EVERY gate closed and EVERY riddle unsolved (an always-open corridor spans all three screens) — the old "south then east, left column always open" note is replaced by "the goal is always reachable WITHOUT opening any gate or solving any riddle" (the One-Rule floor, see INV-55).
@@ -247,7 +247,7 @@ block, slots.js's own comment block.)*
   clears only the targeted slot (progress + its collected cards + its rotation
   counters) back to empty; `kk-settings` (global preferences, including the player's
   display name) and every OTHER slot are left completely untouched — mirrors the
-  original erase-progress guarantee (product.md, CLAUDE.md §Returning-player
+  original erase-progress guarantee (product.md, AGENTS.md §Returning-player
   persistence) now scoped per game rather than globally.
 
 ### Level 25 "MY STORY" coda — the earned post-target finale — product.md §5/§Word Length + the One Rule, transitions.md (L25 "You built this"), js/keyboard-story.js, js/finale-quote.js, js/main.js §startCoda + handleGameKey win-gate
@@ -421,13 +421,13 @@ crowding".)*
   nothing: no prompt is withdrawn, no input window closes, no state advances on a
   clock. (tech.md §Adaptive Pacing: "Player slows down → game slows down with them …
   No hard timer — pace is always derived from the player"; product.md §1 "Adaptive,
-  Not Competitive"; CLAUDE.md §The One Rule.)
+  Not Competitive"; AGENTS.md §The One Rule.)
 - **INV-71** (L2) **The wrong-keypress contract is outside pacing.** An interval that
   spans a mistake is never sampled, so neither a wrong key nor a slow self-correction
   moves the derived pace in EITHER direction — the game never "speeds up to catch
   up", and a miss is never a pacing penalty. The letter still stays and waits, the
   mistake is still logged quietly, and the correct key still advances with no double
-  penalty. (CLAUDE.md §Wrong Keypress Behavior; product.md §3 "Reinforce, Don't
+  penalty. (AGENTS.md §Wrong Keypress Behavior; product.md §3 "Reinforce, Don't
   Punish"; tech.md §Input Handling.)
 - **INV-72** (L0/L2) **Title-screen magic words answer only when summoned.** Every
   phrase in the engine's `EGGS` table — including `sudo` ("PERMISSION GRANTED. YOU
@@ -444,7 +444,7 @@ crowding".)*
   green). Replaying Level 20 in the same saved game never shows it again; the latch is
   derived from that game's own completion record, so another saved game gets its own
   reveal. It is decoration on a natural pause point — it never gates, pauses, or
-  interrupts anything. (easter-eggs.md §Proposed #8 + §Design Rules 1; CLAUDE.md §"the
+  interrupts anything. (easter-eggs.md §Proposed #8 + §Design Rules 1; AGENTS.md §"the
   eighth key is never called by name".)
 - **INV-74** (L2) **Level 24's name is guaranteed content, and the guaranteed
   injections are never stacked.** Level 24 is "the player types their own name"
@@ -469,9 +469,9 @@ crowding".)*
   contract itself is untouched: gentle nudge, the letter stays and waits, the mistake
   is logged quietly, the correct key advances with no double penalty. (easter-eggs.md
   §Proposed #4 + §Design Rules 1; onboarding.md §Design Rules for the Opening;
-  CLAUDE.md §Wrong Keypress Behavior.)
+  AGENTS.md §Wrong Keypress Behavior.)
 
-### Act 7 — "THE SPEEDWAY" (the racing wing) — docs/specs/act7-speed-racing.md §5 + §10, product.md §Core Principles (the One Rule), CLAUDE.md §Wrong Keypress Behavior, security.md rules 4/6/8, theme-authoring.md §The EXPERIENCE win-ratio
+### Act 7 — "THE SPEEDWAY" (the racing wing) — docs/specs/act7-speed-racing.md §5 + §10, product.md §Core Principles (the One Rule), AGENTS.md §Wrong Keypress Behavior, security.md rules 4/6/8, theme-authoring.md §The EXPERIENCE win-ratio
 
 *(added 2026-09-13 — the second bonus wing, a parallel screen behind the select
 screen's second back-wall door. Numbering follows the spec's own §10 proposal
@@ -504,7 +504,7 @@ respected exactly as written; and (d) `consoleErrors`.
   threshold can end, shorten, fail or interrupt a lap; a lap left idle for an
   arbitrary period is still exactly where it was and still finishable, and a
   very slow run completes exactly like a fast one. (product.md §1 "No timers
-  running out. No forced failure states."; CLAUDE.md §The One Rule; spec §5.1.)
+  running out. No forced failure states."; AGENTS.md §The One Rule; spec §5.1.)
 - **INV-77** (L2) **The sacred wrong-keypress contract holds verbatim in Act 7,
   and nothing is ever taken.** *Cites INV-1..INV-5 directly.* A wrong key in a
   track produces a gentle nudge; the letter **stays and waits** (the prompt does
@@ -514,7 +514,7 @@ respected exactly as written; and (d) `consoleErrors`.
   are never a mistake** (INV-5). Act 7's own addition: a wrong key never reduces
   charge, never reduces speed below the floor, never moves the vehicle
   backwards, and never decrements lap progress, the odometer, the lap count or
-  the clean-run best. (CLAUDE.md §Wrong Keypress Behavior; product.md §3
+  the clean-run best. (AGENTS.md §Wrong Keypress Behavior; product.md §3
   "Reinforce, Don't Punish"; Survival's "wrong keys cost nothing"; spec §5.3.)
 - **INV-78** (L2) **The advance floor is invariant.** Every correct keystroke
   advances the vehicle by the same fixed distance, independent of typing rate,
@@ -633,7 +633,7 @@ respected exactly as written; and (d) `consoleErrors`.
   carries its `LICENSE` beside it, requires no build step, and appears in the
   module graph `scripts/static-host-check.mjs` crawls with every file returning
   200 in both the `/` and `/keystroke-kingdom/` host shapes. **And the doc-first
-  gate holds:** tech.md/CLAUDE.md's "no framework" tenet must carry Trevor's
+  gate holds:** tech.md/AGENTS.md's "no framework" tenet must carry Trevor's
   narrowed exemption BEFORE any vendored byte lands (testing.md rule 1's
   ordering). (security.md rule 6; journal F26; spec §5.6d + §11 Q9.)
 
@@ -869,7 +869,7 @@ takes a fresh contiguous block at 130+ rather than racing them.)*
 - **INV-133** (L0/L1) **No canvas or DOM string hard-codes the confirm key's name.** No `PRESS RETURN` /
   `PRESS ENTER` / `ENTER to …`-style literal exists in `js/` (the wings draw on the canvas, where
   `[data-enter-key]` cannot reach); such strings ask `js/key-label.js` `enterLabel()`, which is RETURN on a Mac,
-  ENTER otherwise, and is safe to import where no `navigator` exists. (CLAUDE.md §Platform Key Label — Oona
+  ENTER otherwise, and is safe to import where no `navigator` exists. (AGENTS.md §Platform Key Label — Oona
   was confused when the screen said ENTER and her keyboard said RETURN; extends INV-28/30.)
 - **INV-134** (L1/L2) **Choosing a harder rule asks once, and an unconfirmed harder value is never saved.**
   `previewRowChange` reports `confirm` only for ADVENTURE→SURVIVAL, never writes storage, and moving back to
@@ -897,7 +897,7 @@ takes a fresh contiguous block at 130+ rather than racing them.)*
   (extends INV-100/106 to the front door). (onboarding.md "★ found / total counts the arcade card bank only".)
 - **INV-140** (L0/L2) **The eighth key's GLYPH is shown; its WORD is withheld.** The prompt and every on-screen
   keyboard (the in-game guide and KNOW YOUR KEYS) print `;` for the eighth key — never a stand-in `?` — while
-  the engine token is still `;` and INV-29 (no WORD "semicolon" in player text) stays green. (CLAUDE.md
+  the engine token is still `;` and INV-29 (no WORD "semicolon" in player text) stays green. (AGENTS.md
   §Levels footnote; levels/act1.md Level 4; easter-eggs.md "What is withheld is the WORD, never the glyph".)
 - **INV-141** (L2) **A history card is legible, and the way forward is visible from the first frame.** For
   every card in `HISTORY_CARDS ∪ WING_CARDS ∪ ACT_CARDS`, once the card has settled, the title and year lines
@@ -968,7 +968,7 @@ takes a fresh contiguous block at 130+ rather than racing them.)*
   word, the Name Moment, Level 24's own name — that was the current prompt must still come back, and the level
   stays winnable. (product.md §1 "No lives lost. No timers running out. No forced failure states… Survival
   Mode is opt-in only"; §History Cards "A card is always guaranteed — a level won't end until a moment word has
-  appeared"; §The Name Moment; act5.md §Level 24; CLAUDE.md One Rule. RESOLVED 2026-10-31 as
+  appeared"; §The Name Moment; act5.md §Level 24; AGENTS.md One Rule. RESOLVED 2026-10-31 as
   TF-V1: the displaced word is re-queued as the next pattern and the clock is kept; all cases in
   survival-guaranteed-word.test.mjs are live.)
 
@@ -990,7 +990,7 @@ takes a fresh contiguous block at 130+ rather than racing them.)*
   next play serves the card it would have served anyway); Free Play never serves the beat. (spec §5.2, §5.6;
   playtest.md §The Second Run.)
 - **INV-157** (L2) **Wrong-key contract on the beat.** A wrong key leaves the prompt and the active letter
-  unchanged; the right key then advances exactly one letter. (CLAUDE.md §Wrong Keypress; spec §5.3.)
+  unchanged; the right key then advances exactly one letter. (AGENTS.md §Wrong Keypress; spec §5.3.)
 - **INV-158** (L2) **Guaranteed under every lever.** At MIN WORD LENGTH 12 / MAX 4 and separately at WIZARD 3.5x,
   the beat appears exactly once and the level is won. (product.md §Word Length "guaranteed content is never
   filtered"; §EXPERIENCE.)
@@ -1013,7 +1013,7 @@ takes a fresh contiguous block at 130+ rather than racing them.)*
 - **INV-163** (L0/L1) **Research gate.** Every keyboard record's `source` exists under `research/`; no `⟦`
   placeholder; no record text matches 1494 or "invent" (the print is "first printed", February 1496); no
   code sentence says every / all / line (semicolon.md §Corrections); the literacy text never calls the mark a
-  sentence-ender and never mentions code. (CLAUDE.md "Research anything historical"; semicolon.md §2, §4, §5.)
+  sentence-ender and never mentions code. (AGENTS.md "Research anything historical"; semicolon.md §2, §4, §5.)
 - **INV-164** (L2) **One beat per play, never adjacent to another guaranteed injection.** The beat pattern appears
   exactly once, and a Name Moment word (e.g. `chloe` at Level 13) is never the pattern immediately before or after
   it. (spec §5.2.)

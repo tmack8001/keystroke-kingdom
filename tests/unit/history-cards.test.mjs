@@ -1,6 +1,6 @@
 // Enforces: INV-20, INV-21, INV-22 (module-shape only — the full guarantee is L2),
 // INV-56, INV-57, INV-58 — product.md §History Cards,
-// research/computing-history-moments.md (card ground truth), CLAUDE.md §Levels
+// research/computing-history-moments.md (card ground truth), AGENTS.md §Levels
 // (key unlock table), js/history-cards.js's own header comment (the flat/pool
 // model rebuilt 2026-07-19).
 //
@@ -157,7 +157,7 @@ describe('INV-20 — every non-secret card word is typeable with exactly its lev
           continue;
         }
         if (token >= 'A' && token <= 'Z') {
-          // Uppercase = Shift+letter (CLAUDE.md §Engine input contract). Shift
+          // Uppercase = Shift+letter (AGENTS.md §Engine input contract). Shift
           // itself unlocks at Level 24 — a capital is only legitimately typeable
           // at or after that level, AND its base letter must already be unlocked.
           assert.ok(lvl >= SHIFT_LEVEL,

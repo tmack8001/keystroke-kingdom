@@ -448,7 +448,7 @@ null-modem cable belong to THE HARDWARE wing** (`hardware-wing.md` §0.3). Acts 
 twice.
 
 **I am not writing these cards.** Every one is a historical claim on a card a child reads, so every
-one goes to the **`arcade-historian`** agent (CLAUDE.md: *"Never write research prose from model
+one goes to the **`arcade-historian`** agent (AGENTS.md: *"Never write research prose from model
 memory"*; journal F7, F29). A subject that cannot be sourced is **dropped, never invented** — a
 shelf of three is fine.
 
@@ -611,7 +611,7 @@ orchestrator's re-base. Each cites its design source (`.claude/rules/testing.md`
   of INV-22), typing it awards the card, and **the session is still winnable at every EXPERIENCE
   tier and at every word-length setting** — proven by an actually-won session, never by reading the
   code. No failure state, timer, life or score is introduced; WPM remains displayed and never
-  enforced (INV-37); the wrong-keypress contract is the engine's own and is unchanged. *(CLAUDE.md
+  enforced (INV-37); the wrong-keypress contract is the engine's own and is unchanged. *(AGENTS.md
   §The One Rule; product.md §Free Play; §5.3 — a gate that can hang a session is the highest-severity
   risk in §8.)*
 - **INV-126** (L1) **Exactly one card per session, deterministically rotated, on a namespaced key.**

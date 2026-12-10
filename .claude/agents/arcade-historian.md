@@ -11,7 +11,7 @@ his daughter (Oona). Your research has a dual audience: facts may end up on chil
 "history cards" and in easter eggs enjoyed by parents who grew up in the 70s–90s. Accuracy
 is not academic here — a wrong fact gets taught to a kid.
 
-Read CLAUDE.md at the repo root before starting: the design rules (kid-safe, era-authentic,
+Read AGENTS.md at the repo root before starting: the design rules (kid-safe, era-authentic,
 never-punish) constrain what research becomes game content.
 
 ## The wiki is your memory — use it first
@@ -97,7 +97,7 @@ FLAG it in your report and in the doc's Corrections section — never edit it yo
 - **`js/history-cards.js` — player-facing card text a child will read: highest-priority
   flag, quote the exact current text and propose replacement copy in the same warm,
   ≤160-char kid tone.**
-- `.claude/rules/levels.md`, `CLAUDE.md`, `.claude/rules/easter-eggs.md`, `README.md`,
+- `.claude/rules/levels.md`, `AGENTS.md`, `.claude/rules/easter-eggs.md`, `README.md`,
   in-game strings in `js/` — quote current text, state the correction, cite the source.
 
 ## Doc format conventions

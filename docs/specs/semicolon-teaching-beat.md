@@ -430,7 +430,7 @@ The latch is unchanged: the first L20 clear per save, `!getProgress().completed[
 - **`.claude/rules/levels.md`**, word-bank table, L13 row: add `semicolon (beat)`.
 - **`.claude/rules/easter-eggs.md`**, §eighth-key confession: the new couplet, its two variants,
   "EVERY LINE" recorded as corrected, and "never names the key" still true.
-- **`CLAUDE.md`**
+- **`AGENTS.md`**
   - The ※ footnote gains "until Level 13".
   - "THREE BANKS" becomes four.
   - The "`;` card needs a ruling" sentence is replaced with the ruling.
@@ -499,7 +499,7 @@ Run.*
 - Quitting before the beat means the next play serves it again.
 - Free Play never serves it.
 
-**INV-157 (L2) Wrong-key contract on the beat.** *Source: CLAUDE.md §Wrong Keypress.*
+**INV-157 (L2) Wrong-key contract on the beat.** *Source: AGENTS.md §Wrong Keypress.*
 - A wrong key leaves the prompt and `currentIndex` unchanged and increments that letter's mistake
   count.
 - The next correct key advances exactly one letter.
@@ -534,7 +534,7 @@ meaning is NOT revealed at Level 13".*
   L12 played to completion, `innerText` never matches `/semicolon/i`.
 - The KEYBOARD shelf, if shown, shows only the glyph and `???`.
 
-**INV-163 (L0) Research gate.** *Source: CLAUDE.md, "never write history from memory".*
+**INV-163 (L0) Research gate.** *Source: AGENTS.md, "never write history from memory".*
 - Every record's `source` exists under `research/`.
 - No record contains a `⟦` placeholder.
 - No record's text matches `/1494|invent/i`.

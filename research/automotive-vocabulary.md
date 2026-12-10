@@ -38,7 +38,7 @@ Atomic wiki pages written in this pass carry the deep citations:
 
 ## 1. The pedagogical contract (read before picking any word)
 
-Keystroke Kingdom's Word Bank Principle (`CLAUDE.md`, `.claude/rules/product.md`
+Keystroke Kingdom's Word Bank Principle (`AGENTS.md`, `.claude/rules/product.md`
 §"Words Emerge Naturally") is that **typing a real word the child can READ is a double win**.
 That makes this list a reading list first and an automotive list second. Related wiki:
 [[decodable-word-lists]] (Dolch/Fry, decodability) and [[letter-frequency]].
@@ -417,7 +417,7 @@ pool. Full verified status, founding facts, and the bankruptcy record:
 
 ## 8. History-card candidates (bonus)
 
-Card rules (`js/history-cards.js`, `CLAUDE.md`): each card's **moment word** must be typeable
+Card rules (`js/history-cards.js`, `AGENTS.md`): each card's **moment word** must be typeable
 with exactly the keys unlocked at its level, and `level` is the EARLIEST level where that
 becomes true. Levels below were computed against the unlock table in `.claude/rules/levels.md`.
 All six are citation-verified in this pass; proposed card copy is ≤160 characters in the

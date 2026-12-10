@@ -314,7 +314,7 @@ export async function enterName(page, name) {
 // ── Interaction ──────────────────────────────────────────────────────────────
 
 /**
- * Press a single game token via a REAL keyboard event, honoring CLAUDE.md's
+ * Press a single game token via a REAL keyboard event, honoring AGENTS.md's
  * Engine input contract exactly:
  *  - an uppercase A–Z token is a Shift+letter chord (Shift held down);
  *  - `' '` (space) presses Space;
@@ -380,7 +380,7 @@ export async function typeSequence(page, str) {
 // Backspace→'⌫'); this reverses them so readPrompt reports the token the engine
 // expects, not the on-screen glyph. Kept in sync with hud.js promptDisplay().
 //
-// The eighth key is DISPLAYED AS ITS OWN GLYPH `;` since 2026-10-30 (CLAUDE.md
+// The eighth key is DISPLAYED AS ITS OWN GLYPH `;` since 2026-10-30 (AGENTS.md
 // footnote, levels/act1.md Level 4; INV-140) — it used to be masked as `?`, and
 // this map used to translate `?`→`;`. The `?`→`;` entry is deliberately KEPT so
 // the driver accepts BOTH spellings and an old/new game can still be driven; it

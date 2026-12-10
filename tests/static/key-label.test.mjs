@@ -1,4 +1,4 @@
-// Enforces: INV-133 — CLAUDE.md §Platform Key Label (Return vs Enter):
+// Enforces: INV-133 — AGENTS.md §Platform Key Label (Return vs Enter):
 //   "Never hard-code the word 'ENTER' as a key-press instruction in any display
 //   string. Always wrap it in <span data-enter-key>… so main.js can swap it."
 //   The bonus wings (js/textworld/*, js/hardware/*, js/speedway/*) draw on the

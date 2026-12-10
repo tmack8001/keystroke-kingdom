@@ -13,7 +13,7 @@
 // reloading — boot() auto-shows the picker whenever any slot exists.
 //
 // Usage:
-//   python3 -m http.server 8190 --directory ~/dev/keystroke-kingdom
+//   python3 -m http.server 8190 --directory .
 //   DEV_URL=http://127.0.0.1:8190 node docs/screenshots/capture-screens.js
 //   DEV_URL=http://127.0.0.1:8190 node docs/screenshots/capture-screens.js title,settings-survival
 //   DEV_URL=http://127.0.0.1:8190 node docs/screenshots/capture-screens.js slots,collection

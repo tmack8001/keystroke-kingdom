@@ -163,7 +163,7 @@ core, documented content in this genre.
 
 **NetHack's core loop is built on exactly the two mechanics Keystroke Kingdom's One
 Rule forbids** ("the game should only ever stop a player's flow with joy, never with
-punishment" — CLAUDE.md): permadeath and monster combat. Any Act 6 ASCII-overhead
+punishment" — AGENTS.md): permadeath and monster combat. Any Act 6 ASCII-overhead
 cabinet drawing on this reference must strip both, following the same precedent as
 Level 23's defensive-only Missile Command reframe (`.claude/rules/levels/act5.md`)
 and [[mangband]]'s flags:

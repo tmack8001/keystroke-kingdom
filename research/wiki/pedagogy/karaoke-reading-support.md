@@ -48,7 +48,7 @@ syllable *the recording is about to sing*. SLS subtitles track *the song*. The e
 tracks *the narrator*. In all of them the machine sets the pace and the child follows.
 
 **This game must invert that: the highlight advances on the child's keystroke, not on a clock.**
-That is the sacred wrong-keypress contract (`CLAUDE.md` — *the letter stays on screen and waits*)
+That is the sacred wrong-keypress contract (`AGENTS.md` — *the letter stays on screen and waits*)
 applied to a lyric line, and it is what turns a following device into a producing device. It is
 also **unprecedented in everything sourced here**, so it should be built as a design decision with
 eyes open, not smuggled in under the SLS evidence. What the research supports is *"synchronised

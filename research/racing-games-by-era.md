@@ -1019,7 +1019,7 @@ the memory, it is **[unverified]**, and the precedent stands without it.
 
 - **`research/wiki/games/mario-kart.md`** previously framed Super Mario Kart as "a parked
   candidate cabinet for Keystroke Kingdom's Act 6 'mastery wing'." Act 6 has since shipped as the
-  **Text Worlds** wing (`CLAUDE.md`), and the speed/racing wing is now **Act 7**. The page's
+  **Text Worlds** wing (`AGENTS.md`), and the speed/racing wing is now **Act 7**. The page's
   "In this game" section was corrected and extended with its mechanics; its original references
   were preserved.
 

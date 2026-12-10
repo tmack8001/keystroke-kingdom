@@ -1,6 +1,6 @@
 // Enforces: INV-170 — product.md §Core Principle 1 ("No lives lost. No timers running
 //   out. No forced failure states. Survival Mode is opt-in only") + the One Rule
-//   (CLAUDE.md: "The game should only ever stop a player's flow with joy, never with
+//   (AGENTS.md: "The game should only ever stop a player's flow with joy, never with
 //   punishment") + product.md §History Cards ("A card is always guaranteed — a level
 //   won't end until a moment word has appeared") + §The Name Moment + act5.md §Level 24
 //   (the player's own name is the level's whole point).

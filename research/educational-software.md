@@ -180,7 +180,7 @@ they are what the placement options below are really about.
 *Proposing only. Nothing outside `research/` was touched.*
 
 ### The hard constraint, restated
-The **arcade-cabinet rule** (`CLAUDE.md`): one game per cabinet, no reuse — and all 25 level
+The **arcade-cabinet rule** (`AGENTS.md`): one game per cabinet, no reuse — and all 25 level
 cabinets are assigned. Neither title can take a level slot without displacing something.
 New space exists only in the bonus wings (Act 6 Text Worlds, Act 7 Speedway) and the proposed
 acts in `docs/ROADMAP.md` §2.
@@ -198,7 +198,7 @@ to have his daughter experience these games, a card is a plaque, not a visit.
 
 **Card candidates** in the established `js/history-cards.js` format. `level` = the EARLIEST
 level whose unlocked keys can spell the word, computed against the unlock table in
-`CLAUDE.md`/`js/levels.js`. **All five words checked against `js/word-blocklist.json`
+`AGENTS.md`/`js/levels.js`. **All five words checked against `js/word-blocklist.json`
 (exact-word matching; `js/word-blocklist.js` confirms there is no substring layer) — all
 clear.**
 

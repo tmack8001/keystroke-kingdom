@@ -10,7 +10,7 @@
 // Act 7 does NOT route through js/main.js's pattern engine (`handleGameKey`), which
 // means it does NOT inherit the wrong-keypress contract for free. This is the single
 // most important thing in the lane, and it is copied here clause-for-clause from
-// CLAUDE.md §"Wrong Keypress Behavior" / product.md §3, with the same token rules as
+// AGENTS.md §"Wrong Keypress Behavior" / product.md §3, with the same token rules as
 // `handleGameKey`:
 //
 //   1. Wrong key  → gentle nudge sound (Audio.wrong), never harsh.

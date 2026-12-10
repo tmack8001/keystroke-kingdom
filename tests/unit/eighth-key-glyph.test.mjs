@@ -1,4 +1,4 @@
-// Enforces: INV-140 (unit face) — CLAUDE.md §Levels footnote ("the WORD
+// Enforces: INV-140 (unit face) — AGENTS.md §Levels footnote ("the WORD
 // 'semicolon' is withheld… The `;` GLYPH itself is shown — on the prompt and the
 // keyboard guide, like every other key"), .claude/rules/levels/act1.md Level 4
 // ("the `;` GLYPH is shown on the prompt and keyboard guide like any other key;

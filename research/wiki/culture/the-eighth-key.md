@@ -18,7 +18,7 @@ false; see [[semicolon]] for the verified name, origin and code claims.)*
 
 - Level 4's second new key, styled `;` in all UI (it stood in as `?` until 2026-10-30) — the Mystery Key that completes the home
   row and wakes the [[wopr-wargames|Mystery Cabinet]].
-- The withholding is deliberate design (see CLAUDE.md and `.claude/rules/levels.md`):
+- The withholding is deliberate design (see AGENTS.md and `.claude/rules/levels.md`):
   partly mystery-building, partly practical — the Lyria music tool cannot pronounce
   "semicolon."
 - The planned reveal is proposed egg #9 in [[proposed-egg-references]]: `THE EIGHTH KEY
@@ -31,7 +31,7 @@ false; see [[semicolon]] for the verified name, origin and code claims.)*
 ## The facts
 
 *Internal design concept — this page documents the game's own mythology, grounded in the
-project design bible (CLAUDE.md, `.claude/rules/levels.md`, `.claude/rules/easter-eggs.md`),
+project design bible (AGENTS.md, `.claude/rules/levels.md`, `.claude/rules/easter-eggs.md`),
 not external history; no external citations applicable.*
 
 ## See also
@@ -41,5 +41,5 @@ not external history; no external citations applicable.*
 
 ## References
 
-Internal: CLAUDE.md ("The eighth key... is never called 'semicolon' in-game"),
+Internal: AGENTS.md ("The eighth key... is never called 'semicolon' in-game"),
 `.claude/rules/levels.md` (Level 4), `.claude/rules/easter-eggs.md` (proposed egg #9).

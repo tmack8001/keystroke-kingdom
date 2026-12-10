@@ -1,6 +1,6 @@
 # Playthrough Transcript — Timeline
 
-- **out:** `/private/tmp/claude-501/-Users-trevormack-dev-keystroke-kingdom/656c2989-19a9-479e-834e-87edec6c3c19/scratchpad/segments/kk-level-22.mov`
+- **out:** `<scratchpad>/segments/kk-level-22.mov`
 - **mode:** single  ·  **profile:** steady  ·  **seed:** 2001  ·  **levels:** 22-22  ·  **name:** OONA
 - **result:** ✅ completed
 - **levels won:** 1  ·  **cinematics:** none

@@ -280,7 +280,7 @@ above; listed together here for a quick scan.
 
 ### Flagged for the doc owner (not edited in this pass, per task instructions)
 
-- **`.claude/rules/levels.md` (Level 8) and `CLAUDE.md`'s level table** credit Tetris as "Pajitnov / Nintendo, 1984" or similar shorthand — this conflates Pajitnov's 1984 Soviet original (no Nintendo involvement) with Nintendo's 1989 Game Boy release, five years later via a separate license. Full explanation and sourcing in `arcade-cabinets-by-era.md`'s Tetris entry and corrections section. Recommend splitting into two dated facts rather than one merged credit line.
+- **`.claude/rules/levels.md` (Level 8) and `AGENTS.md`'s level table** credit Tetris as "Pajitnov / Nintendo, 1984" or similar shorthand — this conflates Pajitnov's 1984 Soviet original (no Nintendo involvement) with Nintendo's 1989 Game Boy release, five years later via a separate license. Full explanation and sourcing in `arcade-cabinets-by-era.md`'s Tetris entry and corrections section. Recommend splitting into two dated facts rather than one merged credit line.
 - **`.claude/rules/levels.md` (Level 10)**, if it implies Zelda's gold cartridge was part of the original 1986 release: the gold cartridge and cutaway box are North America-specific details from the later 1987 NES cartridge release, not the original February 1986 Japanese Famicom Disk System launch. Not necessarily an error in levels.md as currently written (it doesn't specify the cartridge color), but worth awareness if that detail is ever added.
 
 ### Unsourceable / gaps flagged, not fabricated

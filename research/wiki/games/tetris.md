@@ -15,12 +15,12 @@ Bullet-Proof Software.
 ## In this game
 
 Tetris is the **Level 8 cabinet**, teaching T and Y. **Important correction carried onto
-this page:** `.claude/rules/levels.md` (Level 8) and `CLAUDE.md`'s level table credit Tetris
+this page:** `.claude/rules/levels.md` (Level 8) and `AGENTS.md`'s level table credit Tetris
 as "Pajitnov / Nintendo, 1984," which conflates two unrelated facts into one misleading
 citation. The correct framing is two dated facts: Pajitnov created the original in 1984
 (USSR, no Nintendo involvement); Nintendo's Game Boy version shipped in 1989, five years
 later, via a license with Bullet-Proof Software. This has been flagged for the doc owner in
-both hub research files but not edited in `levels.md` or `CLAUDE.md` per task instructions.
+both hub research files but not edited in `levels.md` or `AGENTS.md` per task instructions.
 In-game, Tetris's clean geometric minimalism is deliberately used as a "palette cleanser"
 after [[dragons-lair]]'s cinematic lavishness.
 

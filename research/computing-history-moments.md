@@ -514,7 +514,7 @@ already use).
 
 ## Mechanics decisions (why they're this way)
 
-*Internal design decisions — grounded in this project's own design bible (CLAUDE.md,
+*Internal design decisions — grounded in this project's own design bible (AGENTS.md,
 .claude/rules/product.md), not external history; no external citations applicable.*
 - **Card at level-complete, not mid-play** — product.md's law: celebrations at natural
   pause points; mid-flow feedback stays ambient (the gold glint).

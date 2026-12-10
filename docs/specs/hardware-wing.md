@@ -520,7 +520,7 @@ exists). Crediting follows Act 6's TF-T1 lesson: **leaving must never silently d
 player actually did** — if the moment word was typed, the card is awarded on the way out.
 
 **A trap worth naming: this wing's typed content includes characters outside the 25-level token
-contract.** `CLAUDE.md` §Engine input contract covers lowercase characters, uppercase A–Z (=
+contract.** `AGENTS.md` §Engine input contract covers lowercase characters, uppercase A–Z (=
 Shift+letter), space and Backspace — it does **not** describe shifted symbols like `"` or `*`.
 Station 1 needs both. The wing does not route through `handleGameKey` (it is a parallel screen,
 like Acts 6 and 7), so `station.js` matches on the literal `e.key` character. **Do not "fix" this
@@ -661,7 +661,7 @@ change as the code, with the test moving after the catalog (`.claude/rules/testi
 #### 5.4.6 The card slate — subjects, not prose
 
 **I am not writing these cards.** Every one is a historical claim about hardware and belongs to
-the **arcade-historian** agent (`CLAUDE.md`: *"Never write research prose from model memory"*).
+the **arcade-historian** agent (`AGENTS.md`: *"Never write research prose from model memory"*).
 What this spec fixes is the *shape*: roughly two cards per station, sixteen total, each a hardware
 moment belonging to the machine you are standing at.
 
@@ -982,13 +982,13 @@ cards" to "any card without a numeric `level`." Neither rule weakens.
   is logged quietly, and the correct key then advances with no double penalty; pure modifier
   keydowns are never a mistake (load-bearing: at least one boot line requires holding Shift); and
   no wrong key ever un-boots a machine, reverses progress through a boot line, or resets any
-  counter. (CLAUDE.md §Wrong Keypress Behavior; product.md §3; the same re-implementation trap as
+  counter. (AGENTS.md §Wrong Keypress Behavior; product.md §3; the same re-implementation trap as
   INV-77.)
 - **INV-110** (L2) **Nothing in the wing can be failed, timed, or lost.** No station starts a
   timer, countdown, score, life, placement, queue or wait; no station can reach a state from which
   it cannot be completed; every station completes by typing alone at any rate whatsoever; and a
   station left idle for an arbitrary period is exactly where it was. No survival wrapper is ever
-  started in this wing. (CLAUDE.md §The One Rule; product.md §1.)
+  started in this wing. (AGENTS.md §The One Rule; product.md §1.)
 - **INV-111** (L2) **Anti-trap: Escape always makes progress toward the arcade.** From every state
   in the wing — a boot prompt, a plaque, a vignette, the hub — Escape alone reaches station → hub
   → arcade, landing the cursor back on the machine it came through, and there is no state from
@@ -1011,7 +1011,7 @@ cards" to "any card without a numeric `level`." Neither rule weakens.
 - **INV-114** (L1) **The arcade-cabinet rule, mechanized.** No title appears twice across the whole
   game: the 25-level assignment table in `.claude/rules/levels.md`, Act 6's worlds, Act 7's track
   registry and this wing's station registry together contain no duplicated title, and no wing
-  station's title matches any level's `label` in `CABINET_DATA`. (CLAUDE.md §Arcade Cabinet Rule —
+  station's title matches any level's `label` in `CABINET_DATA`. (AGENTS.md §Arcade Cabinet Rule —
   *"one game per cabinet, no reuse"*; this is the first time that rule has been testable rather
   than checked by hand.)
 - **INV-115** (L0/L1) **The wing is lazily imported, network-free, and cannot brick the game.**

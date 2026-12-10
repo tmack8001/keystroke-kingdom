@@ -146,7 +146,7 @@ precisely what WIZARD is — Guitar Hero Live shipped its extra fidelity as the 
   section: **design the default for well under four moving things.**
 - **⚠️ Qualification 2 — and this one cuts the other way, so state it honestly.** The tracking
   literature measures *simultaneously moving targets*. **Typing is monophonic**: the engine's
-  pattern stream serves one expected token at a time (`CLAUDE.md`, Engine input contract). A
+  pattern stream serves one expected token at a time (`AGENTS.md`, Engine input contract). A
   highway carrying one live note plus lookahead is a **tracking load of one**, whatever the lane
   count. What many lanes actually cost is **visual search** — *where will the next one appear?* —
   which is a different and cheaper bill. **So the honest form of the ceiling is: few lanes if
@@ -198,7 +198,7 @@ this pass recommends investigating first.)*
 - **Trade-off:** it fights the curriculum rather than reinforcing it. The game teaches *fingers*,
   not rows; `KEY_REACH` has no row field (it would have to be derived from `KEY_LAYOUT` in
   `js/ui/hud.js`, the single source of truth for keyboard geometry — **do not define a second
-  layout**, per `CLAUDE.md`). And within one act, nearly every note lands in the same lane.
+  layout**, per `AGENTS.md`). And within one act, nearly every note lands in the same lane.
 
 **4. ONE lane, letters in sequence — the karaoke form.**
 - This is [[rhythm-games-by-era]] §9's conclusion arriving from a different direction, and it is
@@ -695,6 +695,6 @@ it); `.claude/rules/visual-validation.md` Theme Layout Contract (the measured re
 fractions); `.claude/rules/theme-authoring.md` §Mechanics fidelity, §Game-feel rules (engagement
 gates); `.claude/rules/product.md` §"EXPERIENCE also buys FIDELITY, not just volume", the Settings
 table (SURVIVAL's opt-in tiers, mercy quarters, and "wrong keys NEVER cost anything") and Level 3;
-`.claude/rules/levels.md` assignment table (the 50-key count); `CLAUDE.md` Engine input contract
+`.claude/rules/levels.md` assignment table (the 50-key count); `AGENTS.md` Engine input contract
 (one expected token at a time — the basis for §E's rejection of true chords). No file outside
 `research/` was modified by this lane.*

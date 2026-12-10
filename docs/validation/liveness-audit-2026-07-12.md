@@ -80,7 +80,7 @@ word-processor page by design, see below). Every level's 4 keystrokes produced 4
 canvas hashes (engine input is being received and rendered in all cases) — the audit finding
 is about what that motion/response actually depicts, not whether the canvas updates at all.
 
-Artifacts: `/private/tmp/claude-501/-Users-trevormack-dev-keystroke-kingdom/656c2989-19a9-479e-834e-87edec6c3c19/scratchpad/liveness-audit/L<NN>/` — `idle-start.png`, `mid-idle.png`,
+Artifacts: `<scratchpad>/liveness-audit/L<NN>/` — `idle-start.png`, `mid-idle.png`,
 `after-keys.png`, `result.json` (hashes + console errors) per level.
 
 ---
@@ -172,7 +172,7 @@ rather than a contradiction.
 - Levels 6 (Donkey Kong), 7 (Dragon's Lair), 10 (Zelda), 13 (Myst) were never loaded or read,
   per instructions — they are mid-rework by other agents.
 - No `js/` or `css/` file was edited. No `git commit`, no `go build`. Own static server on
-  port 8110 (`python3 -m http.server 8110 --directory ~/dev/keystroke-kingdom`),
+  port 8110 (`python3 -m http.server 8110 --directory .`),
   one browser instance at a time throughout.
-- Sampling script: `/private/tmp/claude-501/-Users-trevormack-dev-keystroke-kingdom/656c2989-19a9-479e-834e-87edec6c3c19/scratchpad/liveness-audit/sample.js` (scratch tooling, not
+- Sampling script: `<scratchpad>/liveness-audit/sample.js` (scratch tooling, not
   committed to the repo).

@@ -15,7 +15,7 @@
 //   - spec §7 + security.md rule 6: Act 7 *"makes zero fetches"*.
 //   - product.md §Word Length: *"winnability is never traded for it"* — a length
 //     setting is a best-effort suggestion, never a wall.
-//   - CLAUDE.md §Levels: Act 7 sits behind a door that only opens once the whole
+//   - AGENTS.md §Levels: Act 7 sits behind a door that only opens once the whole
 //     keyboard is taught, so every pool word must be typeable with Level 25's
 //     cumulative key closure (built here from js/levels.js, the game's own data).
 //

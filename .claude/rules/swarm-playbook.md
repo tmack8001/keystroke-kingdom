@@ -144,7 +144,7 @@ against the lost report. Distinguish "work lost" from "report lost".
      what landed. Never rewrite an entry there to describe today.
    - Add every surviving issue from agent reports to the LIVE file as an explicit follow-up, with
      the evidence (`path:line`) that it is real. Nothing lives only in a transcript.
-   - Update the CLAUDE.md quick-map if features changed — **and check its counts**, which go stale
+   - Update `docs/features/QUICK-MAP.md` if features changed — **and check its counts**, which go stale
      faster than anything else in the repo.
 
    *Why this changed:* a five-lane audit of the old single 1765-line file found the same defect

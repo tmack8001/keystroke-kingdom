@@ -127,7 +127,7 @@ Verified against each language's own documentation or standard where it was reac
   meanings" theme of [[equals-sign]]. A caption that says "end" for code and "join" for writing
   keeps the two apart.
 - **"Semicolon" as a WORD in the game.** The game's rule withholds it until now ("the Lyria music
-  tool cannot pronounce it" is a *music* constraint, not a text one — CLAUDE.md, [[the-eighth-key]]).
+  tool cannot pronounce it" is a *music* constraint, not a text one — AGENTS.md, [[the-eighth-key]]).
   A text caption is not affected by Lyria; the *rule change* is a design decision for Trevor.
 
 ## Corrections from citation pass (2026-10-31)

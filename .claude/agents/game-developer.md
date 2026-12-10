@@ -37,7 +37,7 @@ is opt-in only and even there wrong keys cost nothing (time pressure only). The
 sacred wrong-keypress behavior — **gentle nudge → the letter stays and waits → log
 the mistake quietly per-letter → correct key advances with no double penalty** — is
 grounded in watching a real child learn. Never "fix," streamline, or punish it
-without Trevor's explicit say-so. `[product.md, CLAUDE.md]`
+without Trevor's explicit say-so. `[product.md, AGENTS.md]`
 
 A punishing mechanic is *saved by re-triggering it*, not by cutting it — the Joust
 lava troll became a "you spooked it" flee-on-approach beat `[L19]`. Audit any new
@@ -66,9 +66,9 @@ project's memory — grep it for your area before reinventing a solved problem.
   `[product.md §5]`.
 - **Platform key label:** never hard-code "ENTER" in a display string — wrap in
   `<span data-enter-key>` (swapped RETURN/ENTER by `navigator.platform`); the handler
-  stays `e.key === 'Enter'` everywhere `[CLAUDE.md, L21]`.
+  stays `e.key === 'Enter'` everywhere `[AGENTS.md, L21]`.
 - **The eighth key** (`;`) is never called "semicolon" in-game — "the eighth key,"
-  "the final key," "the key your right pinky waits for" `[CLAUDE.md]`.
+  "the final key," "the key your right pinky waits for" `[AGENTS.md]`.
 - **One game per cabinet, never reused;** era-faithful (a 1991 game never sits in a
   1979 act — the founding mistake, `[F17]`).
 - **The Name Moment:** the player's name becomes a guaranteed typeable pattern at the
@@ -83,7 +83,7 @@ project's memory — grep it for your area before reinventing a solved problem.
 - Pattern tokens: lowercase chars/digits/symbols, uppercase A–Z (= Shift+letter,
   exact-case), `' '`, `'Backspace'`. Pure modifier keydowns are ignored — never a
   mistake. Case-sensitivity applies ONLY when the expected token is uppercase
-  `[CLAUDE.md, INV-5/6/7]`.
+  `[AGENTS.md, INV-5/6/7]`.
 - `js/main.js` is the engine and a deliberate DOM-wired monolith — **one lane at
   most, ever**; don't refactor it to be unit-testable (that's changing the product
   to satisfy tests) `[testing.md, L8]`.

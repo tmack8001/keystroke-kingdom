@@ -12,12 +12,12 @@
 // implementations of one contract *"the single thing most worth reviewing"*. So
 // the contract is asserted here against its ORIGINAL sources, clause by clause:
 //
-//   INV-1  CLAUDE.md §Wrong Keypress Behavior 2 — "Letter **stays on screen and
+//   INV-1  AGENTS.md §Wrong Keypress Behavior 2 — "Letter **stays on screen and
 //          waits** — do NOT advance"
 //   INV-2  …3 — "Log mistake quietly to that letter's counter"
 //   INV-3  …4 — "Player hits correct key → advance normally, no double penalty"
 //   INV-4  product.md §3 — "The game **never skips ahead** after a wrong keypress"
-//   INV-5  CLAUDE.md §Engine input contract — "Pure modifier keydowns are
+//   INV-5  AGENTS.md §Engine input contract — "Pure modifier keydowns are
 //          ignored entirely — never a mistake"
 //
 // ╔══════════════════════════════════════════════════════════════════════════╗
@@ -401,7 +401,7 @@ describe('INV-1/INV-4 (via INV-77) — "the letter stays on screen and waits", a
       for (let i = 0; i < 40; i++) await g.page.keyboard.press(ALWAYS_WRONG);
       assert.equal(await currentWord(g.page), word,
         '40 wrong keys on the final letter: the word STAYED and WAITED — it never advanced '
-        + '(CLAUDE.md §Wrong Keypress Behavior 2; product.md §3 "never skips ahead")');
+        + '(AGENTS.md §Wrong Keypress Behavior 2; product.md §3 "never skips ahead")');
       assert.equal(await atFinish(g.page), false, 'and no wrong key moved the lap toward its finish');
 
       // The correct key then advances normally — no double penalty, no lockout.
@@ -409,7 +409,7 @@ describe('INV-1/INV-4 (via INV-77) — "the letter stays on screen and waits", a
       await g.page.waitForTimeout(120);
       const next = await currentWord(g.page);
       assert.notEqual(next, word,
-        'the correct key after a run of wrong ones advances normally (CLAUDE.md §Wrong Keypress Behavior 4)');
+        'the correct key after a run of wrong ones advances normally (AGENTS.md §Wrong Keypress Behavior 4)');
       assert.deepEqual(g.consoleErrors, [], g.consoleErrors.join('\n'));
     } finally { await g.stop(); }
   });
@@ -469,7 +469,7 @@ describe('INV-3/INV-2 (via INV-77) — "no double penalty", and the mistake is l
       assert.equal(totals.acc, expected,
         `accuracy should be ${expected}% (one mistake charged once). It is ${totals.acc}%. `
         + `If each of the ${HAMMER} wrong presses had been charged it would read about ${ifDoublePenalised}% `
-        + '(CLAUDE.md §Wrong Keypress Behavior 4: "no double penalty")');
+        + '(AGENTS.md §Wrong Keypress Behavior 4: "no double penalty")');
 
       // INV-2 — logged QUIETLY: nothing alarming is on screen during the race.
       for (const s of racedDrawn) {
@@ -502,7 +502,7 @@ describe('INV-5 (via INV-77) — pure modifier keydowns are ignored ENTIRELY and
       assert.equal(totals.acc, 100,
         `${modPresses} pure modifier keydowns were pressed during an otherwise perfect lap, and accuracy `
         + `reads ${totals.acc}% — a modifier must never be counted as a mistake `
-        + '(CLAUDE.md §Engine input contract)');
+        + '(AGENTS.md §Engine input contract)');
       assert.equal(totals.chars, correct, 'and a modifier never advanced anything either');
       assert.deepEqual(g.consoleErrors, [], g.consoleErrors.join('\n'));
     } finally { await g.stop(); }

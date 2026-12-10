@@ -1,7 +1,7 @@
 // Enforces: INV-24, INV-25, INV-26, INV-27, INV-28
 // Sources: .claude/rules/levels/onboarding.md (§Name Entry, §Returning Player Flow,
 // §The Arcade at Level 1, §Design Rules for the Opening) — the ground truth for
-// entry flows; CLAUDE.md §Player Name, §Platform Key Label (Return vs Enter),
+// entry flows; AGENTS.md §Player Name, §Platform Key Label (Return vs Enter),
 // §Returning-player persistence; .claude/rules/transitions.md §Phase 3 (name entry
 // detail: 16-char cap, Backspace, Space types a space / only Return confirms,
 // no validation — revised 2026-07-13, Trevor triage of TF-H2/TF-H3);
@@ -223,7 +223,7 @@ describe('INV-24 — name entry (onboarding.md §Name Entry, transitions.md §Ph
 });
 
 // ── INV-25 — furthestLevel never regresses ──────────────────────────────────
-// CLAUDE.md §Returning-player persistence + js/main.js's own doc comment:
+// AGENTS.md §Returning-player persistence + js/main.js's own doc comment:
 // "Never regresses furthestLevel (replaying an early level can't lock later
 // ones)." Observed via the slot picker's own rendered "LV n" line (js/ui/
 // screens.js renderSlotsScreen, `slot-level`), fed directly from
@@ -521,7 +521,7 @@ describe('INV-27 — hostile kk-progress values degrade to defaults, never crash
 
   test('a hostile name surviving erase+a fresh name entry is still literal text', async () => {
     // Round-trip through the real UI: seed a hostile name in settings (kept
-    // across erase, per CLAUDE.md — erase clears progress, not identity),
+    // across erase, per AGENTS.md — erase clears progress, not identity),
     // erase the migrated game via X->Y, and confirm the name still renders
     // safely once we're back on the resulting title/name-entry flow.
     const g = await startGame({
@@ -566,12 +566,12 @@ describe('INV-27 — hostile kk-progress values degrade to defaults, never crash
 });
 
 // ── INV-28 — Platform key label (Return vs Enter) ────────────────────────────
-// CLAUDE.md §Platform Key Label: "Mac keyboards say Return; Windows/Linux say
+// AGENTS.md §Platform Key Label: "Mac keyboards say Return; Windows/Linux say
 // Enter... [data-enter-key] elements... navigator.platform detection... The
 // event handler stays e.key === 'Enter' on all platforms — only the display
 // label changes." js/main.js reads `navigator.platform || navigator.userAgent`
 // and tests `/Mac/`.
-describe('INV-28 — platform key label (CLAUDE.md §Platform Key Label)', () => {
+describe('INV-28 — platform key label (AGENTS.md §Platform Key Label)', () => {
   let browser;
   let closeServer;
   let baseUrl;

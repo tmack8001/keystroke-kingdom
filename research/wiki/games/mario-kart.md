@@ -14,7 +14,7 @@ manager, with Tadashi Sugiyama and Hideki Konno as directors.
 
 **Correction (2026-09-12):** this page previously described Mario Kart as "a parked candidate
 cabinet for Keystroke Kingdom's Act 6 'mastery wing.'" Act 6 has since **shipped as the Text
-Worlds wing** (the *no-speed* wing — typing as thought; see `CLAUDE.md`), and the speed/racing
+Worlds wing** (the *no-speed* wing — typing as thought; see `AGENTS.md`), and the speed/racing
 wing Trevor originally described is now **Act 7**. Everything the old paragraph said about a
 "speed/sentence greatest-hits wing at modern fidelity, with historical-ordering rules
 deliberately loosened" applies to **Act 7**, not Act 6.

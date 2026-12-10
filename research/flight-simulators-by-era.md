@@ -687,7 +687,7 @@ exactly the "ages with the player" property `product.md` asks for.
 
 ## 13. History-card candidates
 
-Card rules (`js/history-cards.js`, `CLAUDE.md`): a card's **moment word** must be typeable with
+Card rules (`js/history-cards.js`, `AGENTS.md`): a card's **moment word** must be typeable with
 exactly the keys unlocked at its level, and `level` is the **EARLIEST** level where that becomes
 true. Levels below were computed against the unlock table in `.claude/rules/levels.md`. Draft copy
 is ≤160 characters in the existing warm kid tone. **Flagged, not written — `js/` is outside this

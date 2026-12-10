@@ -8,7 +8,7 @@
 //   game's storage carries an age or any other personal datum beyond a display name;
 //   product.md §Toggleable Settings: EXPERIENCE is "to a player's typing experience
 //   (never age)".
-// Enforces: CLAUDE.md §Wrong Keypress Behavior — the harness's injected "wrong" key is
+// Enforces: AGENTS.md §Wrong Keypress Behavior — the harness's injected "wrong" key is
 //   genuinely wrong, or its One Rule check would be checking nothing.
 //
 // Unit layer only: public exports of scripts/personas.mjs, js/settings.js, js/slots.js

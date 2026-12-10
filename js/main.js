@@ -49,7 +49,7 @@ const EGGS = {
 // shown exactly once ever, on the level-complete card the FIRST time this saved
 // game finishes Level 20 (the terminal: the level where the computer is finally
 // earned). The joke is that the line ENDS with the character without ever naming
-// it — the eighth key keeps its in-game anonymity (CLAUDE.md) while the player is
+// it — the eighth key keeps its in-game anonymity (AGENTS.md) while the player is
 // let in on what programmers call it. It never interrupts flow: the complete
 // overlay is a natural pause point, and this is pure decoration on it.
 //
@@ -1161,7 +1161,7 @@ function handleGameKey(e) {
     }
     state.mistakes[expected] = (state.mistakes[expected] || 0) + 1;
     state.streak = 0;
-    // CRITICAL (CLAUDE.md, tech.md): wrong keypresses NEVER cost quarters or
+    // CRITICAL (AGENTS.md, tech.md): wrong keypresses NEVER cost quarters or
     // time. Survival only resets the mercy-quarter streak counter here —
     // exactly like the base engine's own streak — never the clock, never a
     // quarter. The letter still just waits.
@@ -2315,7 +2315,7 @@ function renderSettingsScreen(view = settings) {
     // or a count derived from sanitized settings — never a user-typed word
     // (those are rendered only in the editor via textContent).
     // The key label is `enterLabel` (RETURN on a Mac, ENTER elsewhere) — never a
-    // hard-coded word (CLAUDE.md §Platform Key Label): the boot-time
+    // hard-coded word (AGENTS.md §Platform Key Label): the boot-time
     // [data-enter-key] swap cannot reach HTML rendered later, like this.
     let valueCell;
     if (typeof row.summary === 'function') valueCell = row.summary(view);

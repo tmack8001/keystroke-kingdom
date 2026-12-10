@@ -11,7 +11,7 @@
 // always caught) rather than reusing one page across every phrase.
 //
 // Usage:
-//   python3 -m http.server 8190 --directory ~/dev/keystroke-kingdom
+//   python3 -m http.server 8190 --directory .
 //   DEV_URL=http://127.0.0.1:8190 node docs/screenshots/capture-eggs.js
 //   DEV_URL=http://127.0.0.1:8190 node docs/screenshots/capture-eggs.js xyzzy,konami
 //   DEV_URL=http://127.0.0.1:8190 node docs/screenshots/capture-eggs.js sudo,allyourbase

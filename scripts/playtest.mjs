@@ -1205,7 +1205,7 @@ async function driveWholeLap(page, slow, pctx = null) {
 // settings, its seeded save, and its behaviour (scripts/personas.mjs).
 //
 // THE ONE RULE IS CHECKED ON EVERY KEY THAT IS NOT THE RIGHT ONE. The sacred
-// wrong-keypress contract (CLAUDE.md §Wrong Keypress Behavior) says a wrong key
+// wrong-keypress contract (AGENTS.md §Wrong Keypress Behavior) says a wrong key
 // never advances — the letter stays and waits. So for every wrong key, mash key,
 // lone modifier, held key, Escape/Tab and idle gap, the prompt is read before and
 // after; if it moved, that is a VIOLATION and the run exits 1. This is observation
@@ -1280,7 +1280,7 @@ const advanced = (a, b) => a.idx !== b.idx || a.seq !== b.seq || a.complete !== 
   || a.gameAreaHidden !== b.gameAreaHidden;
 
 // Would THIS key be accepted for THIS token? Mirrors the documented input contract
-// (CLAUDE.md §Engine input contract): uppercase tokens need the exact uppercase key;
+// (AGENTS.md §Engine input contract): uppercase tokens need the exact uppercase key;
 // everything else compares lowercase.
 function isRightKey(key, token) {
   if (token == null) return false;
@@ -1384,7 +1384,7 @@ async function personaAction(pctx, a) {
     }
     case 'modifier': {
       const after = await pressChecked(pctx, 'modifier', a.key, b);
-      // A lone modifier is IGNORED ENTIRELY — never a mistake (CLAUDE.md input contract).
+      // A lone modifier is IGNORED ENTIRELY — never a mistake (AGENTS.md input contract).
       if (after.mistakes !== b.mistakes) {
         violate(pctx, 'modifier', a.key, b, after, `a lone ${a.key} logged a mistake (MISSES ${b.mistakes} → ${after.mistakes})`);
       }

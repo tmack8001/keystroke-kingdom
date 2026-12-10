@@ -1,4 +1,4 @@
-// Enforces: INV-133 — CLAUDE.md §Platform Key Label (Return vs Enter): "Mac
+// Enforces: INV-133 — AGENTS.md §Platform Key Label (Return vs Enter): "Mac
 // keyboards say Return; Windows/Linux say Enter. Oona was confused when the UI
 // said 'ENTER' and her keyboard said 'RETURN.'" Extends INV-28 (the DOM
 // [data-enter-key] swap) to the bonus wings' CANVAS strings, which have no

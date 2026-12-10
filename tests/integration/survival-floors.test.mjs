@@ -8,7 +8,7 @@
 //   "No prompt is ever given less than 10 seconds. The per-pattern clock scales with
 //    length, which left a one-letter prompt ~5.4s at EXPERT — a child glancing away
 //    briefly lost a quarter on the SHORTEST prompt."
-// and the laws above them: CLAUDE.md §One Rule / product.md §1 ("even in Survival,
+// and the laws above them: AGENTS.md §One Rule / product.md §1 ("even in Survival,
 // wrong keys cost nothing — time pressure only"), INV-10/INV-11.
 //
 // Observables: the survival countdown bar the player watches (its drain rate IS the

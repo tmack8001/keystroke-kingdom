@@ -70,7 +70,7 @@ Q*bert is winnable and correct (it won cleanly, 0 rejects, `shown==complete`), b
 
 ```bash
 # serve the repo yourself first:
-python3 -m http.server 8210 --directory ~/dev/keystroke-kingdom
+python3 -m http.server 8210 --directory .
 # then, per level (steady profile, same seed as this sweep):
 DEV_URL=http://127.0.0.1:8210 node scripts/record-playthrough.js --single-level=1 --profile=steady --seed=1980 --out=/tmp/kk-L01.mov   # L1 Breakout
 DEV_URL=http://127.0.0.1:8210 node scripts/record-playthrough.js --single-level=2 --profile=steady --seed=1981 --out=/tmp/kk-L02.mov   # L2 Space Invaders
@@ -104,7 +104,7 @@ DEV_URL=http://127.0.0.1:8210 node scripts/record-playthrough.js --single-level=
 - `NN-<slug>.transcript.md` — human timeline (time · visible sequence · typed · outcome) per level.
 - `NN-<slug>.transcript.jsonl` — machine-readable event stream (the durable proof).
 - `NN-<slug>.final-frame.png` — the win/complete frame extracted from each recording.
-- Videos (the `.mov` files) live in the recording scratchpad (too heavy for the repo): `/private/tmp/claude-501/-Users-trevormack-dev-keystroke-kingdom/656c2989-19a9-479e-834e-87edec6c3c19/scratchpad/segments/kk-level-NN.mov`.
+- Videos (the `.mov` files) live in the recording scratchpad (too heavy for the repo): `<scratchpad>/segments/kk-level-NN.mov`.
 
 ## Method notes
 
