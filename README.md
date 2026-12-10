@@ -121,7 +121,7 @@ Before publishing, also run the static-host gate against a prefix-simulated serv
 it for you on every push and PR):
 
 ```bash
-python3 -m http.server 8809 --directory /path/holding/a/keystroke-kingdom/symlink
+python3 -m http.server 8809 --bind 127.0.0.1 --directory /path/holding/a/keystroke-kingdom/symlink
 node scripts/static-host-check.mjs --url=http://127.0.0.1:8809/keystroke-kingdom/
 ```
 
@@ -160,6 +160,9 @@ Inside a container the server needs `PORT` (fixed port, set by the Dockerfile) a
 only if you want word generation — `OLLAMA_HOST` (`host.docker.internal:11434` on Docker
 Desktop to reach the host's Ollama; `ollama:11434` service-to-service in compose). No
 Ollama reachable → the same silent static fallback as everywhere else.
+
+The server's `/api/*` answers only the game's own page, reached as `localhost`, an IP address or a
+`*.local` name. If you serve it under another hostname, list it in `ALLOWED_HOSTS` (comma-separated).
 
 ## Project map
 | Where | What |

@@ -4,7 +4,7 @@
 // is actually on screen in a reference frame.
 //
 // Usage:
-//   python3 -m http.server 8827 --directory .
+//   python3 -m http.server 8827 --bind 127.0.0.1 --directory .
 //   DEV_URL=http://127.0.0.1:8827 node docs/screenshots/capture-speedway.js
 //   DEV_URL=http://127.0.0.1:8827 node docs/screenshots/capture-speedway.js monaco-racing
 //

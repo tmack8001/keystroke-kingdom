@@ -21,10 +21,11 @@
 
 // The canonical floor is imported from js/word-blocklist.json — the SAME file the Go
 // server embeds and unmarshals into `chatWordBlocklist` (main.go). ONE file, both
-// languages: edit the list only in that JSON, never here. Exact-word matches only
-// (callers tokenize prose on non-letters first) — a substring match would over-block
-// innocent words. The import is defensive: a malformed/empty file degrades to an empty
-// floor rather than throwing (a Go test + a JS test gate that the shipped file is good).
+// languages: edit the lists only in that JSON, never here. Matching is a whole word plus
+// its ordinary endings (callers tokenize prose on non-letters first); only the JSON's
+// "substrings" match inside a word. The import is defensive: a malformed/empty file
+// degrades to an empty floor rather than throwing (a Go test + a JS test gate that the
+// shipped file is good).
 import blockData from './word-blocklist.json' with { type: 'json' };
 
 export const BASE_WORDS = Object.freeze(
@@ -34,10 +35,33 @@ export const BASE_WORDS = Object.freeze(
 );
 
 const baseSet = new Set(BASE_WORDS);
+const list = (k) => (blockData && Array.isArray(blockData[k]) ? blockData[k] : []);
+
+// The word plus its ordinary English endings. Mirrors expandBlockedForms (main.go);
+// both languages run tests/fixtures/blocklist-cases.json.
+function forms(bad) {
+  const out = [bad];
+  const add = (stem, ends) => { for (const e of ends) out.push(stem + e); };
+  const vowel = (c) => 'aeiou'.includes(c);
+  const n = bad.length;
+  add(bad, ['s', 'es', 'ed', 'ing', 'er', 'ers', 'y', 'ly', 'ful', 'ness']);
+  if (bad.endsWith('e')) add(bad.slice(0, -1), ['ing', 'ed', 'er', 'ers', 'y']);
+  if (n >= 3 && vowel(bad[n - 2]) && !vowel(bad[n - 1]) && !vowel(bad[n - 3])) {
+    add(bad + bad[n - 1], ['ing', 'ed', 'er', 'ers', 'y']);
+  }
+  if (bad.endsWith('y')) add(bad.slice(0, -1), ['ies']);
+  if (bad.endsWith('ie')) add(bad.slice(0, -2), ['ying']);
+  return out;
+}
+
+const listedForms = new Set([...BASE_WORDS, ...list('extras')].flatMap(forms));
+const innocent = new Set(list('innocent'));
+const substrings = list('substrings');
 
 // The additive parent layer — starts empty (default behavior = BASE_WORDS only, so an
 // untouched preferences screen changes nothing). Never contains a BASE word redundantly.
 let userSet = new Set();
+let userForms = new Set();
 
 // Bounds for a single user-added word — a real word, letters only.
 const USER_WORD_MIN = 2;
@@ -59,6 +83,7 @@ export function setUserBlockedWords(words) {
     if (next.size >= USER_WORDS_MAX) break;
   }
   userSet = next;
+  userForms = new Set([...next].flatMap(forms));
 }
 
 // The one question every consumer asks. True when `word` (a single tokenized word) is
@@ -67,7 +92,9 @@ export function setUserBlockedWords(words) {
 // unit tests stay deterministic.
 export function isBlockedWord(word) {
   const w = String(word == null ? '' : word).toLowerCase();
-  return baseSet.has(w) || userSet.has(w);
+  if (baseSet.has(w) || userForms.has(w)) return true;
+  if (substrings.some((s) => w.includes(s))) return true;
+  return listedForms.has(w) && !innocent.has(w);
 }
 
 // True when any word in a run of prose is blocked (tokenizes on non-letters, then

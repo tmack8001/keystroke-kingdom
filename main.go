@@ -34,10 +34,10 @@ func main() {
 	go maybeWarm()
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/api/wordgen/health", handleHealth)
-	mux.HandleFunc("/api/wordgen", handleWordgen)
-	mux.HandleFunc("/api/chat", handleChat)
-	mux.HandleFunc("/api/keyboard-story", handleKeyboardStory)
+	mux.HandleFunc("/api/wordgen/health", localOnly(handleHealth))
+	mux.HandleFunc("/api/wordgen", localOnly(handleWordgen))
+	mux.HandleFunc("/api/chat", localOnly(handleChat))
+	mux.HandleFunc("/api/keyboard-story", localOnly(handleKeyboardStory))
 	mux.Handle("/", themedNotFound(http.FileServer(http.FS(content))))
 
 	// PORT env → container/operator mode: bind a FIXED port on all interfaces
@@ -74,7 +74,15 @@ func main() {
 		}
 	}
 
-	if err := http.Serve(listener, mux); err != nil {
+	// No WriteTimeout: a generation may legitimately take chatGenBudget.
+	srv := &http.Server{
+		Handler:           mux,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		IdleTimeout:       2 * time.Minute,
+		MaxHeaderBytes:    16 << 10,
+	}
+	if err := srv.Serve(listener); err != nil {
 		panic(err)
 	}
 }
@@ -893,12 +901,7 @@ func charsetOK(w string, allowed map[rune]bool) bool {
 // child. Matched as exact words + inflections (see expandBlockedForms), never as
 // substrings. Renamed from wordgenSubstringExtras 2026-09-12 when substring
 // matching was removed as a defect.
-var wordgenExtraBlocked = []string{
-	"ass", "arse", "sex", "damn", "hell", "crap", "butt", "fart", "poop", "pee",
-	"kill", "die", "died", "dead", "death", "gun", "gore", "blood", "hate",
-	"drug", "drugs", "beer", "wine", "sexy", "nazi", "war", "shit", "fuck",
-	"piss", "dick", "cock", "boob", "tit", "slut", "whore", "rape", "porn",
-}
+var wordgenExtraBlocked []string // loaded from js/word-blocklist.json "extras"
 
 // isBlocked is the safety gate on the /api/wordgen generated-word path. It is the
 // UNION of two layers, and the order matters not at all — either hit blocks:
@@ -984,9 +987,7 @@ func isVowel(b byte) bool {
 //
 // Adding to this list is a safety decision with blast radius: a string here blocks
 // EVERY word containing it, forever. The test suite pins both directions.
-var hardCoreSubstrings = []string{
-	"fuck", "shit", "cunt", "porn", "nazi", "slut", "whore", "piss", "bitch", "rimjob",
-}
+var hardCoreSubstrings []string // loaded from js/word-blocklist.json "substrings"
 
 // containsHardCore reports whether a word contains one of the never-innocent strings.
 func containsHardCore(lw string) bool {
@@ -998,44 +999,39 @@ func containsHardCore(lw string) bool {
 	return false
 }
 
-// blockedForms is the expanded exact-match set, built once from the extras list.
-var blockedForms = func() map[string]bool {
-	m := map[string]bool{}
-	for _, bad := range wordgenExtraBlocked {
-		for _, f := range expandBlockedForms(bad) {
-			m[f] = true
-		}
-	}
-	return m
-}()
-
 func isBlocked(w string) bool {
 	lw := strings.ToLower(w)
-	// Check the whole string, then each letters-only token, against BOTH the
-	// shared floor and the expanded extras. Token-splitting is what stops a
-	// compound like "zig-vodka" smuggling a floor word through; it is NOT
-	// substring matching, so "altitude" is untouched.
-	if chatWordBlocklist[lw] || blockedForms[lw] || containsHardCore(lw) {
+	// Check the whole string, then each letters-only token (so "zig-vodka" cannot
+	// smuggle a floor word through). One rule for every generated surface:
+	// wordgen words, chat replies and coda stories all end up here.
+	if blockedToken(lw) {
 		return true
 	}
 	for _, tok := range strings.FieldsFunc(lw, func(r rune) bool {
 		return r < 'a' || r > 'z'
 	}) {
-		if chatWordBlocklist[tok] || blockedForms[tok] {
+		if blockedToken(tok) {
 			return true
-		}
-	}
-	// The shared floor's own inflections too (guns/killed/kills are already
-	// listed explicitly, but a future floor addition gets them for free).
-	for f := range chatWordBlocklist {
-		for _, v := range expandBlockedForms(f) {
-			if lw == v {
-				return true
-			}
 		}
 	}
 	return false
 }
+
+// blockedToken: a floor word; or a never-innocent string anywhere inside it; or a
+// listed word with an ordinary ending, unless that spells an innocent word
+// ("butter", "peer"). Mirrored by blockedToken in js/word-blocklist.js; both run
+// tests/fixtures/blocklist-cases.json.
+func blockedToken(t string) bool {
+	if chatWordBlocklist[t] || containsHardCore(t) {
+		return true
+	}
+	return blockedForms[t] && !innocentWords[t]
+}
+
+var (
+	blockedForms  = map[string]bool{}
+	innocentWords = map[string]bool{}
+)
 
 // ─── Two-tier word supply: fresh buffer + fallback reservoir ─────────────
 //
@@ -1382,6 +1378,55 @@ const (
 	maxChatReplyLen  = 500       // reply chars handed back to a young reader
 )
 
+// interactiveSem caps simultaneous chat and story generations. Non-blocking: when
+// full, the request gets the same quiet fallback as "no model", never a queue.
+var interactiveSem = make(chan struct{}, 2)
+
+func acquireInteractive() bool {
+	select {
+	case interactiveSem <- struct{}{}:
+		return true
+	default:
+		return false
+	}
+}
+
+func releaseInteractive() { <-interactiveSem }
+
+// localOnly keeps other websites away from the family's local model.
+//   - Sec-Fetch-Site: browsers set it and pages cannot forge it. Only the game's own
+//     pages ("same-origin") or a typed address ("none") may call the API.
+//   - Host: a DNS-rebinding page arrives under its own domain name, so only names that
+//     cannot be rebound are served: localhost, an IP address, *.local, or one the
+//     operator lists in ALLOWED_HOSTS (comma-separated).
+func localOnly(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		site := r.Header.Get("Sec-Fetch-Site")
+		if (site != "" && site != "same-origin" && site != "none") || !hostAllowed(r.Host) {
+			http.Error(w, "forbidden", http.StatusForbidden)
+			return
+		}
+		next(w, r)
+	}
+}
+
+func hostAllowed(hostport string) bool {
+	host := hostport
+	if h, _, err := net.SplitHostPort(hostport); err == nil {
+		host = h
+	}
+	host = strings.ToLower(strings.Trim(host, "[]"))
+	if host == "localhost" || strings.HasSuffix(host, ".localhost") || strings.HasSuffix(host, ".local") || net.ParseIP(host) != nil {
+		return true
+	}
+	for _, a := range strings.Split(os.Getenv("ALLOWED_HOSTS"), ",") {
+		if a = strings.ToLower(strings.TrimSpace(a)); a != "" && a == host {
+			return true
+		}
+	}
+	return false
+}
+
 func handleChat(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method != http.MethodPost {
@@ -1424,7 +1469,12 @@ func handleChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), chatGenBudget)
+	if !acquireInteractive() {
+		writeJSON(w, map[string]any{"reply": "", "reason": "model-unavailable"})
+		return
+	}
+	defer releaseInteractive()
+	ctx, cancel := context.WithTimeout(r.Context(), chatGenBudget)
 	defer cancel()
 	reply, okGen := chatWithOllama(ctx, msgs)
 	if !okGen || strings.TrimSpace(reply) == "" {
@@ -1570,7 +1620,7 @@ var chatWordBlocklist = map[string]bool{}
 // kid-facing filter. minSafetyFloorWords is the sanity bar: below it we refuse to
 // install the file at all and every generated-content path degrades to its static
 // fallback (static word pools / the static story bank / a scripted friend line),
-// which is always winnable and always safe. The shipped file carries 31 words, so
+// which is always winnable and always safe. The shipped file carries about 90 words, so
 // this floor has ample headroom over a legitimate edit.
 const minSafetyFloorWords = 10
 
@@ -1590,7 +1640,10 @@ func init() { loadChatWordBlocklist() }
 
 func loadChatWordBlocklist() {
 	var parsed struct {
-		Words []string `json:"words"`
+		Words      []string `json:"words"`
+		Extras     []string `json:"extras"`
+		Substrings []string `json:"substrings"`
+		Innocent   []string `json:"innocent"`
 	}
 	// Embedded at build time, so this only fails on a malformed committed file — caught
 	// by TestChatWordBlocklistLoaded. A load failure leaves safetyFloorLoaded false,
@@ -1613,6 +1666,22 @@ func loadChatWordBlocklist() {
 		return
 	}
 	chatWordBlocklist = m
+	wordgenExtraBlocked, hardCoreSubstrings = parsed.Extras, parsed.Substrings
+	forms, innocent := map[string]bool{}, map[string]bool{}
+	for w := range m {
+		for _, f := range expandBlockedForms(w) {
+			forms[f] = true
+		}
+	}
+	for _, w := range parsed.Extras {
+		for _, f := range expandBlockedForms(w) {
+			forms[f] = true
+		}
+	}
+	for _, w := range parsed.Innocent {
+		innocent[w] = true
+	}
+	blockedForms, innocentWords = forms, innocent
 	safetyFloorLoaded = true
 }
 
@@ -1623,25 +1692,14 @@ func chatOutputOK(reply string) bool {
 	if !safetyFloorReady() {
 		return false
 	}
-	word := strings.Builder{}
-	flush := func() bool {
-		if word.Len() == 0 {
-			return true
-		}
-		bad := chatWordBlocklist[strings.ToLower(word.String())]
-		word.Reset()
-		return !bad
-	}
-	for _, r := range reply {
-		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') {
-			word.WriteRune(r)
-			continue
-		}
-		if !flush() {
+	for _, tok := range strings.FieldsFunc(strings.ToLower(reply), func(r rune) bool {
+		return r < 'a' || r > 'z'
+	}) {
+		if blockedToken(tok) {
 			return false
 		}
 	}
-	return flush()
+	return true
 }
 
 // ─── Ollama chat client ──────────────────────────────────────────────────
@@ -1784,7 +1842,12 @@ func handleKeyboardStory(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), chatGenBudget)
+	if !acquireInteractive() {
+		writeJSON(w, map[string]any{"stories": []storyOut{}})
+		return
+	}
+	defer releaseInteractive()
+	ctx, cancel := context.WithTimeout(r.Context(), chatGenBudget)
 	defer cancel()
 	stories := generateKeyboardStories(ctx, count, avoid)
 	if stories == nil {
@@ -2021,8 +2084,8 @@ func storyCoversAllLetters(s string) bool {
 // deliberately absent from it. Reflecting the URL into an HTML body is the
 // textbook reflected-XSS sink; this page must never grow a format verb.
 //
-// NO WEBFONT. index.html pulls Press Start 2P from Google Fonts, but an error
-// page that blocks on a third-party font request is worse than one that doesn't
+// NO WEBFONT. The game self-hosts Press Start 2P, but an error page that waits on
+// another request is worse than one that doesn't
 // — it is exactly the page most likely to be hit offline, on a dead network, or
 // by a bot. So this uses a system monospace stack and gets its arcade feel from
 // color, scanlines, and letter-spacing instead. (It also keeps the 404 free of

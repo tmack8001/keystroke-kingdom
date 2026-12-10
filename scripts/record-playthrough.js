@@ -12,7 +12,7 @@
  *
  * QUICK START
  *   # serve the repo somewhere (this recorder never reads .dev-url):
- *   python3 -m http.server 8130 --directory .
+ *   python3 -m http.server 8130 --bind 127.0.0.1 --directory .
  *   # then record:
  *   DEV_URL=http://127.0.0.1:8130 node scripts/record-playthrough.js \
  *       --levels=1-3 --profile=kid --out=/tmp/kk.mov
@@ -73,7 +73,7 @@
  *   deliberately NOT this script's job.
  *
  *   # 25-way per-level:
- *     python3 -m http.server 8130 --directory <repo>
+ *     python3 -m http.server 8130 --bind 127.0.0.1 --directory <repo>
  *     for n in $(seq 1 25); do
  *       DEV_URL=http://127.0.0.1:8130 node scripts/record-playthrough.js \
  *         --single-level=$n --profile=kid \

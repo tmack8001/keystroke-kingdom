@@ -153,7 +153,7 @@ and 8 (PII floor). Specifics:
   picked up by `//go:embed ... all:js` — but **`.dockerignore` allowlists** root files; if you
   add a root asset, add it there too (not needed for `js/textworld/*`).
 - **Dirty multi-pool tree:** other agents may be editing on this branch. Run your OWN static
-  server on a unique port (`python3 -m http.server <port> --directory .`); DON'T read `.dev-url`
+  server on a unique port (`python3 -m http.server <port> --bind 127.0.0.1 --directory .`); DON'T read `.dev-url`
   (stale embedded binary); don't `go build` the shared `keystroke-kingdom` binary during a wave
   (build a throwaway to verify embeds).
 - **Journal O19 (critical):** do NOT edit game files while a test agent is probing them — it

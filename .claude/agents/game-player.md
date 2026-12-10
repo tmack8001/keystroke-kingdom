@@ -21,7 +21,7 @@ records 1280x800 video; ffmpeg (`/usr/local/bin/ffmpeg`) remuxes to H.264 .mov.
 
 ```bash
 # 1. Serve the repo yourself (NEVER read/use .dev-url — often a stale embedded binary):
-python3 -m http.server <PORT> --directory .
+python3 -m http.server <PORT> --bind 127.0.0.1 --directory .
 
 # 2. Record (three modes):
 DEV_URL=http://127.0.0.1:<PORT> node scripts/record-playthrough.js \

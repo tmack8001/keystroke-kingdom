@@ -2431,7 +2431,22 @@ open-source thanks as part of the SBOM; download the font so Google never sees a
   hard-coded home folder (broke every other clone); it now uses `import.meta.url`. Serve commands say
   `--directory .`; recorder transcripts record a repo-relative output path (`scripts/record-playthrough.js`);
   old transcripts' scratchpad paths read `<scratchpad>/`.
-- **Security review** of `static-hosting-2026-09` vs `main` (js, index.html, main.go, scripts, CI): no
-  findings. New `innerHTML` writes only clear containers; every saved/typed string is `textContent`;
-  LLM replies are canvas-drawn; child processes use array args; CI runs on `pull_request` without secrets.
+- **A first security pass** over the same diff reported no findings. It was incomplete: the Fable and Opus
+  review recorded below reproduced real gaps in the optional server-plus-Ollama deployment.
 - `make test-fast` 534 pass / 0 fail.
+
+---
+
+## 2026-12-09 — security review before sharing (Fable and Opus, independent)
+
+No critical or high findings; the static site had none of consequence. Fixed from the optional
+server-plus-Ollama deployment: chat and story text matched exact words only, and no list held slurs
+or most explicit words (both reproduced); the local API accepted other sites and rebinding hosts and
+ran unlimited generations; dev servers listened on the whole network; CI had no permissions block.
+Also fixed, not security: the Docker image had not built since the icons were added to `go:embed`
+(verified by reproducing the build context; no Docker daemon was available to build the image).
+
+## 2026-12-10 — third-party Obsidian plugin code no longer tracked
+
+Dataview, Templater and Smart Connections are still named by the vault config and listed in the credits;
+their code is installed from inside Obsidian. Copies remain in git history.

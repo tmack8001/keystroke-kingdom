@@ -12,7 +12,7 @@ const { chromium } = require('./kk-playwright').playwright;
 const REPO = new URL('..', import.meta.url).pathname;
 const PORT = 8231;
 
-const server = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', REPO], {
+const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '--directory', REPO], {
   stdio: 'ignore',
 });
 await new Promise((r) => setTimeout(r, 800));

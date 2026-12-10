@@ -95,7 +95,7 @@ node scripts/static-host-check.mjs --url=https://tmack8001.github.io/keystroke-k
 
 # or against a locally prefix-simulated server (the shape CI uses):
 mkdir -p /tmp/pagesroot && ln -sfn "$PWD" /tmp/pagesroot/keystroke-kingdom
-python3 -m http.server 8809 --directory /tmp/pagesroot &
+python3 -m http.server 8809 --bind 127.0.0.1 --directory /tmp/pagesroot &
 node scripts/static-host-check.mjs --url=http://127.0.0.1:8809/keystroke-kingdom/
 ```
 
@@ -143,7 +143,7 @@ set `PLAYWRIGHT_DIR=/path/to/node_modules/playwright`. Do that; do not re-hard-c
 anywhere.
 
 The dev server URL is in `.dev-url` at the repo root — but prefer your own static server
-(`python3 -m http.server <port> --directory <repo>` + `DEV_URL=…`), since `.dev-url` may
+(`python3 -m http.server <port> --bind 127.0.0.1 --directory <repo>` + `DEV_URL=…`), since `.dev-url` may
 point at a binary with stale embedded assets.
 
 ### Shared navigation helper

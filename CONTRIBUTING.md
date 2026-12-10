@@ -27,7 +27,7 @@ open an issue to discuss before changing anything about input or feedback.
 ## Running and testing
 
 ```bash
-python3 -m http.server 8000 --directory .     # the static game, exactly as published
+python3 -m http.server 8000 --bind 127.0.0.1 --directory .     # the static game, exactly as published
 make test-fast                                # lint + static + unit + Go (seconds)
 make test                                     # everything, including real-browser tests
 node scripts/static-host-check.mjs --url=http://127.0.0.1:8000/   # the no-backend gate

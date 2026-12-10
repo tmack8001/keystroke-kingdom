@@ -45,12 +45,6 @@ commits stale, and the published static-host gate keeps failing until merge.
 The licence, self-hosted font, credits screen, notices and SBOM are done (see `roadmap-history.md`
 2026-12-09). Still open:
 
-- **Third-party plugin bundles are committed.** `.obsidian/plugins/{dataview,smart-connections,
-  templater-obsidian}/main.js` are other people's built code in a public repo: Templater is **AGPL-3.0**
-  and Smart Connections uses its own **Smart Plugins License Agreement**, neither covered by this
-  project's MIT. Recommended: stop tracking `.obsidian/plugins/` (keep `community-plugins.json`, which
-  names them) and say in the README to install them from Obsidian. **Needs Trevor's OK** — it changes
-  his vault setup on other machines. Until then `THIRD-PARTY-NOTICES.md` lists them honestly.
 - **GitHub settings (Trevor's call, outward-facing):** turn on private vulnerability reporting
   (`SECURITY.md` points at it; `gh api repos/tmack8001/keystroke-kingdom/private-vulnerability-reporting`
   reads `enabled: false` on 2026-12-10), and refresh the About box once the custom domain is live.
@@ -63,6 +57,14 @@ The licence, self-hosted font, credits screen, notices and SBOM are done (see `r
   not suit it: GitHub Pages serves an LFS pointer, not the file, and LFS alone does not shrink the history
   the old file is already in. Plan: re-encode in place (and change the recorder's encode settings), attach
   the full-quality original to a tagged GitHub Release.
+- **Violent or drug words not on the floor** (stab, knife, bomb, terrorist, drunk, weed, slave,
+  corpse, strangle): left off the 2026-12-09 additions because some belong to ordinary history or
+  games. **Trevor's call.**
+- **Low-priority hardening from the 2026-12-09 review:** wordgen's tracked-key cap can be filled until
+  restart (needs eviction); no Content-Security-Policy meta tag; CI actions and Docker base images are
+  pinned by tag, not digest.
+- **Pages publishes the whole repository** (docs, research, `.claude/`), not only the game. Nothing
+  sensitive was found; decide whether that is wanted.
 
 ### 1.2 The Stats Cabinet — unbuilt
 Documented in `.claude/rules/product.md`; no screen, no code (`grep -rni "stats.cabinet" js/ index.html`

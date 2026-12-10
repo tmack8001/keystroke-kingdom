@@ -249,6 +249,18 @@ HTML, shell, or JavaScript.
    new PII class (parent-authored filter words, not data about the child — rule 8). NOTE:
    the settings-SCREEN control that lets a parent TYPE these words is a new free-text
    input surface and MUST run `/security-review` before it ships.
+   **One matcher, every generated surface** *(security review, 2026-12-09)*: wordgen words,
+   IM-friend replies and coda stories all use the same rule, in Go (`blockedToken`) and in the
+   browser (`js/word-blocklist.js`): a floor word; or one of the never-innocent substrings; or a
+   listed word with an ordinary English ending, minus the listed innocent collisions. All four
+   lists live in `js/word-blocklist.json`; `tests/fixtures/blocklist-cases.json` is run by both
+   languages, so add a case there with every change. Before this, chat and stories matched exact
+   words only and the floor held no slurs. A parent's words get the same endings (client only).
+   **The local API serves only the game's own page** (`localOnly`, main.go): a cross-site or
+   same-site `Sec-Fetch-Site` is refused, as is a `Host` that could be DNS-rebound (anything but
+   localhost, an IP address, `*.local` or `ALLOWED_HOSTS`). Wrap every new `/api/*` handler in it.
+   Chat and story generation are capped at two at once and cancel with the request. Local dev
+   servers bind `127.0.0.1`.
 8. **PII floor:** the only personal datum the game stores is the display name. Never
    add more (no ages, no surnames prompted, no location). *(Save slots, 2026-07-19: one display
    name per saved game now lives in `kk-slots` (an unlimited, growable list) — still the

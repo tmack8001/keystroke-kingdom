@@ -84,7 +84,7 @@ before defining lanes — ten symptoms are often one contract violation (L29).
 - Working rules: do NOT git commit; do NOT run `go build` (shared binary collision);
   do NOT read `.dev-url` (stale embedded assets — this burned an agent for a full
   detour); run YOUR OWN static server on an ASSIGNED UNIQUE PORT:
-  `python3 -m http.server <port> --directory <repo>` (L9).
+  `python3 -m http.server <port> --bind 127.0.0.1 --directory <repo>` (L9).
 - Tooling: Playwright module path + `scripts/kk-playwright.js` (DEV_URL-aware).
 - **Per-agent scratch subdirectory** — assign each agent its OWN subdir under the
   session scratchpad (e.g. `scratchpad/<lane>-vic/`). Concurrent agents writing to a

@@ -87,7 +87,7 @@ static-host-check:
 	else \
 		PFX=$$(mktemp -d); \
 		ln -sfn "$$PWD" "$$PFX/keystroke-kingdom"; \
-		python3 -m http.server $(STATIC_HOST_PORT) --directory "$$PFX" >/dev/null 2>&1 & \
+		python3 -m http.server $(STATIC_HOST_PORT) --bind 127.0.0.1 --directory "$$PFX" >/dev/null 2>&1 & \
 		SRV=$$!; \
 		sleep 1; \
 		node scripts/static-host-check.mjs --url=http://127.0.0.1:$(STATIC_HOST_PORT)/keystroke-kingdom/; \
@@ -102,7 +102,7 @@ test-fast: lint test-unit test-go
 ## test: everything — quick gate + integration + a single-level recorder smoke
 test: test-fast test-integration
 	@echo "→ recorder smoke: single-level=1 steady against a static server"
-	@python3 -m http.server $(SMOKE_PORT) --directory . >/dev/null 2>&1 & \
+	@python3 -m http.server $(SMOKE_PORT) --bind 127.0.0.1 --directory . >/dev/null 2>&1 & \
 		SRV=$$!; \
 		sleep 1; \
 		DEV_URL=$(SMOKE_URL) $(CAFFEINATE) node scripts/record-playthrough.js \
@@ -148,7 +148,7 @@ docker-build:
 
 ## docker-run: run the image port-mapped, wired to the HOST machine's Ollama
 docker-run:
-	docker run --rm -p 8080:8080 -e OLLAMA_HOST=host.docker.internal:11434 keystroke-kingdom
+	docker run --rm -p 127.0.0.1:8080:8080 -e OLLAMA_HOST=host.docker.internal:11434 keystroke-kingdom
 
 ## docker-compose-up: game-only profile (PROFILE=game-ollama for the LLM stack)
 docker-compose-up:

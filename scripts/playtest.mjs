@@ -1822,7 +1822,7 @@ async function main() {
     baseUrl = resolveBaseUrl(opts.url);
   } catch (e) {
     die('no base URL. Start your own server and pass it:\n' +
-      '  python3 -m http.server 8834 --directory ' + REPO_ROOT + '\n' +
+      '  python3 -m http.server 8834 --bind 127.0.0.1 --directory ' + REPO_ROOT + '\n' +
       '  DEV_URL=http://127.0.0.1:8834 node scripts/playtest.mjs --at=' + opts.at);
   }
 
@@ -1836,7 +1836,7 @@ async function main() {
       die(`persona ${persona.spec} plays the STATIC-HOST shape (/keystroke-kingdom/ prefix, no backend), ` +
         `but the URL is ${baseUrl}. Serve the prefix shape and pass it:\n` +
         '  mkdir -p /tmp/pagesroot && ln -sfn ' + REPO_ROOT + ' /tmp/pagesroot/keystroke-kingdom\n' +
-        '  python3 -m http.server 8809 --directory /tmp/pagesroot\n' +
+        '  python3 -m http.server 8809 --bind 127.0.0.1 --directory /tmp/pagesroot\n' +
         `  node scripts/playtest.mjs --url=http://127.0.0.1:8809/keystroke-kingdom/ --at=${opts.at} --persona=${persona.spec}`);
     }
   }

@@ -6,9 +6,9 @@
 # distroless/static suffices — no libc, no certs required for our own calls.
 #
 #   docker build -t keystroke-kingdom .
-#   docker run --rm -p 8080:8080 keystroke-kingdom
+#   docker run --rm -p 127.0.0.1:8080:8080 keystroke-kingdom
 #   # with the host machine's Ollama (Docker Desktop):
-#   docker run --rm -p 8080:8080 -e OLLAMA_HOST=host.docker.internal:11434 keystroke-kingdom
+#   docker run --rm -p 127.0.0.1:8080:8080 -e OLLAMA_HOST=host.docker.internal:11434 keystroke-kingdom
 
 # ── Build stage ───────────────────────────────────────────────────────────
 # go.mod pins go 1.26.2; the golang:1.26-alpine tag tracks the latest 1.26.x
@@ -25,7 +25,7 @@ WORKDIR /src
 # (see the go:embed directives in main.go: index.html, all:css, all:js —
 # js/ includes the generated wordgen-manifest.json, which is committed).
 COPY go.mod ./
-COPY main.go index.html ./
+COPY main.go index.html favicon.ico favicon.svg apple-touch-icon.png ./
 COPY css/ css/
 COPY js/ js/
 

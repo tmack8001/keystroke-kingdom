@@ -197,7 +197,7 @@ project's memory — grep it for your area before reinventing a solved problem.
   `go build -o keystroke-kingdom .` and restart, or you test stale code `[L1]`. In a
   wave, build a throwaway binary; don't collide on the shared one.
 - For validation, run your OWN static server on a unique port
-  (`python3 -m http.server <port> --directory .`) — **never read `.dev-url`** (stale
+  (`python3 -m http.server <port> --bind 127.0.0.1 --directory .`) — **never read `.dev-url`** (stale
   embedded assets have burned whole debugging detours) `[L9]`.
 - Browser auto-open is TTY-gated: a human's terminal run opens a tab, an agent/CI run
   through a pipe doesn't (`main.go stdoutIsTerminal`); `KK_NO_OPEN=1`/`PORT` also
