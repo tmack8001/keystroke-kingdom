@@ -391,7 +391,7 @@ test(
     const wg = await freshWordgen();
     await wg.initWordgen();
 
-    const playerName = 'Oona Mack'; // a deliberately identifying string that must NEVER leak
+    const playerName = 'Zed Quillfeather'; // a deliberately identifying (made-up) string that must NEVER leak
     // The public prefetch API only accepts (level, keys) — no way to pass a name in
     // even if a caller tried. Confirm the emitted query reflects that contract.
     wg.prefetch(4, ['a', 's', 'd', 'f', 'j', 'k', 'l', ';']);
