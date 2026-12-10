@@ -1,0 +1,11 @@
+# Version updates for the two things this repo pulls from elsewhere.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly

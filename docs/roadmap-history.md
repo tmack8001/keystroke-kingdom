@@ -2461,3 +2461,9 @@ no open alerts when read back. Secret-scanning push protection turned on later t
 Stab, knife, bomb, terrorist, drunk, weed, slave, corpse and strangle are now blocked on every
 generated surface, with their ordinary endings ("stably" is listed as innocent). No game text used any
 of them, and the shared test cases cover both languages.
+
+## 2026-12-10 — follow-ups to the public release branch
+
+Knives, drunken, slavery and terrorism joined the floor (forms the ending rule did not reach from the
+words added earlier that day). Added a CI job running `make test-fast` on pushes to `main` and on pull
+requests, and a Dependabot config for GitHub Actions and Docker.
