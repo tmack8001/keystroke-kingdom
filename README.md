@@ -180,6 +180,13 @@ Ollama reachable → the same silent static fallback as everywhere else.
 | `LICENSE` · `THIRD-PARTY-NOTICES.md` · `sbom.cdx.json` | MIT licence; the open-source projects the game stands on; a CycloneDX bill of materials (generated from `js/credits.js` by `node scripts/gen-credits.mjs`) |
 | `css/fonts/` | The Press Start 2P pixel font and its licence (SIL OFL 1.1), served from here, never from a CDN |
 
+## Reading the research notes in Obsidian
+
+`research/` reads fine as plain Markdown. To browse it as an [Obsidian](https://obsidian.md/) vault,
+open the repository folder and, under *Settings → Community plugins*, install **Dataview**,
+**Templater** and **Smart Connections**. The vault already lists them; their code is not included
+here, because it belongs to their authors.
+
 ## License and thanks
 
 Keystroke Kingdom is released under the [MIT License](LICENSE). The pixel font is
