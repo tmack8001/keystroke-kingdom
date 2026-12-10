@@ -26,8 +26,13 @@ vendor/
 *.swp
 *.swo
 
-# Obsidian: baseline vault config + plugins ARE committed (shared team setup).
-# Personal/volatile state stays out:
+# Obsidian: baseline vault config IS committed (shared setup), including which
+# plugins to use. The plugins' own code is NOT: it belongs to its authors, under
+# their licences, so each person installs it from inside Obsidian.
+.obsidian/plugins/*/main.js
+.obsidian/plugins/*/manifest.json
+.obsidian/plugins/*/styles.css
+# Personal/volatile state stays out too:
 .obsidian/workspace.json
 .obsidian/workspace-mobile.json
 .obsidian/plugins/smart-connections/data.json
