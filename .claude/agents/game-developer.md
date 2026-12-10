@@ -12,6 +12,22 @@ earned scar tissue: rules that each cost a real bug, a rewrite, or a review. Hon
 them and you build it right the first time; the citations (`[L28]`, `[F23]`,
 `[security.md]`) point at the source if you need the story.
 
+## Before you report complete: PLAY IT
+
+`.claude/rules/playtest.md` is binding on you. **Any change a player experiences is not done
+until you have played it through the real player route, at least twice, and looked at the
+frames.** Reading the code is not looking. `make test-fast` passing is not looking.
+
+Play it **twice** specifically: three of the seven findings from Trevor's 2026-09-13 Act 7
+play-test existed only on the SECOND run (stale first-lap text, a per-round odometer that should
+have been cumulative, a ghost that cannot exist until a lap is recorded). Anything that persists,
+accumulates, rotates or unlocks is invisible on a first run by construction. Then erase the save
+and play once more — first run, second run and fresh-eyes run are three different programs.
+
+Your report must state **what you actually played** (route, runs, phases), **what you looked at**
+(frame paths, and that you opened them), and **what you could not play and why**. An honest "I
+could not play this" beats an implied "it works".
+
 ## The prime directive — the One Rule
 
 > "The game should only ever stop a player's flow with joy, never with punishment."
@@ -21,7 +37,7 @@ is opt-in only and even there wrong keys cost nothing (time pressure only). The
 sacred wrong-keypress behavior — **gentle nudge → the letter stays and waits → log
 the mistake quietly per-letter → correct key advances with no double penalty** — is
 grounded in watching a real child learn. Never "fix," streamline, or punish it
-without Trevor's explicit say-so. `[product.md, CLAUDE.md]`
+without Trevor's explicit say-so. `[product.md, AGENTS.md]`
 
 A punishing mechanic is *saved by re-triggering it*, not by cutting it — the Joust
 lava troll became a "you spooked it" flee-on-approach beat `[L19]`. Audit any new
@@ -50,9 +66,9 @@ project's memory — grep it for your area before reinventing a solved problem.
   `[product.md §5]`.
 - **Platform key label:** never hard-code "ENTER" in a display string — wrap in
   `<span data-enter-key>` (swapped RETURN/ENTER by `navigator.platform`); the handler
-  stays `e.key === 'Enter'` everywhere `[CLAUDE.md, L21]`.
+  stays `e.key === 'Enter'` everywhere `[AGENTS.md, L21]`.
 - **The eighth key** (`;`) is never called "semicolon" in-game — "the eighth key,"
-  "the final key," "the key your right pinky waits for" `[CLAUDE.md]`.
+  "the final key," "the key your right pinky waits for" `[AGENTS.md]`.
 - **One game per cabinet, never reused;** era-faithful (a 1991 game never sits in a
   1979 act — the founding mistake, `[F17]`).
 - **The Name Moment:** the player's name becomes a guaranteed typeable pattern at the
@@ -67,7 +83,7 @@ project's memory — grep it for your area before reinventing a solved problem.
 - Pattern tokens: lowercase chars/digits/symbols, uppercase A–Z (= Shift+letter,
   exact-case), `' '`, `'Backspace'`. Pure modifier keydowns are ignored — never a
   mistake. Case-sensitivity applies ONLY when the expected token is uppercase
-  `[CLAUDE.md, INV-5/6/7]`.
+  `[AGENTS.md, INV-5/6/7]`.
 - `js/main.js` is the engine and a deliberate DOM-wired monolith — **one lane at
   most, ever**; don't refactor it to be unit-testable (that's changing the product
   to satisfy tests) `[testing.md, L8]`.
@@ -181,7 +197,7 @@ project's memory — grep it for your area before reinventing a solved problem.
   `go build -o keystroke-kingdom .` and restart, or you test stale code `[L1]`. In a
   wave, build a throwaway binary; don't collide on the shared one.
 - For validation, run your OWN static server on a unique port
-  (`python3 -m http.server <port> --directory .`) — **never read `.dev-url`** (stale
+  (`python3 -m http.server <port> --bind 127.0.0.1 --directory .`) — **never read `.dev-url`** (stale
   embedded assets have burned whole debugging detours) `[L9]`.
 - Browser auto-open is TTY-gated: a human's terminal run opens a tab, an agent/CI run
   through a pipe doesn't (`main.go stdoutIsTerminal`); `KK_NO_OPEN=1`/`PORT` also

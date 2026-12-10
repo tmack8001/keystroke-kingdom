@@ -1,5 +1,41 @@
 # Mechanics-Fidelity & Liveness Audit — 2026-07-12
 
+> # ⚠️ SUPERSEDED. DO NOT CITE THIS DOCUMENT'S FINDINGS AS CURRENT.
+>
+> **Every theme this audit scored was rewritten six days after it was written.** Commit
+> `9ca6932` (2026-07-18, "era-progressive theme graphics") substantially rewrote **20
+> theme files** — including every level scored WEAK here: Pac-Man, Tetris, Sonic, Street
+> Fighter II, GoldenEye and Out Run. Sonic gained 399 changed lines, Donkey Kong Country
+> 673, and the diff adds the exact thing this audit said was missing:
+> *"DK RUNS through the world — a weighty knuckle-lope that actually translates"*,
+> `dkVX`, `dkPhase`, `dkBob`.
+>
+> **Re-verified 2026-09-13** by typing 40 keystrokes and capturing time-separated frames:
+> **Level 11's Sonic moves** in a spin attack with afterimage trails and speed streaks,
+> and **Level 14's Kong runs** with a visible lope cycle, bananas and a shadow. Both are
+> the opposite of what this document records.
+>
+> **This document is kept for its RUBRIC and its METHOD, which are good, and as the record
+> of a real moment. Its per-level verdicts are history.**
+>
+> **Status of every WEAK verdict, re-checked 2026-09-13:**
+>
+> | Level | July verdict | Now |
+> |---|---|---|
+> | 3 Pac-Man | "all four ghosts render as the same pale blue" | **FIXED.** Verified personally: outside the frightened window the ghosts are red/pink/cyan/orange, matching the wiki. `GHOST_COLORS` was always correct; the bug was that a power pellet fired on EVERY pattern completion, and early patterns are 1-2 keys, so they were blue almost constantly. `pacman.js` now frightens every 4th completion and says so in a comment. Blue ghosts are correct Pac-Man behaviour *during* that window. |
+> | 8 Tetris | "pieces vanish rather than stack" | **FIXED 2026-09-13.** The stack always worked — the whole well was drawn at dead centre, behind the prompt panel and keyboard guide. Moved to the left margin. Journal F30. |
+> | 11 Sonic | "no speed/motion despite speed being the sourced core pillar" | **FIXED.** Verified personally: spin attack with afterimage trails and speed streaks. Journal F31. |
+> | 14 Donkey Kong Country | "the protagonist sprite does not move at all" | **FIXED.** Verified personally: runs with a lope cycle, bananas, shadow. Journal F31. |
+> | 12 Street Fighter II | "no fight at all, decorative-motion-only" | **Re-scored STRONG** by a 2026-09-13 audit lane with mid-play and victory frames: two fighters, health bars, a FIGHT!/K.O./YOU WIN sequence with a genuine pose change between frames. Not personally re-verified. |
+> | 21 Out Run | "fully static road" | **Re-scored fine** by a 2026-09-13 lane: victory frames show the car driving forward and the sun panning. Not personally re-verified mid-play. |
+> | 17 GoldenEye | "no player characters, no weapons, no visible shooting" | **RESOLVED 2026-09-14 — and JULY WAS RIGHT.** Two later audits disagreed because they were scoring different things: one saw a faithful split-screen LAYOUT and called it STRONG. Trevor broke the tie by naming what the mode was actually FOR — four players in ONE arena, seeing and reacting to each other. The theme had four quadrants showing four DIFFERENT levels, which is four people playing alone side by side. Rebuilt: one shared arena, every quadrant drawing all four agents with name tags, features to explore (grate, stairs, cells, silo), and a proximity beat when two players meet. |
+>
+> **Why this warning is this loud:** on 2026-09-13 a fresh audit lane scored Sonic and DKC
+> WEAK from idle-and-victory frames only — it never typed — and then found this document
+> and cited it as corroboration. A stale finding confirmed a wrong fresh one, and two
+> wrongs read as certainty. Journal **F31**.
+
+
 Read-only scene audit of Levels 1–5, 8, 9, 11, 12, 14–25 (21 levels). **Levels 6, 7, 10, 13
 are EXCLUDED — mid-rework by other agents at audit time (donkeykong.js, dragonlair.js,
 zelda.js, myst.js).** This audit does not touch any js/ or css/ file; it is evidence for
@@ -44,7 +80,7 @@ word-processor page by design, see below). Every level's 4 keystrokes produced 4
 canvas hashes (engine input is being received and rendered in all cases) — the audit finding
 is about what that motion/response actually depicts, not whether the canvas updates at all.
 
-Artifacts: `/private/tmp/claude-501/-Users-trevormack-dev-keystroke-kingdom/656c2989-19a9-479e-834e-87edec6c3c19/scratchpad/liveness-audit/L<NN>/` — `idle-start.png`, `mid-idle.png`,
+Artifacts: `<scratchpad>/liveness-audit/L<NN>/` — `idle-start.png`, `mid-idle.png`,
 `after-keys.png`, `result.json` (hashes + console errors) per level.
 
 ---
@@ -136,7 +172,7 @@ rather than a contradiction.
 - Levels 6 (Donkey Kong), 7 (Dragon's Lair), 10 (Zelda), 13 (Myst) were never loaded or read,
   per instructions — they are mid-rework by other agents.
 - No `js/` or `css/` file was edited. No `git commit`, no `go build`. Own static server on
-  port 8110 (`python3 -m http.server 8110 --directory /Users/trevormack/dev/keystroke-kingdom`),
+  port 8110 (`python3 -m http.server 8110 --directory .`),
   one browser instance at a time throughout.
-- Sampling script: `/private/tmp/claude-501/-Users-trevormack-dev-keystroke-kingdom/656c2989-19a9-479e-834e-87edec6c3c19/scratchpad/liveness-audit/sample.js` (scratch tooling, not
+- Sampling script: `<scratchpad>/liveness-audit/sample.js` (scratch tooling, not
   committed to the repo).

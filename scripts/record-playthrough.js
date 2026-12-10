@@ -12,7 +12,7 @@
  *
  * QUICK START
  *   # serve the repo somewhere (this recorder never reads .dev-url):
- *   python3 -m http.server 8130 --directory /Users/trevormack/dev/keystroke-kingdom
+ *   python3 -m http.server 8130 --bind 127.0.0.1 --directory .
  *   # then record:
  *   DEV_URL=http://127.0.0.1:8130 node scripts/record-playthrough.js \
  *       --levels=1-3 --profile=kid --out=/tmp/kk.mov
@@ -73,7 +73,7 @@
  *   deliberately NOT this script's job.
  *
  *   # 25-way per-level:
- *     python3 -m http.server 8130 --directory <repo>
+ *     python3 -m http.server 8130 --bind 127.0.0.1 --directory <repo>
  *     for n in $(seq 1 25); do
  *       DEV_URL=http://127.0.0.1:8130 node scripts/record-playthrough.js \
  *         --single-level=$n --profile=kid \
@@ -158,7 +158,10 @@
  *   #prompt-sequence. The ACTIVE one has class `.active` and `data-index=i`.
  *   We read the expected key from the active letter's textContent and reverse
  *   the display mapping (promptDisplay in hud.js):
- *       '?' -> ';'   (the eighth key)     '␣' -> ' '  (space)
+ *       '?' or ';' -> ';'  (the eighth key — hud.js used to SHOW it as '?' and
+ *                          now shows the ';' glyph; both are accepted, 2026-10-30.
+ *                          No curriculum token is a literal '?', so this is safe)
+ *       '␣' -> ' '  (space)
  *       '⌫' -> 'Backspace'                 '⇧' -> Shift (display only)
  *       anything else -> the char as-is. textContent preserves case even
  *       though css text-transform:uppercase makes everything LOOK uppercase
@@ -240,7 +243,7 @@
  *   drive input (the gameSnapshot DOM reads + the #hud-streak oracle). We read
  *   the full visible sequence from #prompt-sequence's .prompt-letter divs,
  *   reverse-mapping each display glyph exactly as the expected-token read does
- *   ('?'->';' '␣'->' ' '⌫'->Backspace, case preserved for Shift tokens).
+ *   ('?' or ';'->';' '␣'->' ' '⌫'->Backspace, case preserved for Shift tokens).
  * =============================================================================
  */
 
@@ -250,7 +253,9 @@ const path = require('path');
 const fs = require('fs');
 const { execFileSync, spawnSync } = require('child_process');
 
-const PLAYWRIGHT = '/Users/trevormack/.npm/_npx/705bc6b22212b352/node_modules/playwright';
+// Playwright comes from the shared resolver in kk-playwright.js — never a hard-coded
+// npx cache path, which rots as soon as the cache is rebuilt or the package upgrades.
+const { playwright: PLAYWRIGHT_MODULE } = require('./kk-playwright');
 const FFMPEG = '/usr/local/bin/ffmpeg';
 const REPO_ROOT = path.resolve(__dirname, '..');
 const DEFAULT_OUT = path.join(REPO_ROOT, 'docs', 'keystroke_kingdoms.mov');
@@ -261,9 +266,9 @@ const DEFAULT_OUT = path.join(REPO_ROOT, 'docs', 'keystroke_kingdoms.mov');
 // under this.
 const WATCHDOG_MS = 90000;
 
-const { chromium } = require(PLAYWRIGHT);
+const { chromium } = PLAYWRIGHT_MODULE;
 
-// Curriculum newKeys per level — mirrors js/levels.js / CLAUDE.md level table.
+// Curriculum newKeys per level — mirrors js/levels.js / AGENTS.md level table.
 // Used only for PACING (slower on newly-introduced keys).
 const NEW_KEYS = {
   1: ['f', 'j'], 2: ['d', 'k'], 3: ['s', 'l'], 4: ['a', ';'], 5: ['g', 'h'],
@@ -411,7 +416,11 @@ function renderTimelineMarkdown(events, hdr) {
   const lines = [];
   lines.push(`# Playthrough Transcript — Timeline`);
   lines.push('');
-  lines.push(`- **out:** \`${hdr.out}\``);
+  // Repo-relative when the video lands in the repo, else just the file name: an
+  // absolute path leaks the recording machine's home folder into a public file.
+  const outRel = path.relative(path.join(__dirname, '..'), hdr.out);
+  const outShown = outRel.startsWith('..') || path.isAbsolute(outRel) ? path.basename(hdr.out) : outRel;
+  lines.push(`- **out:** \`${outShown}\``);
   lines.push(`- **mode:** ${hdr.mode}  ·  **profile:** ${hdr.profile}  ·  ` +
     `**seed:** ${hdr.seed}  ·  **levels:** ${hdr.levels}  ·  **name:** ${hdr.name}`);
   const wins = events.filter(e => e.type === 'win');
@@ -818,8 +827,23 @@ function renderTimelineMarkdown(events, hdr) {
   metrics.started = Date.now();
 
   const fatalErrors = [];
+  // The /api/* probes 404 BY DESIGN on any static host (GitHub Pages, python
+  // http.server) — that 404 IS the "no backend, use the static pools" signal, and
+  // the client absorbs it silently. Counting it as fatal meant every recorder run
+  // on a static server reported 2 "fatalErrors" that were noise, which is worse
+  // than useless: a REAL error would have been indistinguishable from the two
+  // everyone had learned to ignore. Filter the expected probe, keep everything
+  // else. (Found by the 2026-09-13 play-test lane; the same filter already lives
+  // in scripts/kk-playwright.js as isExpectedWordgenProbe404.)
+  const isExpectedProbe404 = (text) =>
+    /Failed to load resource.*404/i.test(text) && /\/api\/(wordgen|chat|keyboard-story)/i.test(text);
   page.on('pageerror', (e) => fatalErrors.push(String(e.message || e)));
-  page.on('console', (m) => { if (m.type() === 'error') fatalErrors.push('[console] ' + m.text()); });
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    const text = m.text();
+    if (isExpectedProbe404(text)) return;
+    fatalErrors.push('[console] ' + text);
+  });
 
   // A retry wrapper: transient errors can come from concurrently-edited files.
   async function withRetry(fn, label) {
@@ -863,7 +887,7 @@ function renderTimelineMarkdown(events, hdr) {
       if (!el) { out.token = null; out.activeIdx = null; }
       else {
         const t = (el.textContent || '');
-        out.token = t === '?' ? ';'
+        out.token = (t === '?' || t === ';') ? ';'
           : t === '␣' ? ' '
           : t === '⌫' ? 'Backspace'
           : t === '⇧' ? 'Shift'
@@ -897,7 +921,7 @@ function renderTimelineMarkdown(events, hdr) {
     return withRetry(() => page.evaluate(() => {
       const letters = Array.from(
         document.querySelectorAll('#prompt-sequence .prompt-letter'));
-      const rev = (t) => t === '?' ? ';'
+      const rev = (t) => (t === '?' || t === ';') ? ';'
         : t === '␣' ? ' '
         : t === '⌫' ? 'Backspace'
         : t === '⇧' ? 'Shift'

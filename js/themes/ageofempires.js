@@ -5,6 +5,10 @@
 // castle walls with distinct top/left/right faces — same iso-3D grammar as
 // simcity.js but re-themed for terrain instead of skyline.
 
+// The Act 4 white rabbit is shared by all five Command Center themes and lives in
+// terminal.js (the act's hidden-history host) — see easter-eggs.md.
+import { resetWhiteRabbit, maybeWhiteRabbit, drawWhiteRabbit } from './terminal.js';
+
 let canvas, ctx, animId;
 let active = false;
 let troops = [];
@@ -272,10 +276,20 @@ function drawResources(W, H) {
 
   const pct = totalGathered / WIN_RESOURCES;
   const barW = Math.round(W * 0.18);
-  const bx = Math.round(W * 0.02);
-  const by = 14;
+  // Journal L28 + the visual-validation.md layout contract, both at once.
+  // (1) textAlign/textBaseline MUST be set explicitly in every draw function that
+  //     renders text — canvas 2D state LEAKS between screens. Measured 2026-09-13:
+  //     this call was inheriting align:'center', baseline:'middle' from a previous
+  //     draw, so an x meant as a LEFT edge was used as a CENTRE and the string's
+  //     first characters fell off the canvas ("EMPIRE 0/25" rendered "PIRE 0/25").
+  // (2) x is now clear of the HUD badge, which visual-validation.md RESERVES at
+  //     ~0.02-0.11W x 0.02-0.07H. The old x = 0.02W sat underneath it.
+  const bx = Math.round(W * 0.13);
+  const by = 12;
 
   ctx.font = '7px "Press Start 2P", monospace';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
   ctx.fillStyle = '#c8840a';
   ctx.shadowColor = '#c8840a';
   ctx.shadowBlur = 4;
@@ -283,12 +297,12 @@ function drawResources(W, H) {
   ctx.shadowBlur = 0;
 
   ctx.fillStyle = '#201408';
-  ctx.fillRect(bx, by + 5, barW, 8);
+  ctx.fillRect(bx, by + 11, barW, 8);
   ctx.fillStyle = '#c8840a';
-  ctx.fillRect(bx, by + 5, Math.round(barW * pct), 8);
+  ctx.fillRect(bx, by + 11, Math.round(barW * pct), 8);
   ctx.strokeStyle = '#5a3800';
   ctx.lineWidth = 1;
-  ctx.strokeRect(bx + 0.5, by + 5.5, barW - 1, 7);
+  ctx.strokeRect(bx + 0.5, by + 11.5, barW - 1, 7);
 }
 
 function updateParticles() {
@@ -492,6 +506,8 @@ function render() {
     drawResources(W, H);
   }
 
+  drawWhiteRabbit(ctx, W, H);
+
   animId = requestAnimationFrame(render);
 }
 
@@ -499,6 +515,7 @@ function render() {
 
 export function start() {
   init();
+  resetWhiteRabbit();
   active = true;
   victoryMode = false;
   victoryFrame = 0;
@@ -544,7 +561,9 @@ export function keystroke() {
 export function miss() {}
 
 export function patternComplete() {
-  return totalGathered >= WIN_RESOURCES;
+  const won = totalGathered >= WIN_RESOURCES;
+  maybeWhiteRabbit(won);   // cosmetic only — never gates or delays the win
+  return won;
 }
 
 export function victory() {

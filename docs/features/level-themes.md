@@ -1,10 +1,10 @@
 ---
 feature: level-themes
 code: [js/themes/]
-rules: [.claude/rules/theme-authoring.md, .claude/rules/levels.md, .claude/rules/levels/act5.md]
+rules: [.claude/rules/theme-authoring.md, .claude/rules/levels.md, .claude/rules/levels/act1.md, .claude/rules/levels/act2.md, .claude/rules/levels/act3.md, .claude/rules/levels/act4.md, .claude/rules/levels/act5.md]
 screenshots: docs/screenshots/levels/
 capture: node docs/screenshots/capture-all.js
-verified: 2026-07-28
+verified: 2026-10-30 (new/rebuilt victories L2/L4/L17/L20/L24/L25; formation-in-top-band and counter relocations; GoldenEye first-person rebuild; earlier 2026-10-29: L19 + L20 victory celebrations)
 ---
 
 # Level Themes
@@ -70,7 +70,9 @@ review found focal art buried behind the prompt panel.
 
 ## Tetris (Level 8) — the flagship win-gate example, redesigned 2026-07-12
 
-`js/themes/tetris.js` is the most heavily documented theme in-file (852 lines) and the
+`js/themes/tetris.js` is the most heavily documented theme in-file (891 lines as of
+2026-09-13; the file was already 890 lines by 2026-07-18, so the page's prior "852
+lines" figure was stale independent of any 2026-09-13 change) and the
 canonical worked example of the win-gate pitfall. Its win condition is a **conjunction
 with a guaranteed reachable moment**:
 
@@ -137,7 +139,11 @@ unattended tab never spawns, stacks, or wipes further on its own. `RELEASE_DELAY
 ### Victory: the Game Boy Tetris rocket launch
 
 `victory()` returns `VICTORY_MS` (3500ms, clamped by the engine to 1200-6000 —
-[[engine-flow]]'s `showLevelComplete` timing contract). Two phases, both driven by
+[[engine-flow]]'s `showLevelComplete` timing contract). *(2026-09-11: comment-only
+correction in `tetris.js` — its header still claimed the engine "currently ignores the
+return value; a follow-up will consume it." The engine has consumed it since
+2026-07-12; the code was always correct, only the comment had rotted. No behavior
+change, and the Level 8 reference frame was NOT regenerated.)* Two phases, both driven by
 clamped elapsed-time math (never raw frame counters — the F1 sentinel-frame crash
 class this file's comments explicitly guard against): Phase 1 (~900ms,
 `VICTORY_CLEAR_MS`) flashes and erases the board bottom-up; Phase 2 (remaining
@@ -192,6 +198,93 @@ pre-EXPERIENCE Q\*bert (pyramid flip only, no extra-words requirement). Higher t
 add a rounded multiple of 5 extra completed words on top of the pyramid — same
 "more play, never a penalty" law as Tetris's scaling above.
 
+## Act 4 victories — Level 19 (FF7) and Level 20 (terminal), added 2026-10-19
+
+- **`ff7.js` `victory()`** returns `VICTORY_MS = 4200`. A blue FF7-style **VICTORY** results panel
+  (header band, double border) slides up from the bottom-right stage (`px ≈ 0.52W`), and three rows
+  count up with ease-out: **EXP** → 2970, **AP** → 90, **GIL** → 1997 (the cabinet's year). The HP
+  bars are hidden while it plays. Resets in `start()`.
+- **`terminal.js` `victory()`** returns `VICTORY_MS = 5200` *(re-staged 2026-10-30 — see "Victory pass" below; this paragraph is the 2026-10-19 original)*. The scrolling log is cleared and the
+  Level 20 payoff is drawn live: the five binary bytes `01001000 01000101 01001100 01001100
+  01001111` type out, then `H E L L O` pop in beneath them in bright green with a bloom, then
+  `YOUR FIRST PROGRAM` fades in and a `>` cursor blinks. The binary/H E L L O lines were formerly
+  pushed into the scroll log in `victory()`; they are now this animation. Both draw under the
+  barrel-glass pass and use explicit `textAlign`/`textBaseline`.
+
+## Victory pass and layout fixes — 2026-10-30 (persona playtests)
+
+All driven by persona playtests (2026-10-29/30). Every beat below is a function of **clamped
+elapsed milliseconds** (journal L36), not a frame counter, and every `victory()` returns its
+duration so the LEVEL COMPLETE card lands as the animation does. No win gate changed.
+
+| Level | Theme | `victory()` returns | What the celebration is now |
+|---|---|---|---|
+| 2 | `invaders.js` | `VICTORY_MS = 1700` | The ship-takeoff + 10-explosion ring already existed but returned nothing (the engine's 4000 ms dead-air fallback). It now declares the ~1.1 s takeoff / ~1.6 s trail window, so the card arrives with it. |
+| 4 | `fighter.js` (Galaga) | `2400` | "The cleared formation lights up": two rainbow waves of additive bursts sweep the (by then empty) formation positions at `VICTORY_BURST_SCALE = 3.2x` (panels are down, so large is safe), with `WAVE_MS = 900` / `WAVE2_AT = 1100`; stragglers pop in the first wave. |
+| 17 | `goldeneye.js` | `4400` | **MISSION COMPLETE**: all four friends walk up to every screen and wave, their dots meet at the exit on the shared map, gadgets fountain; each quadrant flashes in its owner's colour round the table. |
+| 20 | `terminal.js` | `5200` | Re-staged on clamped ms: 0-1000 the machine types the binary back one byte at a time; 1000-2000 each byte RESOLVES into its letter under the eight bits that encode it, with an additive phosphor flash; 2000-2500 the prompt returns and types `RUN`; 2500-end `HELLO` pours down the screen line after line (a plate behind the big word keeps it legible), then `YOUR FIRST PROGRAM`. The earlier frame-counter version had landed every beat by ~2 s ("HELLO just brightens"). No language/listing/year is asserted. |
+| 24 | `highscore.js` | `4800` | Staged: 0-1400 YOUR NAME at centre, gold letters dropping in with bursts; 1400-2400 shine sweep + fireworks in the margins; 2400-3200 the name flies into the #1 slot, shrinking to row size while the score rolls to 99999 and NEW HIGH SCORE pops; 3200-end it gilds letter by letter. `resolveChampionName()` now picks **the word the player actually typed as their name** (the word completed at `intro.length`, validated as letters-only, capital first) instead of gilding whatever word was last — previously usually the history-card word (`Eniac` under a card reading "YOU TYPED YOUR NAME"). The #1 slot shows only the name (blinking placeholder -> assembling -> held). The complete card says `SHIFT MASTERED` instead when no name was typed ([[engine-flow]]). |
+| 25 | `wordprocessor.js` | `5600` | After the story and the manifesto: `THE END.` stamps onto the page with an ink bloom (0-900), the 26 letters the coda made the player type burst out as tumbling A-Z confetti in two waves (700-3400), and credits roll up a little terminal on the desk from 2000 ms (`MY STORY / WRITTEN BY YOU / TYPED BY YOU / EVERY LETTER A TO Z / BACKSPACE MAKING IT RIGHT / THE END`). It previously replaced the document with 'THE END.' and returned nothing (5 of 8 captured frames identical). The story stays on the page. Also: display-only word boundaries are now drawn as spaces (the document read `jjf jfhello worldyou did it`). |
+
+**Level 17 was rebuilt, not just given a victory.** `goldeneye.js` keeps the 2026-09-14
+"four friends in ONE arena" idea (theme-authoring.md "DEPICTING THE FORMAT IS NOT DEPICTING THE
+MECHANIC") but draws it as what the split screen looked like: each quadrant a bright flat-shaded
+N64 first-person corridor in perspective, the room ahead one of the arena's named features
+(STAIRS, a SILO, a row of CELLS, a floor GRATE), the other three friends as big colour-coded,
+name-tagged low-poly figures who wave "HI!" when they meet, and one large shared map in the top
+band so "same arena" is seen. The earlier version (four tiny top-down route maps) was unreadable
+to a six-year-old. Kid-safe abstraction unchanged: four friends racing to find hidden gadgets, no
+weapon drawn.
+
+**Layout-contract fixes (journal F30 class, measured prompt-panel border = 0.177H at 1280x800):**
+`invaders.js` (L2) and `fighter.js` (L4) now size their formation from the **top band**
+(`FORM_TOP..FORM_BOTTOM`, ends 0.160H, integer sprite pixel >= 2) instead of a fixed 3 px rack
+that ran through "TYPE THE LETTER"; the Invaders step-down is capped at `FORM_BOTTOM`, and bursts
+on the top rank are clamped fully on-canvas (journal L34). `qbert.js` (L22) moved its CUBES / WORDS
+counters from the HUD badge's reserved corner to a scoreboard under the pyramid in the left stage,
+and anchors the speech bubble to Q*bert's upper-right (text centred in the box, top edge never
+above 0.015H). `outrun.js` (L21) moved its STAGE counter to the top band just right of the badge
+and suppresses the checkpoint banner during the victory; `myst.js` (L13) did the same for its page
+counter and clamps the display to the book's size (`PAGES 111 / 22` -> never exceeds the total; the
+win-gate accumulator is untouched).
+
+## Act 4 (Levels 16-20) — the shared white rabbit + the Y2K clock (added 2026-09-11)
+
+The five Command Center themes gained two easter eggs; the catalog and design rules
+live at [[easter-eggs]] and `.claude/rules/easter-eggs.md`. What matters at the theme
+layer is the **sharing pattern**, which is the first of its kind in `js/themes/`:
+
+- `js/themes/terminal.js` exports `resetWhiteRabbit()` / `maybeWhiteRabbit(won)` /
+  `drawWhiteRabbit(c, W, H)`, and `simcity.js`, `goldeneye.js`, `ageofempires.js`, and
+  `ff7.js` **import them from it** — one rabbit for the whole act rather than five
+  copies. This is a theme-to-theme import (not a shared util module) because
+  `terminal.js` is already the act's hidden-history host, and it is safe because only
+  one theme is ever active at a time, so the single module-level rabbit state cannot be
+  contended.
+- Wiring is identical in all five: `resetWhiteRabbit()` in `start()`,
+  `maybeWhiteRabbit(won)` in `patternComplete()` with the theme's own win boolean (the
+  return value discarded — it never gates or delays the win, and each theme's
+  `patternComplete()` still returns exactly what it did before), and
+  `drawWhiteRabbit(ctx, W, H)` late in `render()`.
+- Placement respects each theme's own transforms: `ff7.js` draws it outside the
+  battle-camera push-in and `simcity.js` outside the camera bob (so the rabbit crosses
+  the real screen, not the moving stage); `goldeneye.js` draws it over the split-screen
+  grid; `terminal.js` draws it under the barrel-glass pass.
+- It lives at `0.89-0.95H` — the bottom strip, below the keyboard guide's measured
+  `0.823H` edge — obeying the layout contract, and its frame-driven position is clamped
+  (journal F1).
+- `terminal.js` additionally draws the frozen **Y2K clock** (`12/31/99 11:59 PM`) in
+  the bottom-right stage corner every frame — a fixed literal via `fillText`, with
+  explicit `textAlign`/`textBaseline` (journal L28). Visible in that level's reference
+  frame.
+
+**Superseded 2026-10-19 for two themes:** `terminal.js` and `ff7.js` now carry real
+`victory()` celebrations (below). Neither egg changes any win gate, any `victory()` duration, or any theme's exported
+contract. Only `levels/act4-command-center/20-terminal.png` was regenerated for this
+change (the Y2K clock is always on screen); levels 16-19 were **not** re-shot — the
+rabbit rolls 1-in-150 at a pattern boundary and is never present in an opening-chrome
+frame, so re-capturing them would produce churn with no documented difference.
+
 ## Word Processor (Level 25) — the "MY STORY" coda + the `hello world` egg (REDESIGNED 2026-07-28)
 
 `js/themes/wordprocessor.js` renders the "MY STORY" document players accumulate at
@@ -213,8 +306,19 @@ engine-side flow (`js/keyboard-story.js`, `js/keyboard-story-gen.js`,
   tier-scaled sequence the theme can no longer derive from `js/finale-quote.js` alone
   (a legacy/defensive fallback still exists for a missing `subLens`). This is a
   render-side newline, NOT a typed Enter — themes never gate input
-  (theme-authoring.md). `victory()` clears the coda render state for the normal
-  centered "THE END." beat.
+  (theme-authoring.md). `victory()` clears the coda render state and (2026-10-30) runs the
+  THE END. stamp + A-Z letter confetti + rolling credits celebration (table above).
+- **Measured wrap width (fixed 2026-09-11).** `maxCharsPerLine` is derived from
+  `ctx.measureText('M').width` (falling back to `fontSize` if measurement returns 0),
+  not from a hard-coded `fontSize * 0.62`. Press Start 2P's advance is exactly 1.0x
+  fontSize, so the old constant overestimated line length by ~61%: invisible at the
+  default EXPERIENCE tier (the coda's visible text never needs to wrap there), but at
+  1.5x and above the document ran past the paper's right edge, under the reserved
+  top-right HUD stats region and off-canvas — a theme layout contract violation
+  (`.claude/rules/visual-validation.md`). `measureText` also covers the `monospace`
+  fallback font (whose advance is NOT 1.0), so the wrap stays correct on the first
+  frames before the webfont loads. Journal O20 is the general lesson: a magic constant
+  standing in for a measurement.
 - **Sub-line join spacing.** Coda lines arrive with no trailing space (so the
   player-typed prompt and its win-gate stay exact-match); the theme inserts exactly
   one space into the accumulated DISPLAY text at each sub-line boundary (tracked via
@@ -232,18 +336,34 @@ engine-side flow (`js/keyboard-story.js`, `js/keyboard-story-gen.js`,
   gates, pauses, or interrupts flow — independent of the card's own gold-glint and the
   coda.
 
-Screenshot: `docs/screenshots/levels/act5-full-circle/25-word-processor.png`
-(regenerated 2026-07-28 by the content-librarian on an ad-hoc Playwright script that
-drives L25 through normal play into the coda on the STATIC-fallback story bank — no
-Ollama on a plain static server, the shipping offline default — rather than
-`capture-all.js 25`, which only captures the level's pre-game initial screen chrome
-and cannot drive gameplay into the coda. The reference frame shows the accumulated
-document — the pangram base sentence plus the resolved `we cna`→`we can do it` typo
-beat — flowing into the manifesto capstone ("This is our...") in the prompt panel, at
-the default winRatio 1x tier. This is a deliberate one-off exception to this page's
-usual "regenerate via the listed `capture:` command" convention, flagged here so a
-future full-library rebuild via `capture-all.js 25` doesn't unknowingly revert it to
-the plain initial-screen shot; see the Roadmap/report for the tooling-debt note).
+Screenshot: `docs/screenshots/levels/act5-full-circle/25-word-processor.png` —
+**captured by `node docs/screenshots/capture-all.js 25`, like every other level**
+(regenerated 2026-09-11). The 2026-07-28 "ad-hoc script, don't let a full rebuild
+revert this" exception is **RETIRED**: `capture-all.js` now carries a real coda-driving
+path for Level 25 (`lvl.coda`), so the listed `capture:` command is authoritative again
+and a LIBRARY-scope rebuild can no longer silently replace this frame with pre-game
+chrome. How that path works, since L25 is the one level whose reference frame is not a
+chrome shot:
+
+- It **plays the level for real** — a typist reads the expected token out of the live
+  prompt DOM and presses it, following the prompt rather than any dictionary (which is
+  what lets it sail through the scripted `we cna` → ⌫⌫⌫ → `can do it` beat instead of
+  fighting it). Nothing pokes game state into the coda (journal L36).
+- It is **deterministic**: it pins the active slot's `storyRotation['25']` to
+  `CODA_ROTATION = 0` and clears the `kk-stories` generated cache, so the pool is the
+  STATIC bank — `STATIC_STORIES[0]` (the "quick brown fox" pangram) + `TYPO_BEATS[0]`.
+  That is also the shipping offline default on a plain static server.
+- It **predicts and verifies**: it imports `js/keyboard-story.js` in-page (pure data +
+  pure helpers) to compute the exact coda the engine must serve, then matches each
+  served pattern against that prediction in order — a mismatch fails loudly rather than
+  screenshotting the wrong story.
+- The **capture point** is the first manifesto-capstone line, so the frame shows the
+  accumulated document (pangram + the RESOLVED typo beat) flowing into the manifesto in
+  the prompt panel. It then keeps typing to the real LEVEL COMPLETE overlay — "the
+  capture succeeded" and "the coda is winnable" are the same check.
+- `CODA_WIN_RATIO=3.5 node docs/screenshots/capture-all.js 25` captures the coda at
+  another EXPERIENCE tier for verification; **the committed reference PNG is the 1x
+  tier**.
 
 ## Roster (level → game → developer/year)
 
@@ -287,6 +407,11 @@ sync. Each theme file resolves to its ONE level screenshot (regenerate with
 single-theme change) and the `research/wiki/games/*.md` page that grounds its signature
 mechanic. Theme-authoring's wiki-fidelity rule judges a theme's scene against its
 research page, never model memory; when a theme changes, re-check it against that page.
+
+Every entry below, **Level 25 included**, is regenerated with `capture-all.js <L>`;
+L25 alone runs the coda-playing path described above rather than a chrome shot. Two
+flags narrow the blast radius further when a filter token would over-capture:
+`--acts-only` / `--levels-only` (added 2026-09-11) — see [[select-screen]].
 
 | L | Theme file | Level screenshot | Research grounding |
 |---|---|---|---|

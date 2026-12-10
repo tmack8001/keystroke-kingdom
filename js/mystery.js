@@ -2,6 +2,7 @@
 // Runs on the shared #invaders-canvas. ~50 seconds, skippable to title card.
 
 import * as Audio from './audio.js';
+import * as Slots from './slots.js';
 
 let canvas, ctx;
 let animId = null;
@@ -12,6 +13,9 @@ let audioCtx = null;
 let crtHumNode = null;
 let chordNodes = [];
 let skipped = false;
+// Replay-only skipping (transitions.md: "Skippable after first completion").
+// main.js passes { skippable } from progress read BEFORE the level was recorded.
+let skippable = false;
 
 // DOM elements we defensively hide for the duration of the cinematic so no
 // title-screen markup (logo, INSERT COIN, prompts) can ever bleed through on
@@ -777,11 +781,46 @@ function drawHiddenRoom(dx, dy, dw, dh, reveal, t) {
   ctx.restore();
 }
 
+// ─── The dial-up handshake chirp — first entry to the Computer Wing only ─────
+//
+// easter-eggs.md Proposed #5: "Entering the Computer Wing for the first time, a
+// half-second of modem chirp under the door-opening sound. (BBS era.)" The sound
+// itself lives in js/audio.js (modemChirp), so it respects the global sound toggle
+// like every other sound in the game — this file only decides WHEN.
+//
+// FIRST TIME ONLY, with no new storage. The latch is derived from progress the
+// game already keeps: `completed['6']` is set the first time the player finishes
+// Level 6, the first cabinet INSIDE the Computer Wing. So the chirp plays while a
+// player has not yet cleared anything in the wing, and never again once they have.
+// (main.js records Level 5 as complete BEFORE this cinematic starts, so neither
+// furthestLevel nor completed['5'] can distinguish a first run from a replay —
+// completed['6'] can.) Nothing is written; no field is added to js/slots.js.
+//
+// Reads defensively (security.md rule 4 — localStorage is untrusted input): any
+// throw or malformed shape falls through to "not first time", which is the quiet
+// outcome. A missing save slot (the WOPR dev bypass) reads as first time.
+function isFirstEntryToComputerWing() {
+  try {
+    const p = Slots.getProgress();
+    const done = p && p.completed;
+    if (!done || typeof done !== 'object') return true;
+    return !(done['6'] || done[6]);
+  } catch (_) {
+    return false;
+  }
+}
+
 function drawPhase5(t, W, H) {
   if (!chordStarted) {
     startChord();
     stopCRTHum();
     playHingeSlide();
+    // The modem chirp is offset ~0.45s so it plays UNDERNEATH the door, not in
+    // front of it: the hinge slide begins at +0.5s and the chord ramps to full at
+    // +1.5s, so the chirp (~0.55s long, mixed at roughly a third of the slide's
+    // level) is a texture inside that swell and is gone before the chord peaks.
+    // Purely decorative — it can never gate or delay the sequence.
+    if (isFirstEntryToComputerWing()) Audio.modemChirp(0.45);
     chordStarted = true;
   }
 
@@ -981,7 +1020,9 @@ function render(now) {
 
 // ─── Public API ──────────────────────────────────────────────────────────────
 
-export function start(callback) {
+// opts.skippable — false on the FIRST viewing (the default, so a caller that
+// forgets can never let a stray key cut the reveal short), true on replays.
+export function start(callback, opts = {}) {
   canvas = document.getElementById('invaders-canvas');
   ctx    = canvas.getContext('2d');
   canvas.width  = window.innerWidth;
@@ -989,6 +1030,7 @@ export function start(callback) {
 
   onDone     = callback;
   active     = true;
+  skippable  = !!(opts && opts.skippable);
   skipped    = false;
   lastPhase  = -1;
   termEvents = null;
@@ -1004,7 +1046,7 @@ export function start(callback) {
   animId    = requestAnimationFrame(render);
 }
 
-// Skip to title card (Space/Escape before sequence ends)
+// Skip to title card. Only ever reached on a REPLAY via Space/Escape (confirm()).
 export function skip() {
   if (!active || getPhase(performance.now() - startTime) >= 5) return;
   stopCRTHum();
@@ -1012,15 +1054,21 @@ export function skip() {
   startTime = performance.now() - P.TITLECARD.s;
 }
 
-// Called when user confirms on title card
-export function confirm() {
+// Every key during the cinematic arrives here (main.js 'mystery' case).
+//   • Before the title card — the FIRST viewing ignores every key: a stray key
+//     at ~8s used to jump straight to ACT 2, so the child never saw "HELLO. YOU
+//     FOUND ME.", the secret door or the Computer Wing. On a REPLAY only Space
+//     or Escape skip to the title card (transitions.md, "Skippable after first
+//     completion (Space or Escape)").
+//   • On the title card — only Space continues, because Space is what it says.
+export function confirm(key) {
   if (!active) return;
   const ms = performance.now() - startTime;
   if (getPhase(ms) < 5) {
-    skip();
-    return; // first press skips to title card
+    if (skippable && (key === ' ' || key === 'Escape')) skip();
+    return;
   }
-  // Second press (or press while on title card): done
+  if (key !== ' ') return;
   stop();
   if (onDone) onDone();
 }

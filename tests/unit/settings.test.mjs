@@ -3,7 +3,7 @@
 // Enforces: INV-12 (unit face) — theme-authoring.md §The EXPERIENCE win-ratio
 //   (WIN_RATIO_VALUES tiers, getWinRatio() resolution/default) and
 //   product.md §Toggleable Settings (Difficulty NOVICE/ARCADE/EXPERT model)
-// Enforces: INV-27 (kk-settings side) — CLAUDE.md §Returning-player persistence /
+// Enforces: INV-27 (kk-settings side) — AGENTS.md §Returning-player persistence /
 //   onboarding.md (`kk-settings` parses defensively: corrupt JSON, wrong shapes,
 //   hostile strings degrade to defaults, never crash)
 //

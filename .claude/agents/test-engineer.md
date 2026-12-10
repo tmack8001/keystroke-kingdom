@@ -16,7 +16,7 @@ cannot silently drift from it.
    assignment maps to specific INV numbers; understand their design source.
 2. `.claude/rules/testing.md` — the working contract (hard rules).
 3. `docs/testing/TEST-PLAN.md` — layout, lane ownership, per-file outlines.
-4. The design source itself for your invariants (product.md, CLAUDE.md,
+4. The design source itself for your invariants (product.md, AGENTS.md,
    `.claude/rules/levels.md`, onboarding.md, security.md, theme-authoring.md) — the
    test asserts what THESE say, not what the code does.
 

@@ -77,7 +77,7 @@ strings. Orchestrator triage notes added; final call is Trevor's.*
   are wanted; doc must then change.
 
 ### TF-3 — Canvas keyboard guide renders the key label 'ENTER' without platform-awareness
-- **Invariant:** INV-30 (CLAUDE.md §Platform Key Label — the rule exists because
+- **Invariant:** INV-30 (AGENTS.md §Platform Key Label — the rule exists because
   "Oona was confused when the UI said ENTER and her keyboard said RETURN")
 - **Status:** FIXED (Trevor triage 2026-07-13) — keyboard-preview.js now resolves the
   label via the same `/Mac/` platform ternary main.js uses. **Triage context (Trevor):
@@ -235,16 +235,38 @@ strings. Orchestrator triage notes added; final call is Trevor's.*
   documented "writes never throw" / "every read... tolerates garbage" promise,
   worth a one-line try/catch around that guard clause.
 
+## 2026-10-30 sign-off wave (test-engineer lane) — no new game-vs-doc defects
+
+INV-130..144 (STRATEGY §5, "The 2026-10-30 sign-off wave") were built against the working tree
+and every behaviour matched the doc the lanes wrote first: no `TF-NN` opened, no `t.todo`.
+Each new integration file was also run against a `git archive HEAD` copy of the OLD game to prove
+it bites (saved-game routes 26 of 30 fail on HEAD, harder-rule 12 of 13, eighth-key 5 of 7,
+held-key/gap 4 of 10, survival floors 5 of 10, tile stride 2 of 2, history-card layout 10/84 cards
+— the lane's own count). Observations that are NOT defects but are worth a human glance:
+
+- **Test-environment, not game:** the tile worlds' arrival ("reveal") scene draws at ~1.5 fps in
+  headless Chromium's software canvas (150 motes with `shadowBlur`), so its ~5.5 s auto-return is
+  ~220 s wall-clock there. Real GPU browsers are unaffected. The tests press Space on arrival (the
+  documented way out) rather than wait the hold out. If anyone ever wants the auto-return itself
+  tested, it needs a headed/GPU run.
+- **Doc gap (small):** `js/ui/cabinet-art.js navigateAct` parks the select cursor on the FIRST
+  cabinet of a wholly-locked act ("which stays unselectable at Enter time"). onboarding.md says
+  locked cabinets are "unselectable" but not that the cursor can rest on one. INV-130's test asserts
+  the real contract (Enter on it does nothing; walking along an act never lands on a locked cabinet).
+- **Driver limit:** `readHUD()` returns null for every field while a win is being shown (the whole
+  `.hud` panel is hidden), so tests that need the mistake count in that window read
+  `#hud-mistakes` text directly.
+
 ## Dismissed at close-out (test misread the doc; tests corrected 2026-07-12)
 
 ### ex-TF-1 — index.html "ENTER YOUR NAME" — DISMISSED
-CLAUDE.md's rule targets ENTER "as a key-press instruction" (the key label). Here
+AGENTS.md's rule targets ENTER "as a key-press instruction" (the key label). Here
 ENTER is the plain verb with an object — ordinary language, not a key reference.
 Static test refined to allow verb usage (`ENTER <word>`); key-label usage stays
 flagged.
 
 ### ex-TF-2 — js/main.js enterLabel ternary — DISMISSED
-That line IS the mechanism CLAUDE.md's rule mandates ("main.js replaces all
+That line IS the mechanism AGENTS.md's rule mandates ("main.js replaces all
 [data-enter-key] elements with RETURN on Mac, ENTER elsewhere") — the swapper must
 contain both label literals. Static test now exempts a line containing both
 'RETURN' and 'ENTER' literals.
@@ -255,6 +277,76 @@ contain both label literals. Static test now exempts a line containing both
 - **Status:** FIXED at close-out 2026-07-12 — Makefile targets and STRATEGY.md §8
   now use the quoted-glob form (`node --test "tests/<layer>/*.test.mjs"`), verified
   green. (Node 26 treats a bare directory positional as a module entry point.)
+
+### TF-A1 — An act card made a Free Play session UNWINNABLE (One Rule violation)
+
+- **Invariant:** INV-102 (`docs/testing/STRATEGY.md` §5 — *"AN ACT CARD CAN NEVER HANG A
+  SESSION"*); `product.md` §The One Rule — *"the game should only ever stop a player's flow
+  with joy, never with punishment."*
+- **Status:** FIXED 2026-09-15, same session the defect became reachable.
+- **Defect:** `js/main.js` sets the "moment word was typed" latch behind
+  `if (!state.freePlay && !state.cardWordTyped)`. That guard was correct for years — only
+  curriculum levels had cards, so Free Play had no moment word to latch. The act-card layer
+  (2026-09-14) then made **Free Play the one surface that serves a card**, and the win gate
+  (`cardPending = state.currentCard && !state.cardWordTyped`) carries **no** free-play
+  exclusion. So with a non-empty `ACT_CARDS`: `currentCard` is set, the latch can never fire,
+  `cardPending` stays true forever, and **the session can never be won.** No timer, no
+  failure message, nothing on screen — a child types sentences until an adult closes the tab.
+  The same latch also gates the card REVEAL (`if (card && state.cardWordTyped)`), so the card
+  would never have been shown either.
+- **Repro:** `tests/integration/act-cards.test.mjs` → *"the session completes — the act gate
+  is satisfiable in real play"*. Before the fix it recorded **the act word arriving correctly
+  as the third pattern and then 250+ further sentences with no completion**, hitting the
+  harness cap.
+- **Fix:** drop the `!state.freePlay` half of the guard. `currentCard` is only ever set in
+  Free Play when an act card was chosen (the curriculum picker is itself `!state.freePlay`-
+  guarded), so the card's identity is sufficient and the surface check was redundant as well
+  as harmful.
+- **Why nothing caught it:** the layer shipped with an EMPTY `ACT_CARDS`, and an empty bank
+  arms no gate — so every hazard the invariant names was **unobservable until content
+  existed**. `make test-fast`, `make test-integration` and `static-host-check` were all green
+  on both sides of the defect. This is journal **F23** (Level 8 shipped unwinnable because
+  nothing had ever tried to win it) in a new costume, with one extra twist worth keeping:
+  **a feature-flagged-off-by-emptiness hazard is not a hazard that was avoided, only one that
+  was deferred to whoever writes the content.** The transferable rule: *the moment a bank,
+  registry or table stops being empty is a moment that needs a play, not a re-run.*
+
+## Survival (2026-10-31, test-engineer lane)
+
+### TF-V1 — A Survival clock expiry deletes a GUARANTEED word; the level then can never be won (One Rule violation) — RESOLVED 2026-10-31
+- **Invariant:** INV-170. **Design:** product.md §1 ("No forced failure states"), §History Cards ("a level
+  won't end until a moment word has appeared"), §The Name Moment, act5.md §Level 24, AGENTS.md One Rule.
+- **Symptom:** In Survival, letting the clock run out while the current prompt is the history-card moment
+  word or the Name Moment word costs the quarter AND permanently removes that word from the level. The win
+  gate (`cardPending` / `namePending`, js/main.js ~981-1005) stays armed forever, so no amount of correct
+  typing ends the level. The player is not punished by the clock but by an unwinnable level.
+- **Cause (js/main.js `handleSurvivalTimeout`, ~731-760):** `state.patterns[state.currentPattern] = drawRandomPattern()`
+  overwrites the pattern list slot. Guaranteed words exist ONLY as one-off splices in that list
+  (`startLevel`, ~1620-1710); `getNextPattern()` only redraws from the level pool, which never contains them,
+  and nothing re-injects an unmet guarantee. The suspected counter-hypothesis (a refill/re-injection) is
+  REFUTED by play.
+- **Reproduction (played through the real driver, Survival / EXPERT / 5 quarters, Date.now skewed to expire the clock):**
+  - Card: Level 4, card `ada` as the current prompt (the other L4 card, `asdf`, is also a warm-up drill and
+    must be marked collected so `ada` is the one injected). Expire on `ada`: quarter 5 -> 4, prompt becomes a
+    random word, `ada` never returns in 250 presses; LEVEL COMPLETE never appears. Control (no expiry): won.
+  - Name Moment: Level 4, player name `sala` (not in the L4 pool). Expire on `sala`: same outcome. Control: won.
+  - Level 24 name: ONE expiry on the name is survivable, because the name is also spliced a second time into
+    the level's pool region (that copy is served later). Expiring on BOTH copies (two idles at exactly those
+    prompts) strands the level the same way.
+- **Resolution (2026-10-31, lane B2; Trevor's ruling in docs/specs/semicolon-teaching-beat.md §5.7):** the timeout
+  keeps its quarter cost and its clock, and an unmet guaranteed word it displaced is re-queued as the next
+  pattern (`requeueGuaranteedPattern`, js/main.js). Verified by running the file against the fixed engine: card
+  `ada` and Name Moment `sala` both reappear after the expiry and the level is won; Level 24's name expired
+  FOUR times in a row (4 of 5 quarters) is won; with a 1-life purse the expiry that spends the last quarter
+  ends in the ordinary game over. The old "expire on EVERY appearance" case was a harness flaw once the
+  word returns each time — a finite purse makes unbounded expiries a legitimate game over — so it now expires
+  on the first FOUR appearances, and a separate case pins the empty-purse game over.
+- **Test:** tests/integration/survival-guaranteed-word.test.mjs — all six cases are real, none `t.todo`.
+- **Intended behaviour:** keep the quarter cost and the fresh prompt if wanted, but the guaranteed word must be
+  re-queued (e.g. put the interrupted word back in the list after the replacement, or only overwrite a slot
+  that is not a guaranteed injection). No game code was changed by this lane.
+- **Free Play:** `handleSurvivalTimeout` is shared; not exercised here (Survival + act card in Free Play is a
+  plausible third victim; unverified).
 
 ## Driver follow-ups (tests/helpers/game-driver.mjs — tracked in ROADMAP §3)
 - Concurrency flake: under `--test-concurrency=3`, 4 tests failed (null prompt

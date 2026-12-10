@@ -2,10 +2,10 @@
 //   — STRATEGY.md §5 "No punishment by default" / "History cards" / "Free Play"
 //
 // Design sources (the test asserts what THESE say, never what the code does):
-//   - CLAUDE.md §"The One Rule That Overrides Everything":
+//   - AGENTS.md §"The One Rule That Overrides Everything":
 //       "The game should only ever stop a player's flow with joy, never with
 //        punishment. No timers running out. No lives lost."
-//   - CLAUDE.md §"Wrong Keypress Behavior": letter stays and waits; mistake
+//   - AGENTS.md §"Wrong Keypress Behavior": letter stays and waits; mistake
 //        logged quietly; no double penalty.
 //   - product.md §"Core Design Principles" 1 & 3, §"Toggleable Settings":
 //        ADVENTURE is the default ("no timers, no lives — just you and the keys");
@@ -97,7 +97,7 @@ describe('INV-8 — Adventure (default): no lives, no timer, no punishment', () 
   });
 
   test('thirty wrong keys never trigger game over, never cost a quarter, letter stays and waits', { timeout: HARD_TIMEOUT }, async () => {
-    // CLAUDE.md §One Rule: "No lives lost. No timers running out." The letter
+    // AGENTS.md §One Rule: "No lives lost. No timers running out." The letter
     // stays on screen and waits (sacred wrong-keypress behavior).
     const start = await readPrompt(g.page);
     assert.ok(start.activeToken != null, 'a prompt token is active before the barrage');
@@ -159,7 +159,7 @@ describe('INV-10 — Survival: wrong keys never cost a quarter or the clock', ()
   });
 
   test('wrong keys pressed immediately cost no quarters — "wrong keys NEVER cost anything"', { timeout: HARD_TIMEOUT }, async () => {
-    // CLAUDE.md §Settings + product.md §Toggleable Settings: even in Survival,
+    // AGENTS.md §Settings + product.md §Toggleable Settings: even in Survival,
     // wrong keys cost NOTHING — time pressure only. We fire the wrong keys
     // IMMEDIATELY, well inside the first pattern's generous novice timer window,
     // so a lost quarter (if it happened) would be attributable to the keys, not
@@ -207,7 +207,7 @@ describe('INV-11 — Survival game over is warm and never dead-ends', () => {
   after(async () => { await g.stop(); });
 
   test('letting the clock run out with one quarter reaches a warm GAME OVER offering replay and exit', { timeout: HARD_TIMEOUT }, async () => {
-    // CLAUDE.md §Settings: "game over is warm." product.md: no punishment beyond
+    // AGENTS.md §Settings: "game over is warm." product.md: no punishment beyond
     // the opt-in time pressure. We assert (a) game over is reachable ONLY via the
     // timer (never a wrong key), and (b) the overlay offers the documented
     // two-tier replay/exit copy — never a dead end.

@@ -1,8 +1,9 @@
 import * as Audio from './audio.js';
 import { LEVELS, FINGER_MAP } from './levels.js';
-import { updateHUD, showFingerHint, displayKey, renderKeyboard, renderPrompt, computeWPM, renderQuarters, flashBonusQuarter } from './ui/hud.js';
-import { showScreen, applyLevelTheme, renderReadyScreen, renderSlotsScreen, renderCollectionScreen, createStars } from './ui/screens.js';
-import { renderSelectScreen, updateSelectHighlight, navigateAct, navigateWithinAct, selectByPosition, isLevelLocked } from './ui/cabinet-art.js';
+import { PROJECT, groupedComponents, licenseLabel } from './credits.js';
+import { updateHUD, showFingerHint, showHomeRowDiagram, displayKey, renderKeyboard, renderPrompt, computeWPM, renderQuarters, flashBonusQuarter, showKeyNameCaption, hideKeyNameCaption, glowGuideKey } from './ui/hud.js';
+import { showScreen as showScreenRaw, applyLevelTheme, renderReadyScreen, renderSlotsScreen, renderCollectionScreen, collectionShelves, scrollCollection, revealCollection, createStars } from './ui/screens.js';
+import { renderSelectScreen, updateSelectHighlight, navigateAct, navigateWithinAct, selectByPosition, isLevelLocked, focusedDoor, focusedWingEntry, focusDoor, clearDoorFocus } from './ui/cabinet-art.js';
 import { Themes, activeTheme, stopAll } from './themes/index.js';
 import * as KeyboardPreview from './ui/keyboard-preview.js';
 import * as Mystery from './mystery.js';
@@ -10,12 +11,12 @@ import * as Basement from './basement.js';
 import * as CommandCenter from './commandcenter.js';
 import * as FullCircle from './fullcircle.js';
 import { FREEPLAY_KEYS, buildFreePlayPatterns } from './freeplay.js';
-import { TOTAL_CARDS, wordToTokens, patternMatchesCard, cardsForLevel, cardById, allCards, pickGuaranteedCard } from './history-cards.js';
+import { TOTAL_CARDS, ACT_CARD_UNLOCK_LEVEL, bankOf, bankProgress, actOfLevel, actCardsUnlocked, pickGuaranteedActCard, wordToTokens, patternMatchesCard, cardsForLevel, cardById, pickGuaranteedCard, KEY_CARDS, keyCardForLevel } from './history-cards.js';
 import { assembleCoda, pickKeyboardStory, buildStoryPool } from './keyboard-story.js';
 import { prefetchKeyboardStories, takeKeyboardStories } from './keyboard-story-gen.js';
 import { addGeneratedStories } from './keyboard-story-cache.js';
 import * as Slots from './slots.js';
-import { getSettings, saveSettings, getRows, applyRowChange, DIFFICULTY_MULTIPLIER, getWinRatio, getWordLengthRange } from './settings.js';
+import { getSettings, saveSettings, getRows, previewRowChange, DIFFICULTY_MULTIPLIER, getWinRatio, getWordLengthRange } from './settings.js';
 import { initWordgen, prefetch as wordgenPrefetch, takeWords as wordgenTakeWords } from './wordgen.js';
 import * as TextWorldHub from './textworld/hub.js';
 import { isBlockedWord } from './word-blocklist.js';
@@ -40,7 +41,68 @@ const EGGS = {
   'adventure': 'WARREN ROBINETT WAS HERE. 1979.',                 // the first video game easter egg
   'eliza':     'HOW DOES TYPING MAKE YOU FEEL?',                  // ELIZA, 1966
   'hello':     'HELLO. YOU FOUND ME. COME IN.',                   // what the Mystery Cabinet says
+  'sudo':      'PERMISSION GRANTED. YOU ALWAYS HAD IT.',         // Unix + xkcd 149, softened for kids
+  'allyourbase': 'ALL YOUR KEYS ARE BELONG TO YOU.',             // Zero Wing, 1991 — inverted into our promise
 };
+// ─── The eighth-key confession (easter-eggs.md proposal #8) ────────────────
+// The one hidden line that is NOT summoned by a magic word — it is a REVEAL,
+// shown exactly once ever, on the level-complete card the FIRST time this saved
+// game finishes Level 20 (the terminal: the level where the computer is finally
+// earned). The joke is that the line ENDS with the character without ever naming
+// it — the eighth key keeps its in-game anonymity (AGENTS.md) while the player is
+// let in on what programmers call it. It never interrupts flow: the complete
+// overlay is a natural pause point, and this is pure decoration on it.
+//
+// TWO VARIANTS since the Level 13 key-name beat (the key-name teaching-beat spec in
+// docs/specs/, §5.8): A builds on the name the child met at Level 13; B is for a save
+// that never met it (a WOPR jump, or L13 cleared before the beat shipped). Only
+// the line-1 literals live here. Line 2 — the CODE lesson — is read from the
+// keyboard-card record's `code` field, so that sentence has exactly ONE source
+// (js/key-cards.js). The old line 2 said "EVERY LINE", which is false (the
+// research page's §Corrections): many languages, an instruction, not a line.
+// ⚠️ The key's NAME must never be written in this file (INV-29) — the record is
+// looked up by its glyph, never by an id string that spells the word.
+const EIGHTH_KEY_CONFESSION_MET = 'YOU MET ITS NAME AT LEVEL 13.';
+const EIGHTH_KEY_CONFESSION_ANON = 'THE EIGHTH KEY HAS A NAME.';
+const EIGHTH_KEY_CARD = KEY_CARDS.find(c => c && c.glyph === ';') || null;
+
+// ─── The rubber duck (easter-eggs.md proposal #4) ──────────────────────────
+// The duck itself is set dressing on the Level 20 terminal cabinet (drawn in
+// js/ui/cabinet-art.js). This is its second half: ONCE, from Level 22 onward,
+// the first hint the player earns after a wrong keypress carries a quiet extra
+// line beneath it. Rubber-duck debugging, handed to someone far enough into the
+// arcade to have been genuinely stuck on something.
+//
+// Two hard constraints, both from easter-eggs.md's design rules:
+//   • it never REPLACES the finger hint — the hint is the help, this is only the
+//     wink, appended underneath it and never shown on its own;
+//   • it never appears UNPROMPTED — it rides on a hint, and hints only ever
+//     follow a wrong keypress. The opening finger guide at the very first prompt
+//     stays the game's one sanctioned unprompted hint (onboarding.md); this does
+//     not become a second exception.
+// Once, then never again. The latch is per page load: a per-saved-game latch
+// would read better but the only field-validated progress store is js/slots.js,
+// which this module doesn't own (see the ENGINE lane report).
+const DUCK_HINT = 'STUCK? TELL THE DUCK.';
+let duckHintShown = false;
+
+// Append the duck line UNDER a finger hint that is already on screen. Bails out
+// entirely if no hint is showing, so it can never stand in for one.
+function maybeShowDuckHint() {
+  if (duckHintShown || state.level < 22) return;
+  const host = $('finger-hint');
+  if (!host || !host.firstChild) return;
+  duckHintShown = true;
+  const el = document.createElement('div');
+  // Fixed code literal via textContent — never innerHTML, never user-influenced
+  // (security.md rules 1-2).
+  el.textContent = DUCK_HINT;
+  // Full-opacity muted grey rather than element opacity (journal L2/F3), and a
+  // step quieter than the hint above it so the help keeps primacy.
+  el.style.cssText = 'margin-top:10px;font-size:7px;letter-spacing:2px;color:#8a8a8a';
+  host.appendChild(el);
+}
+
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 let konamiIdx = 0;
 let eggTimer = null;
@@ -139,6 +201,14 @@ const state = {
   bestStreak: 0,
   mistakes: {},
   wrongOnCurrent: false,
+  // ADAPTIVE PACING (tech.md §Adaptive Pacing). A rolling window of the recent
+  // intervals between CORRECT keypresses, and the gentleness multiplier derived
+  // from it. See the "Adaptive pacing" section below — paceScale is never a
+  // timer and never a deadline; it only ever stretches the engine's cosmetic
+  // between-prompt pauses (and, in opt-in Survival, LENGTHENS the allowance).
+  paceSamples: [],
+  paceScale: 1,
+  lastCorrectAt: null,
   paused: false,
   startTime: null,
   patterns: [],
@@ -148,6 +218,30 @@ const state = {
   // preferring a card not yet collected in the active slot. Everything about the
   // card gate — sparkle detect, win-gate, reveal — keys off this one object.
   currentCard: null,
+  // ── The key-name beat (the key-name teaching-beat spec in docs/specs/ §5.2) ──
+  // The keyboard-card record armed for THIS play (js/key-cards.js), or null. When
+  // set, `currentCard` is the same record, so the existing card gate (sparkle
+  // latch, cardPending, reveal) carries the beat with no second gate. At most one
+  // beat per play; never in Free Play. The collected card id is the latch.
+  keyBeat: null,
+  // Index in state.patterns where the beat word was spliced (adjacency guard for
+  // the Name Moment splice), or null.
+  keyBeatAt: null,
+  // `isNew` from the IMMEDIATE credit at beat completion — the overlay reads this,
+  // because by LEVEL COMPLETE the id is already in the save and a second
+  // collectCardId() would always answer "not new".
+  keyBeatNew: false,
+  // The caption's lifetime: { glyph, shownAt, patternsAt } while it is up, else
+  // null. Retired only when BOTH >= KEY_BEAT_CAPTION_MIN_MS have passed AND
+  // KEY_BEAT_CAPTION_MIN_PATTERNS more patterns are done; torn down at once on
+  // level end, pause, game over and any screen change.
+  keyBeatCaption: null,
+  keyBeatCaptionTimer: null,
+  // Whether the LEVEL COMPLETE panel that is currently being assembled carries a
+  // history card. Set by showLevelComplete, read by showCompleteOverlay — which
+  // runs later, when the panel is finally displayed — so the pick-up-off-the-
+  // floor sound only ever plays over a card the player can actually see.
+  completeCardShown: false,
 
   // Name Moment (see nameWordForLevel etc.): the lowercase name-word that
   // earns this level's guaranteed golden injection, or null. nameMomentDone
@@ -155,6 +249,14 @@ const state = {
   // it mid-session; nameMomentFired() (persisted) guards it across sessions.
   nameMomentWord: null,
   nameMomentDone: false,
+
+  // Level 24 ("the player types their own name", act5.md). The capitalized name
+  // pattern injected as guaranteed content for this play, and whether it has
+  // been completed yet. Like a history card, the level cannot end until it has
+  // (see l24NamePending in handleGameKey) — Level 24's whole narrative point is
+  // never left to the arithmetic of where the win gate happens to land.
+  l24NameWord: null,
+  l24NameTyped: false,
 
   // Level 25 "MY STORY" coda (js/keyboard-story.js). The manifesto is no longer
   // spliced up front — instead, once the level's TRADITIONAL win target is first
@@ -182,6 +284,10 @@ const state = {
   slotsSelected: 0,          // 0-based highlighted row (count == the NEW GAME row)
   slotsEraseConfirm: false,  // X → Y/N erase confirmation sub-state
   pendingNewGame: false,     // a new-game name entry is in progress (append on confirm)
+  // The picker's labelled R RENAME action: the index of the game whose name the
+  // name field is editing, or null. The ONLY path that renames a saved game
+  // (levels/onboarding.md §The arcade from READY, Trevor 2026-10-30).
+  renameSlot: null,
   collectionForSlot: 0,      // which game the collection gallery is showing
 
   // Select-screen gating: the highest level the player may enter. Cabinets
@@ -189,14 +295,23 @@ const state = {
   // bypass sets selectBypass=true, unlocking every cabinet for dev/parents.
   maxUnlockedLevel: 1,
   selectBypass: false,
-  // Sub-state of the 'select' screen: the back-wall door to Act 6 (Text Worlds)
-  // is focused. Only ever true while on the select screen; any Escape clears it.
-  doorFocused: false,
+  // Sub-state of the 'select' screen: which BONUS ACT the cursor is walking
+  // (null = none, still among the 25 cabinets), and which machine on that act's
+  // wall it is standing at. wingIndex indexes cabinet-art.js's BACK_WALL_DOORS
+  // registry (one row per bonus act) and wingEntry names a machine inside it —
+  // read both through focusedDoor(state)/focusedWingEntry(state), never
+  // directly. Any Escape clears them.
+  wingIndex: null,
+  wingEntry: null,
 
   // Settings screen navigation
   settingsReturn: 'title',   // 'title' | 'pause'
   settingsSelectedRow: 0,
   settingsEraseConfirm: false,
+  // A settings move to a HARDER value awaiting Y/N (product.md §Choosing a harder
+  // rule asks once). Held ONLY here, never in `settings` and never in kk-settings,
+  // until the player presses Y.
+  settingsPending: null,
   // Blocked-words editor: which parent-added chip is highlighted for removal.
   blockWordsSelected: 0,
 
@@ -212,7 +327,18 @@ const state = {
     remainingAtPause: null,  // ms left when paused, so pause doesn't cost time
     rafId: null,
     lettersTyped: 0,
+    spareAwarded: false,     // the 1-quarter run's one-time spare (see maybeAwardMercyQuarter)
   },
+
+  // Pattern-boundary guards (product.md §Reinforce — "the letter the player sees is
+  // the letter being judged", 2026-10-30). Between one pattern finishing and the next
+  // being drawn there is a paced ~300ms beat; `pendingPromptRender` holds the draw
+  // so a key pressed inside the beat can flush it first. `levelEnding` is set once
+  // the win is decided, so keys pressed while the win is being shown are ignored
+  // rather than judged against a pattern that will never be drawn.
+  pendingPromptRender: null,
+  pendingPromptTimer: null,
+  levelEnding: false,
 };
 
 // Free Play uses the selected cabinet's theme/art/era but swaps in the full
@@ -314,7 +440,11 @@ function buildPatterns(level) {
   // face, not a drill. Completing it gets the normal word celebration — never
   // the golden first-time flourish (that only fires when nameMomentWord is
   // set, which it isn't here). At most one appearance per run.
-  if (!state.nameMomentWord) {
+  // Level 24 is excluded: it is the capitals ceremony ("You already know every
+  // letter. Now make them BIG." — act5.md) and it already injects the name in
+  // TITLE CASE as guaranteed content. A lowercase copy landing among the drills
+  // a few patterns earlier both crowded the level and undercut its one lesson.
+  if (!state.nameMomentWord && state.level !== 24) {
     const words = spellableNameWords(state.playerName, state.level);
     if (words.length && Math.random() < 0.35) {
       const word = words[Math.floor(Math.random() * words.length)];
@@ -424,6 +554,92 @@ function formatTime(ms) {
   return min + ':' + String(sec).padStart(2, '0');
 }
 
+// ─── Adaptive pacing ────────────────────────────────────────────────────
+// tech.md §Adaptive Pacing: "Track average time between correct keypresses.
+// Use rolling average to set prompt display speed. Player slows down → game
+// slows down with them. ... No hard timer — pace is always derived from the
+// player."
+//
+// WHAT "PROMPT DISPLAY SPEED" IS IN THIS ENGINE. There is exactly one place the
+// engine decides how fast the game moves on: the two cosmetic pauses in
+// handleGameKey — the beat before the NEXT PATTERN renders (historically a flat
+// 300ms) and the beat before the next letter inside a pattern lights up
+// (historically 150ms). Nothing else in the base engine is time-driven at all.
+// Those two pauses ARE the prompt display speed, so those are what adapt.
+//
+// WHY THIS CAN NEVER BECOME PRESSURE (the One Rule):
+//   • The multiplier is clamped to [1, PACE_MAX_SCALE]. It can only ever make a
+//     pause LONGER — never shorter than the hand-tuned baseline. A fast player
+//     gets byte-identical behavior; a slow player gets more room to breathe.
+//     (tech.md's "player speeds up → game can OPTIONALLY increase pace" is the
+//     half we deliberately decline: speeding up for a fast child is the one
+//     direction that could ever feel like being chased.)
+//   • It gates nothing. No prompt is ever withdrawn, no input window closes, no
+//     state advances on a clock. The letter still stays and waits forever.
+//   • Intervals that span a MISTAKE are never sampled, so neither the miss nor a
+//     slow self-correction can move the pace in either direction — the
+//     wrong-keypress contract stays completely outside this system.
+//   • A single long think is capped (PACE_SAMPLE_CAP_MS) and the window is short,
+//     so walking away and coming back can't distort the feel of the next word.
+// The derived value is published on the game screen as `data-pace` — an
+// observable, non-visual surface (never a HUD readout: product.md §6, stats are
+// never looming, and a visible "speed" would be exactly the pressure we refuse).
+
+// The per-keystroke interval the engine's historical 300/150ms pauses were tuned
+// for (~400ms ≈ a comfortable early-reader cadence). At or below this, pacing is
+// a complete no-op.
+const PACE_BASELINE_MS = 400;
+// One long pause (looking at the keyboard, a parent talking) is capped so it
+// can't dominate the average.
+const PACE_SAMPLE_CAP_MS = 4000;
+// How many recent intervals the rolling average covers.
+const PACE_WINDOW = 8;
+// The gentlest the game will ever get: pauses at most double. Bounded so the
+// adaptation stays a feel, never a stall.
+const PACE_MAX_SCALE = 2;
+
+// Publish the derived pace on the game screen (observable state for tests and
+// for any future theme that wants to breathe with the player). Never rendered
+// as text to the player.
+function publishPace() {
+  const el = $('game-screen');
+  if (el) el.dataset.pace = state.paceScale.toFixed(2);
+}
+
+function resetPace() {
+  state.paceSamples = [];
+  state.paceScale = 1;
+  state.lastCorrectAt = null;
+  publishPace();
+}
+
+// Fold one correct keypress into the rolling average. `sampleable` is false for
+// the first key of a pattern (that interval includes the render pause and
+// reading the new word, not typing) and for any keypress whose letter had a
+// mistake logged against it (the wrong-key contract stays out of pacing).
+function recordPaceSample(now, sampleable) {
+  if (sampleable && state.lastCorrectAt !== null) {
+    const dt = now - state.lastCorrectAt;
+    if (dt > 0) {
+      state.paceSamples.push(Math.min(dt, PACE_SAMPLE_CAP_MS));
+      if (state.paceSamples.length > PACE_WINDOW) state.paceSamples.shift();
+    }
+  }
+  state.lastCorrectAt = now;
+  if (state.paceSamples.length) {
+    const avg = state.paceSamples.reduce((a, b) => a + b, 0) / state.paceSamples.length;
+    state.paceScale = Math.min(PACE_MAX_SCALE, Math.max(1, avg / PACE_BASELINE_MS));
+  } else {
+    state.paceScale = 1;
+  }
+  publishPace();
+}
+
+// A baseline delay, stretched to the player's own measured pace. Always >= base.
+function paced(baseMs) {
+  return Math.round(baseMs * state.paceScale);
+}
+
 // ─── SURVIVAL wrapper ───────────────────────────────────────────────────
 // tech.md: "Survival Mode ... implemented as a wrapper/modifier on top of
 // base engine. Base engine never has survival logic — it's always
@@ -432,10 +648,31 @@ function formatTime(ms) {
 // a per-pattern clock, (b) re-rolls the CURRENT pattern on timeout without
 // advancing patternsCompleted, and (c) hands back a quarter on a 15-streak.
 
+// No prompt is ever given less than this (product.md §Survival is challenging, never
+// cruel — Trevor 2026-10-30). The formula below scales with length, which left a
+// ONE-letter prompt ~5.4s at EXPERT: a child glancing
+// away briefly lost a quarter on the shortest, easiest prompt on screen. The floor
+// makes a short prompt never harsher than a long one. The clock is NOT otherwise
+// retuned (challenging fast typists is a deferred, separate decision).
+const SURVIVAL_MIN_PATTERN_MS = 10000;
+
 function survivalPatternDuration(pattern) {
   const mult = DIFFICULTY_MULTIPLIER[settings.difficulty] || DIFFICULTY_MULTIPLIER.novice;
   const base = 5000 + 1400 * pattern.length;
-  return Math.round(base * mult);
+  // ADAPTIVE PACING applies here too, in the only direction it ever can: the
+  // allowance is multiplied by the player's own measured pace (>= 1), so a
+  // slower typist gets MORE time, never less. "The game adapts to the player's
+  // pace — if they're slow, the game slows with them" (product.md §1) is most
+  // load-bearing in the one opt-in mode where a clock exists at all. At the
+  // baseline pace this is byte-identical to the historical formula (above the floor).
+  return Math.max(SURVIVAL_MIN_PATTERN_MS, Math.round(base * mult * state.paceScale));
+}
+
+// The purse as drawn: one dot per quarter the player could hold. Normally that is the
+// starting count; the 1-quarter spare (below) is the one time it can be one more.
+function renderPurse() {
+  const sv = state.survival;
+  renderQuarters(Math.max(0, sv.quartersRemaining), Math.max(sv.quartersTotal, sv.quartersRemaining));
 }
 
 function stopSurvivalTimer() {
@@ -469,8 +706,25 @@ function survivalTick() {
   state.survival.rafId = requestAnimationFrame(survivalTick);
 }
 
+// The armed key-name beat is a LESSON, not a race (spec §5.7, Trevor Q5): while it
+// is the current pattern no clock runs, so a timeout can neither cost a quarter
+// nor replace the word. The clock resumes on the next pattern. Only the beat is
+// exempt — every other guaranteed word keeps its clock.
+function isArmedKeyBeatPattern(pattern) {
+  return !!(state.keyBeat && !state.cardWordTyped && pattern
+    && patternMatchesCard(pattern, state.keyBeat));
+}
+
 function startSurvivalPatternTimer(pattern) {
   if (!state.survival.active) return;
+  if (isArmedKeyBeatPattern(pattern)) {
+    stopSurvivalTimer();
+    state.survival.patternDeadline = null;
+    state.survival.remainingAtPause = null;
+    const t = $('survival-timer-track');
+    if (t) t.classList.add('hidden');
+    return;
+  }
   const duration = survivalPatternDuration(pattern);
   state.survival.patternDuration = duration;
   state.survival.patternDeadline = Date.now() + duration;
@@ -497,13 +751,27 @@ function resumeSurvivalTimer() {
 
 // MERCY MECHANIC: every 15-streak of correct keys earns a quarter back, up
 // to the starting count. "Skill always offers a way back."
+//
+// At ONE quarter there is never a quarter to hand back — a lost quarter ends the run —
+// so the mercy used to be structurally unreachable on exactly the setting where it
+// matters most. product.md §Survival is challenging, never cruel (Trevor 2026-10-30):
+// at 1 quarter, the FIRST 15-streak of the run earns one SPARE quarter (a second coin
+// in the purse), once per run. Spent, the run is back to the rule the player chose.
 function maybeAwardMercyQuarter() {
   if (!state.survival.active) return;
-  state.survival.survivalStreak++;
-  if (state.survival.survivalStreak > 0 && state.survival.survivalStreak % 15 === 0
-      && state.survival.quartersRemaining < state.survival.quartersTotal) {
-    state.survival.quartersRemaining++;
-    renderQuarters(state.survival.quartersRemaining, state.survival.quartersTotal);
+  const sv = state.survival;
+  sv.survivalStreak++;
+  if (!(sv.survivalStreak > 0 && sv.survivalStreak % 15 === 0)) return;
+  let award = false;
+  if (sv.quartersRemaining < sv.quartersTotal) {
+    award = true;
+  } else if (sv.quartersTotal === 1 && !sv.spareAwarded) {
+    sv.spareAwarded = true;
+    award = true;
+  }
+  if (award) {
+    sv.quartersRemaining++;
+    renderPurse();
     flashBonusQuarter();
     Audio.bonusQuarter();
   }
@@ -513,7 +781,7 @@ function handleSurvivalTimeout() {
   stopSurvivalTimer();
   state.survival.survivalStreak = 0;
   state.survival.quartersRemaining--;
-  renderQuarters(Math.max(0, state.survival.quartersRemaining), state.survival.quartersTotal);
+  renderPurse();
   Audio.timeout();
 
   if (state.survival.quartersRemaining <= 0) {
@@ -526,6 +794,9 @@ function handleSurvivalTimeout() {
   // otherwise untouched.
   const level = getLevelData();
   state.currentIndex = 0;
+  // Read what is on screen BEFORE it is replaced: if it is a guaranteed word the
+  // win gate is still waiting on, it must come back (TF-V1 / INV-170).
+  const lost = getNextPattern();
   const fresh = drawRandomPattern();
   // Only write back into the live pattern list when currentPattern actually
   // indexes into it. In Free Play (and any run) the initial list can be
@@ -537,12 +808,51 @@ function handleSurvivalTimeout() {
   if (state.currentPattern < state.patterns.length) {
     state.patterns[state.currentPattern] = fresh;
   }
+  requeueGuaranteedPattern(lost);
   renderPrompt(state, level, fresh);
   startSurvivalPatternTimer(fresh);
 }
 
+// Is `pattern` a GUARANTEED injection whose win gate is still armed? These words
+// exist only as one-off splices in state.patterns — never in any drawable pool —
+// so a pattern that is overwritten and not put back can never be served again,
+// and its gate (cardPending / namePending / l24NamePending in handleGameKey)
+// would hold the level open forever. Covers every guarantee that shares that
+// shape: the curriculum history card, the Free Play ACT card and the key-name
+// beat (all three ride state.currentCard / cardWordTyped), the Name Moment, and
+// Level 24's own name.
+function isUnmetGuaranteedPattern(pattern) {
+  if (!Array.isArray(pattern) || pattern.length === 0) return false;
+  if (state.currentCard && !state.cardWordTyped
+      && patternMatchesCard(pattern, state.currentCard)) return true;
+  if (!state.freePlay && state.nameMomentWord && !state.nameMomentDone
+      && patternMatchesName(pattern, state.nameMomentWord)) return true;
+  if (!state.freePlay && state.l24NameWord && !state.l24NameTyped
+      && patternsEqual(pattern, state.l24NameWord)) return true;
+  return false;
+}
+
+// TF-V1 (Trevor's ruling, the key-name teaching-beat spec in docs/specs/ §5.7): a Survival
+// timeout keeps its clock and its quarter, and still swaps the prompt for a fresh
+// one — but an UNMET guaranteed word it displaced is RE-QUEUED as the very next
+// pattern (currentPattern + 1, right after the fresh replacement). The level stays
+// winnable at every tier: the word comes back every time it is lost, until typed.
+// The key-name beat is clock-exempt and so never reaches this path; it is covered
+// here only defensively. Nothing is re-queued when the replacement already IS the
+// word (the pool can contain it — e.g. a card word that is also a warm-up drill).
+function requeueGuaranteedPattern(lost) {
+  if (!isUnmetGuaranteedPattern(lost)) return;
+  const fresh = state.patterns[state.currentPattern];
+  if (fresh && patternsEqual(fresh, lost)) return;
+  const at = state.currentPattern + 1;
+  // getNextPattern() above persisted the current slot, so `at` is at most one past
+  // the end — splice is then a plain append, never a sparse write.
+  state.patterns.splice(Math.min(at, state.patterns.length), 0, lost.slice());
+}
+
 function showGameOver() {
   stopSurvivalTimer();
+  clearKeyBeatCaption();
   const track = $('survival-timer-track');
   if (track) track.classList.add('hidden');
   $('game-screen').querySelector('.game-area').classList.add('hidden');
@@ -551,6 +861,26 @@ function showGameOver() {
   $('gameover-overlay').classList.remove('hidden');
   state.screen = 'gameover';
   Audio.gameOver();
+}
+
+// The beat between patterns (see state.pendingPromptRender). One pending draw at a
+// time; a newer schedule replaces an older one, and a flush runs it at once.
+function schedulePromptRender(fn, ms) {
+  clearPendingPromptRender();
+  state.pendingPromptRender = fn;
+  state.pendingPromptTimer = setTimeout(flushPendingPromptRender, ms);
+}
+
+function flushPendingPromptRender() {
+  const fn = state.pendingPromptRender;
+  clearPendingPromptRender();
+  if (fn && state.screen === 'game') fn();
+}
+
+function clearPendingPromptRender() {
+  if (state.pendingPromptTimer) clearTimeout(state.pendingPromptTimer);
+  state.pendingPromptTimer = null;
+  state.pendingPromptRender = null;
 }
 
 function handleGameKey(e) {
@@ -566,6 +896,20 @@ function handleGameKey(e) {
   // 3. Everything else on the game screen should never scroll/navigate the page.
   e.preventDefault();
 
+  // 3b. A held key is ONE press (product.md §Reinforce, Trevor 2026-10-30). The OS
+  //     auto-repeat fires keydown again and again with e.repeat = true; judged as
+  //     presses, one hold of a WRONG key logged +8..+13 mistakes and one hold of a
+  //     RIGHT key on a doubled letter (`jj`) typed both. Applies to every typed
+  //     token, Space and Backspace included: each Backspace in the L25 typo gag is
+  //     its own token, so a held Backspace would otherwise either skip past the
+  //     scripted beat or log a mistake per repeat against the letter after it.
+  //     A first (non-repeat) keydown is untouched — the wrong-key contract below
+  //     runs byte-for-byte as before.
+  if (e.repeat) return;
+
+  // 3c. The win is decided and being shown: nothing left to judge.
+  if (state.levelEnding) return;
+
   // 4. Determine the raw token: Backspace stays as-is, space stays ' ',
   //    single chars validated against the allowed set (case preserved for now).
   let key;
@@ -579,6 +923,11 @@ function handleGameKey(e) {
     return;
   }
 
+  // 3d. A key pressed in the beat between patterns: draw the next pattern FIRST, so
+  //     the key is judged against the letter now on screen — never against a pattern
+  //     the player cannot see (product.md §Reinforce, Trevor 2026-10-30).
+  if (state.pendingPromptRender) flushPendingPromptRender();
+
   const level = getLevelData();
   const pattern = getNextPattern();
   const expected = pattern[state.currentIndex];
@@ -591,6 +940,12 @@ function handleGameKey(e) {
   }
 
   if (key === expected) {
+    // ADAPTIVE PACING: fold this keystroke into the rolling average BEFORE
+    // wrongOnCurrent is cleared — an interval that spans a mistake (and a slow
+    // self-correction) is never sampled, so the wrong-keypress contract can
+    // never move the pace in either direction. The first key of a pattern is
+    // also skipped: that interval is render-pause + reading, not typing.
+    recordPaceSample(Date.now(), state.currentIndex > 0 && !state.wrongOnCurrent);
     state.totalCorrect++;
     state.totalAttempts++;
     state.streak++;
@@ -619,7 +974,27 @@ function handleGameKey(e) {
     if (state.currentIndex >= pattern.length) {
       // History card sparkle: the word is just a normal pattern in every way
       // — this only fires an ambient shimmer, it never pauses or gates flow.
-      if (!state.freePlay && !state.cardWordTyped) {
+      //
+      // ⚠️ THE `!state.freePlay` GUARD THAT USED TO BE HERE MADE FREE PLAY
+      // UNWINNABLE, and it is worth saying exactly how, because it is the One Rule
+      // failing by omission rather than by intent.
+      //
+      // The guard was correct for years: only curriculum levels had cards, so Free
+      // Play could not have a moment word to latch. The act-card layer (2026-09-14)
+      // then made Free Play the ONE surface that serves a card — and the win gate
+      // below (`cardPending`, ~line 869) has no free-play exclusion. So the moment
+      // ACT_CARDS stopped being empty: `currentCard` was set, this latch could never
+      // fire, `cardPending` stayed true forever, and **the session could never end.**
+      // No timer, no failure, no message — just a child typing sentences until
+      // somebody closed the tab. That is INV-102's named hazard and the purest form
+      // of "the game should only ever stop a player's flow with joy."
+      //
+      // `currentCard` is only ever set in Free Play when an act card was chosen
+      // (the curriculum picker below is itself `!state.freePlay`-guarded), so the
+      // card identity is sufficient here and the surface check is not needed.
+      // Caught by PLAYING a Free Play session to 600 patterns, not by any gate:
+      // every suite was green, because an empty bank arms nothing.
+      if (!state.cardWordTyped) {
         const card = state.currentCard;
         if (card && patternMatchesCard(pattern, card)) {
           state.cardWordTyped = true;
@@ -629,7 +1004,24 @@ function handleGameKey(e) {
             void promptArea.offsetWidth;
             promptArea.classList.add('card-glint');
           }
+          // The key-name beat: credit NOW, not at LEVEL COMPLETE — leaving must
+          // never drop what the player did (the hardware wing's wakeUp() lesson).
+          // Then the cosmetic beat: caption, guide glow, letter flourish. None of
+          // it pauses, gates or delays the next prompt.
+          if (state.keyBeat && card === state.keyBeat) {
+            state.keyBeatNew = Slots.collectCardId(state.keyBeat.id);
+            fireKeyBeat(state.keyBeat);
+          }
         }
+      }
+
+      // Level 24's own name gate: note the moment the capitalized name pattern
+      // is actually completed. Purely a record — the celebration here is the
+      // high-score theme's normal word celebration (the once-ever golden
+      // flourish belongs to the pre-Shift Name Moment, not to level 24).
+      if (!state.freePlay && state.l24NameWord && !state.l24NameTyped
+          && patternsEqual(pattern, state.l24NameWord)) {
+        state.l24NameTyped = true;
       }
 
       // The Name Moment flourish — the once-ever warm golden celebration the
@@ -652,6 +1044,9 @@ function handleGameKey(e) {
       // Level 25 coda: once active, every completed pattern is a coda line served as
       // the tail (startCoda) — count them toward the coda's completion gate.
       if (state.codaActive) state.codaTyped++;
+
+      // The key-name caption retires once enough time AND enough play has passed.
+      maybeRetireKeyBeatCaption();
 
       // SURVIVAL: timer stops between patterns — no clock runs during the
       // brief transition, exactly like the base engine has no penalty here.
@@ -678,9 +1073,14 @@ function handleGameKey(e) {
         : Math.ceil(level.intro.length * getWinRatio());
       // If this level hides a history card, the level can't end until its
       // moment word has been typed — the card is earned, never missable.
-      const cardPending = !state.freePlay
-        && state.currentCard
-        && !state.cardWordTyped;
+      // An act card is guaranteed on the same terms as a level card: the session
+      // cannot end until its word has been typed. ⚠️ This is the one change in
+      // the feature that could HANG a session, which would be a One Rule
+      // violation — so the gate is only ever armed when a card was actually
+      // chosen AND its word was actually spliced into the pattern stream, and
+      // getNextPattern() refills the pool infinitely so the word always comes
+      // round again. An empty ACT_CARDS bank arms nothing at all.
+      const cardPending = state.currentCard && !state.cardWordTyped;
       // Likewise, if this is the level where the player's name first becomes
       // spellable, the level can't end until they've completed their name —
       // the golden Name Moment is guaranteed, never missable (same guarantee
@@ -688,12 +1088,23 @@ function handleGameKey(e) {
       const namePending = !state.freePlay
         && state.nameMomentWord
         && !state.nameMomentDone;
+      // Level 24 is "the player types their own name" (act5.md). Like a card,
+      // that moment is GUARANTEED: the level cannot end until the capitalized
+      // name has actually been typed. Before this gate it was reached only
+      // because the arithmetic happened to work out (the intro drills plus a
+      // short card word stayed under the theme's character gate) — a longer card
+      // word would have silently let the name level be won without the name.
+      // Always satisfiable: the name is spliced right after the intro drills, so
+      // it is served long before any win is possible.
+      const l24NamePending = !state.freePlay
+        && state.l24NameWord
+        && !state.l24NameTyped;
       // The traditional win target: theme game won AND enough patterns typed AND
       // the guaranteed card + name moment done. On a normal level, this ENDS the
       // level. On Level 25 it does NOT — it rolls into the "MY STORY" coda instead.
       const normalTargetMet = themeComplete
         && state.patternsCompleted >= minPatterns
-        && !cardPending && !namePending;
+        && !cardPending && !namePending && !l24NamePending;
 
       // Level 25 coda (js/keyboard-story.js): the manifesto + walk-the-keyboard
       // story is a post-target TAIL, not an up-front block. When the traditional
@@ -705,29 +1116,41 @@ function handleGameKey(e) {
           startCoda(); // static fallback guarantees a non-empty, all-26-letter coda
         }
         if (state.codaActive && state.codaTyped >= state.codaLines.length) {
+          state.levelEnding = true;
           setTimeout(showLevelComplete, 400);
           return;
         }
         // else: still in normal play, or mid-coda — fall through to the next prompt
         // (getNextPattern serves the next coda line once the coda is active).
       } else if (normalTargetMet) {
+        state.levelEnding = true;
         setTimeout(showLevelComplete, 400);
         return;
       }
 
-      setTimeout(() => {
+      schedulePromptRender(() => {
         const nextPattern = getNextPattern();
         maybeSignalCoda();
         renderPrompt(state, level, nextPattern);
         if (settings.hintStyle === 'obvious') showFingerHint(nextPattern[0]);
         startSurvivalPatternTimer(nextPattern);
-      }, 300);
+      }, paced(300));
     } else {
+      // Re-light the next letter after a short beat. Capture WHICH letter at schedule
+      // time: this used to read state.currentIndex when the timer FIRED, so a fast
+      // typist who finished the pattern inside the beat had index 0 by then and the
+      // timer re-highlighted the already-completed first letter. If the player has
+      // moved on (typed the next letter, finished the pattern, a Survival re-roll),
+      // a newer render already owns the highlight and this one stands down.
+      const atPattern = state.currentPattern;
+      const atIndex = state.currentIndex;
       setTimeout(() => {
-        const nextEl = document.querySelector(`.prompt-letter[data-index="${state.currentIndex}"]`);
+        if (state.screen !== 'game' || state.currentPattern !== atPattern
+            || state.currentIndex !== atIndex || state.patterns[atPattern] !== pattern) return;
+        const nextEl = document.querySelector(`.prompt-letter[data-index="${atIndex}"]`);
         if (nextEl) nextEl.classList.add('active');
-        renderKeyboard(level, pattern[state.currentIndex], null, state);
-      }, 150);
+        renderKeyboard(level, pattern[atIndex], null, state);
+      }, paced(150));
     }
 
     updateHUD(state, settings);
@@ -738,7 +1161,7 @@ function handleGameKey(e) {
     }
     state.mistakes[expected] = (state.mistakes[expected] || 0) + 1;
     state.streak = 0;
-    // CRITICAL (CLAUDE.md, tech.md): wrong keypresses NEVER cost quarters or
+    // CRITICAL (AGENTS.md, tech.md): wrong keypresses NEVER cost quarters or
     // time. Survival only resets the mercy-quarter streak counter here —
     // exactly like the base engine's own streak — never the clock, never a
     // quarter. The letter still just waits.
@@ -766,6 +1189,8 @@ function handleGameKey(e) {
     // lives in keyboard-preview.js / the ready flow, untouched by this.
     if (settings.hintStyle !== 'subtle' || state.mistakes[expected] >= 2) {
       showFingerHint(expected);
+      // ...and, once ever from Level 22 on, the duck rides along underneath it.
+      maybeShowDuckHint();
     }
     updateHUD(state, settings);
 
@@ -776,13 +1201,141 @@ function handleGameKey(e) {
   }
 }
 
+// Render (or clear) the eighth-key confession line on the level-complete card.
+// Security: a fixed code literal set via textContent — never innerHTML, never a
+// user-influenced string (security.md rules 1-2). Styled inline because this is
+// an engine-owned one-off, and with a full-opacity muted colour rather than
+// element opacity (journal L2/F3 — opacity halves every contrast ratio).
+// The act-card layer, announced exactly once at the milestone that grants it.
+//
+// The design lane called this non-negotiable and it is right: the layer lives
+// behind Free Play's `F` toggle, so without a single line here a player can own
+// a whole collection and never learn it exists. A hidden layer nobody finds
+// rewards nobody — and unlike the magic words and the moth (which are free to
+// miss because nothing counts them), this one has a COUNTER, and a counted
+// `???` with no path to it is an obligation rather than a delight (product.md §1).
+//
+// Text, not a modal, not a pause: it rides the LEVEL COMPLETE card the player is
+// already reading, and the level flow is untouched.
+const ACT_LAYER_REVEAL = 'EVERY LETTER IS YOURS NOW.\nSOME STORIES WERE WAITING FOR ALL OF THEM.\nPRESS F AT THE ARCADE.';
+
+function renderActLayerReveal(show) {
+  const existing = $('act-layer-reveal');
+  if (existing) existing.remove();
+  if (!show) return;
+  const modal = document.querySelector('.complete-modal');
+  const prompt = $('complete-prompt');
+  if (!modal || !prompt) return;
+  const el = document.createElement('div');
+  el.id = 'act-layer-reveal';
+  // Fixed literal, set as text — never a DOM sink, and nothing here is
+  // user-influenced (security.md rules 1–2).
+  el.textContent = ACT_LAYER_REVEAL;
+  el.style.cssText = [
+    'margin:22px auto 24px',
+    'white-space:pre-line',
+    'font-size:8px',
+    'line-height:2.2',
+    'letter-spacing:1px',
+    // Warm gold — the collection's own colour (the card glint), not the green
+    // the eighth-key confession uses, so the two one-time reveals never read as
+    // the same voice. Full-opacity colour, never element opacity (journal L2/F3).
+    'color:#f2c14e',
+    'text-shadow:0 0 6px rgba(242,193,78,0.45)',
+  ].join(';');
+  modal.insertBefore(el, prompt);
+}
+
+function renderEighthKeyConfession(show) {
+  const existing = $('eighth-key-confession');
+  if (existing) existing.remove();
+  if (!show) return;
+  const modal = document.querySelector('.complete-modal');
+  const prompt = $('complete-prompt');
+  if (!modal || !prompt) return;
+  const el = document.createElement('div');
+  el.id = 'eighth-key-confession';
+  // Variant A if this save met the key's name at Level 13, else B (spec §5.8).
+  // Line 2 is the record's own `code` sentence. Read at the moment of reveal, so
+  // a WOPR jump straight to L20 on a save without the card reads B. A tampered
+  // save holding the id only flips this to A — harmless (spec §6).
+  const met = !!EIGHTH_KEY_CARD && Slots.collectedIds().includes(EIGHTH_KEY_CARD.id);
+  const line2 = EIGHTH_KEY_CARD ? EIGHTH_KEY_CARD.code : '';
+  el.textContent = [met ? EIGHTH_KEY_CONFESSION_MET : EIGHTH_KEY_CONFESSION_ANON, line2]
+    .filter(Boolean).join('\n');
+  el.style.cssText = [
+    'margin:26px auto 28px',
+    // The couplet breaks on its own newline (pre-line) rather than on whatever
+    // the modal width happens to be — two deliberate terminal lines, never a
+    // ragged three-line wrap.
+    'white-space:pre-line',
+    'font-size:8px',
+    'line-height:2.2',
+    'letter-spacing:1px',
+    // A full-opacity muted green, NOT element opacity (journal L2/F3) — quieter
+    // than the blinking accent prompt, still ~9:1 against the modal's black.
+    'color:#35c94a',
+    'text-shadow:0 0 6px rgba(53,201,74,0.5)',
+  ].join(';');
+  modal.insertBefore(el, prompt);
+}
+
+// The single moment the LEVEL COMPLETE panel — and the history card on it —
+// actually becomes visible. There are two ways to get here: the victory timer
+// expiring, and a keypress skipping the celebration window (engine behaviour a
+// theme must never fight). Both are a genuine first sight of the card, so both
+// go through here rather than each poking the class list; before this existed,
+// only one of them would have had a voice.
+function showCompleteOverlay() {
+  state.screen = 'complete';
+  $('complete-overlay').classList.remove('hidden');
+  // The card gets picked up off the floor. Fired AFTER the reveal, never before
+  // it, so sound can neither delay nor gate the beat (the One Rule) — and only
+  // when a card is actually on the panel, because a level-complete without one
+  // must sound exactly as it always has. `Audio.historyCard()` is written
+  // against `.history-card`'s 0.4s `cardDrop` keyframe, and that keyframe starts
+  // on the line above: the overlay was display:none until now, so the animation
+  // and the sound begin together rather than one chasing the other.
+  if (state.completeCardShown) Audio.historyCard();
+}
+
 function showLevelComplete() {
   stopSurvivalTimer();
+  // The key-name caption never outlives the level (spec §5.3, INV-160).
+  clearKeyBeatCaption();
   const elapsed = Date.now() - state.startTime;
   const acc = state.totalAttempts > 0
     ? Math.round((state.totalCorrect / state.totalAttempts) * 100)
     : 100;
   const level = getLevelData();
+
+  // The eighth-key confession (easter-eggs.md #8): the FIRST time this saved
+  // game ever finishes Level 20 — the terminal, where the computer is earned.
+  // The one-time latch is DERIVED from progress that already exists (this
+  // level's completed flag, read before recordLevelComplete writes it below),
+  // so it needs no new persisted field and is naturally per-saved-game: a
+  // replay never re-fires it, and another family member's game gets its own.
+  // The act layer lives behind Free Play's `F` toggle, so a player could own it
+  // and never know. It announces itself exactly once, at the milestone that
+  // grants it. Latch DERIVED from progress read before recordLevelComplete
+  // writes it — no new field, per-saved-game, never re-fires on a replay
+  // (the eighth-key confession pattern).
+  const actLayerReveal = !state.freePlay
+    && state.level === ACT_CARD_UNLOCK_LEVEL
+    && !getProgress().completed[String(ACT_CARD_UNLOCK_LEVEL)];
+  renderActLayerReveal(actLayerReveal);
+
+  const eighthKeyReveal = !state.freePlay
+    && state.level === 20
+    && !getProgress().completed['20'];
+  renderEighthKeyConfession(eighthKeyReveal);
+
+  // Is this the FIRST time this saved game has cleared this level? The act
+  // cinematics after Levels 5/10/15/20 cannot be skipped on their first viewing
+  // and can be (Space/Escape) on a replay — transitions.md "Skippable after first
+  // completion". Same derived latch as the eighth-key confession above: read
+  // BEFORE recordLevelComplete writes the flag, so no new storage field.
+  state.firstClear = !state.freePlay && !getProgress().completed[String(state.level)];
 
   $('final-time').textContent = formatTime(elapsed);
   $('final-accuracy').textContent = acc + '%';
@@ -801,28 +1354,70 @@ function showLevelComplete() {
   // History card reveal — never shown in free play (curriculum-only feature).
   // Not every level hides one; that's what makes finding them special.
   const historyCard = $('history-card');
-  const card = !state.freePlay ? state.currentCard : null;
+  // In Free Play only an ACT card reveals — the curriculum's own cards stay a
+  // curriculum-only reward, exactly as before (they are earned by the level that
+  // teaches their keys, and handing them out in Free Play would cheapen that).
+  const card = state.freePlay
+    ? (state.currentCard && bankOf(state.currentCard.id) === 'act' ? state.currentCard : null)
+    : state.currentCard;
   if (card && state.cardWordTyped) {
-    const isNew = Slots.collectCardId(card.id);
+    // A keyboard card was already credited the instant its word was typed, so a
+    // second collectCardId() here would always say "not new" — the beat's own
+    // answer is the true one. Its body is the LITERACY lesson only, never the code
+    // meaning: that waits for the Level 20 terminal (INV-161).
+    const isKeyBeat = state.keyBeat && card === state.keyBeat;
+    const isNew = isKeyBeat ? (Slots.collectCardId(card.id) || state.keyBeatNew) : Slots.collectCardId(card.id);
+    // Every card the overlay can show was found in the arcade (Trevor, 2026-11-04:
+    // exploring the arcade is the premise). A keyboard card is found UNDER the keyboard
+    // (Trevor, 2026-11-04), the same "found beside the machine" register as the wing cards.
+    // Set on every reveal so a keyboard header never leaks onto the next card.
+    const header = historyCard.querySelector('.history-card-header');
+    if (header) {
+      header.textContent = bankOf(card.id) === 'keyboard'
+        ? 'FOUND UNDER THE KEYBOARD'
+        : 'FOUND ON THE ARCADE FLOOR';
+    }
     $('history-card-word').textContent = card.word.toUpperCase();
     $('history-card-title').textContent = card.title;
     $('history-card-year').textContent = card.year;
-    $('history-card-fact').textContent = card.fact;
-    $('history-card-count').textContent = `CARD ${Slots.collectedCount()} OF ${TOTAL_CARDS}`;
+    $('history-card-fact').textContent = isKeyBeat ? card.literacyFact : card.fact;
+    // Scoped to the card's OWN bank — see bankOf/bankProgress in history-cards.js.
+    // An unscoped count against the arcade total reads "CARD 63 OF 60" as soon as
+    // any bonus-wing card exists.
+    // ⚠️ `bankOf` returns 'arcade' | 'wing' | 'act'. This used to test only for
+    // 'wing', so an ACT card — which DOES reveal here, in Free Play — was counted
+    // against the arcade bank and would read its total, not its own. Same class
+    // of bug as INV-100, one bank later; caught before act cards had any content.
+    const prog = bankProgress(bankOf(card.id) || 'arcade', Slots.collectedIds());
+    $('history-card-count').textContent = bankOf(card.id) === 'keyboard'
+      ? `KEYBOARD CARD ${prog.found} OF ${prog.total}`
+      : `CARD ${prog.found} OF ${prog.total}`;
     $('history-card-new').classList.toggle('hidden', !isNew);
     historyCard.classList.remove('hidden');
   } else {
     historyCard.classList.add('hidden');
   }
+  // Does this level-complete carry a card? The sound cannot fire here: the card
+  // is only UNHIDDEN now, and its parent `.complete-overlay` stays display:none
+  // for the whole victory window — so nothing is on screen yet and its 0.4s
+  // `cardDrop` animation has not started. The flag rides on state because there
+  // are TWO ways the overlay appears (the victory timer, and a keypress skipping
+  // the celebration) and both are a genuine first sight of the card.
+  state.completeCardShown = !historyCard.classList.contains('hidden');
 
   if (state.freePlay) {
     document.querySelector('.complete-title').textContent = 'FREE PLAY COMPLETE';
     $('complete-prompt').textContent = 'PRESS SPACE FOR THE ARCADE';
   } else if (state.level === 25) {
     document.querySelector('.complete-title').textContent = 'FULL KEYBOARD MASTERED';
-    $('complete-prompt').textContent = 'YOU BUILT THIS';
+    // Every card says what Space does. Here Space ends the game's last level and
+    // returns to the attract title (the `LEVELS[state.level + 1]` miss below), so
+    // that is what the cue promises.
+    $('complete-prompt').textContent = 'YOU BUILT THIS · PRESS SPACE FOR THE TITLE SCREEN';
   } else if (state.level === 24) {
-    document.querySelector('.complete-title').textContent = 'YOU TYPED YOUR NAME';
+    // Only claim a typed name when one was (Level 24's board shows YOU otherwise).
+    document.querySelector('.complete-title').textContent =
+      state.l24NameTyped ? 'YOU TYPED YOUR NAME' : 'SHIFT MASTERED';
     $('complete-prompt').textContent = 'PRESS SPACE FOR THE LAST LEVEL';
   } else if (state.level === 23) {
     document.querySelector('.complete-title').textContent = 'CORNER CABINETS CLEARED';
@@ -841,7 +1436,9 @@ function showLevelComplete() {
     $('complete-prompt').textContent = 'PRESS SPACE FOR THE MYSTERY';
   } else if (state.level === 4) {
     document.querySelector('.complete-title').textContent = 'HOME ROW COMPLETE';
-    $('complete-prompt').textContent = 'THE MYSTERY CABINET AWAITS';
+    // Space goes on to Level 5 (the Mystery cinematic follows Level 5, not 4),
+    // so the cue says NEXT LEVEL and the flavour line rides in front of it.
+    $('complete-prompt').textContent = 'THE MYSTERY CABINET AWAITS · PRESS SPACE FOR NEXT LEVEL';
   } else {
     document.querySelector('.complete-title').textContent = 'LEVEL COMPLETE';
     $('complete-prompt').textContent = 'PRESS SPACE FOR NEXT LEVEL';
@@ -878,10 +1475,7 @@ function showLevelComplete() {
   Audio.levelComplete();
 
   state.victoryTimer = setTimeout(() => {
-    if (state.screen === 'victory') {
-      state.screen = 'complete';
-      $('complete-overlay').classList.remove('hidden');
-    }
+    if (state.screen === 'victory') showCompleteOverlay();
   }, victoryMs);
 }
 
@@ -999,6 +1593,17 @@ function markNameMomentFired(playerName) {
   saveProgress(p);
 }
 
+// Exact token-array equality — used for the Level 24 capitalized name pattern,
+// whose tokens include uppercase (Shift'd) letters and so can't go through
+// patternMatchesName's lowercase-word comparison.
+function patternsEqual(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
 // A just-completed pattern IS the name-moment word when its tokens spell the
 // lowercase word exactly (one letter per token). Mirrors patternMatchesCard.
 function patternMatchesName(pattern, word) {
@@ -1046,6 +1651,98 @@ function fireNameFlourish() {
   }, 1600);
 }
 
+// ── The key-name beat (the key-name teaching-beat spec in docs/specs/ §5.3) ──
+// The moment the key's NAME word is completed: a two-line literacy caption in the
+// gap band, the key glowing on the guide in pale lilac with an outline ring, and a
+// brief pale-lilac lift on the prompt letters (--key-name-tint, css/screens.css;
+// its own class — never the Name Moment's personal gold, never the mistake red). All cosmetic: no focus, no listener, no pause, and the next
+// prompt arrives on its normal beat. Every string comes from the fixed record in
+// js/key-cards.js and reaches the DOM via textContent (hud.js) — security.md 1–2.
+// No chime: the spec makes one optional, and the correct-key sound already lands
+// on this keystroke, so nothing here depends on audio (works muted / deaf).
+const KEY_BEAT_CAPTION_MIN_MS = 10000;
+const KEY_BEAT_CAPTION_MIN_PATTERNS = 3;
+let keyBeatFlourishTimer = null;
+
+function fireKeyBeat(record) {
+  clearKeyBeatCaption();
+  showKeyNameCaption(record.literacy);
+  glowGuideKey(record.glyph, true);
+  state.keyBeatCaption = {
+    glyph: record.glyph,
+    shownAt: Date.now(),
+    // The count AFTER the beat itself is recorded (it is bumped just after this
+    // runs), so "3 further patterns" means three patterns past the beat word.
+    patternsAt: state.patternsCompleted + 1,
+  };
+  // The time half of the lifetime can be the LAST half to be met (a fast typist
+  // clears three patterns in a few seconds), so check once more when it lands.
+  state.keyBeatCaptionTimer = setTimeout(() => {
+    state.keyBeatCaptionTimer = null;
+    maybeRetireKeyBeatCaption();
+  }, KEY_BEAT_CAPTION_MIN_MS);
+
+  const letters = document.querySelectorAll('.prompt-letter');
+  letters.forEach((el, i) => {
+    el.classList.remove('key-name-flourish');
+    void el.offsetWidth;
+    el.style.setProperty('--key-name-delay', (i * 60) + 'ms');
+    el.classList.add('key-name-flourish');
+  });
+  clearTimeout(keyBeatFlourishTimer);
+  keyBeatFlourishTimer = setTimeout(() => {
+    document.querySelectorAll('.prompt-letter.key-name-flourish').forEach(el => {
+      el.classList.remove('key-name-flourish');
+      el.style.removeProperty('--key-name-delay');
+    });
+  }, 1600);
+}
+
+function maybeRetireKeyBeatCaption() {
+  const c = state.keyBeatCaption;
+  if (!c) return;
+  if (Date.now() - c.shownAt < KEY_BEAT_CAPTION_MIN_MS) return;
+  if (state.patternsCompleted - c.patternsAt < KEY_BEAT_CAPTION_MIN_PATTERNS) return;
+  clearTimeout(state.keyBeatCaptionTimer);
+  state.keyBeatCaptionTimer = null;
+  state.keyBeatCaption = null;
+  hideKeyNameCaption();          // the fade is cosmetic
+  glowGuideKey(c.glyph, false);
+}
+
+// Immediate teardown: level end, pause, game over, any screen change. Idempotent
+// and safe when no beat ever fired (it is called on every screen switch).
+function clearKeyBeatCaption() {
+  clearTimeout(state.keyBeatCaptionTimer);
+  state.keyBeatCaptionTimer = null;
+  const c = state.keyBeatCaption;
+  state.keyBeatCaption = null;
+  hideKeyNameCaption({ immediate: true });
+  if (c) glowGuideKey(c.glyph, false);
+}
+
+// Every screen change tears the caption down (spec §5.3). Wrapping the import
+// once here catches all ~40 call sites, including ones added later.
+function showScreen(name, st) {
+  if (name !== 'game') clearKeyBeatCaption();
+  return showScreenRaw(name, st);
+}
+
+// Where the beat word goes (spec §5.2): one past the first intro drill that
+// introduces the LAST of the level's new keys, clamped to [1, intro.length]. Early
+// enough that the caption has real play left under it (at 1x the post-intro slot
+// is effectively the level's final pattern), late enough that every key the word
+// needs has been met. Level 13: c at 0, ',' at 3 → index 4.
+function keyBeatSpliceIndex(level) {
+  const intro = Array.isArray(level.intro) ? level.intro : [];
+  let last = 0;
+  for (const k of (level.newKeys || [])) {
+    const i = intro.findIndex(p => Array.isArray(p) && p.includes(k));
+    if (i > last) last = i;
+  }
+  return Math.max(1, Math.min(intro.length, last + 1));
+}
+
 // A small bounded burst of decorative gold sparkles over one letter. Fixed
 // cap, self-removing, no name text — purely ornamental divs.
 function spawnSparkles(anchorEl) {
@@ -1082,6 +1779,10 @@ function showKeyboardPreview() {
 }
 
 function startGame() {
+  // The name this game is played and credited under is the ACTIVE saved game's
+  // own name, read at the moment play starts (levels/onboarding.md §Which game is
+  // playing). Done first: the Name Moment and Level 24 both read state.playerName.
+  syncActiveIdentity();
   // Force a fresh shuffle for each new free-play session, even on a level
   // the player has already played free-play on.
   freePlayLevelCache = null;
@@ -1090,6 +1791,8 @@ function startGame() {
   state.currentPattern = 0;
   state.currentIndex = 0;
   state.patternsCompleted = 0;
+  clearPendingPromptRender();
+  state.levelEnding = false;
 
   // Decide the Name Moment BEFORE building patterns, so buildPatterns knows
   // whether this is the guaranteed-moment level (nameMomentWord set → it does
@@ -1110,14 +1813,43 @@ function startGame() {
 
   state.patterns = buildPatterns(level);
 
+  // ── Level 24: the player's own name, in capitals ──
+  // This is the level's entire narrative point ("The player types their name:
+  // OONA. It appears as a high score entry. Personal, irreplaceable." —
+  // act5.md), so the name is GUARANTEED content: the very first pattern after
+  // the warm-up drills, and win-gated below (l24NamePending) exactly like a
+  // history card, so it can never be missed.
+  //
+  // It used to be injected TWICE — here and again at the pattern list's
+  // MIDPOINT — which is the "Level 24 pattern crowding" item in ROADMAP §3. Two
+  // problems, both of proportion and ordering, neither of removal:
+  //   1. the midpoint slot (~index 17 of ~35) sits PAST where the level actually
+  //      ends at three of the four EXPERIENCE tiers (Level 24's win is driven by
+  //      the high-score theme's character gate, reached around pattern 11), so
+  //      the second copy was unreachable dead weight at the default settings;
+  //   2. the surviving copy landed at the index immediately after the history
+  //      card word, so the level's marquee moment was sandwiched between ENIAC
+  //      and the first word the level actually teaches.
+  // Now: ONE guaranteed copy up front, the card word moved two slots later so
+  // the two guaranteed injections are never adjacent (the card gate makes its
+  // position free — the level cannot end before the card word is typed wherever
+  // it sits), and the name additionally joins the level's own shuffled word pool
+  // as one more capitalized word — a familiar face competing on equal terms with
+  // Sun/Moon/Star rather than a second scripted injection.
+  state.l24NameWord = null;
+  state.l24NameTyped = false;
   if (state.level === 24 && !state.freePlay) {
     const namePattern = buildPlayerNamePattern(state.playerName);
     if (namePattern.length) {
-      // Once as the final intro-adjacent pattern (right after the intro drills)...
-      state.patterns.splice(level.intro.length, 0, namePattern);
-      // ...and once again mid-list, among the shuffled pool.
-      const midpoint = Math.floor(state.patterns.length / 2);
-      state.patterns.splice(midpoint, 0, namePattern);
+      state.l24NameWord = namePattern;
+      // Pool member first (higher index), so the guaranteed splice below can't
+      // shift it out from under this calculation.
+      const poolStart = level.intro.length + 3;
+      if (state.patterns.length > poolStart) {
+        const at = poolStart + Math.floor(Math.random() * (state.patterns.length - poolStart));
+        state.patterns.splice(at, 0, namePattern.slice());
+      }
+      state.patterns.splice(level.intro.length, 0, namePattern.slice());
     }
   }
 
@@ -1130,7 +1862,71 @@ function startGame() {
   // driving the Skulltula-style collection loop.
   state.cardWordTyped = false;
   state.currentCard = null;
+  // ── ACT CARDS (docs/specs/act-exclusive-cards.md) ────────────────────────
+  // The act layer lives in FREE PLAY, and that is forced rather than chosen:
+  // after Level 15 the curriculum cabinets STILL hand out their own restricted
+  // key sets — Level 1 is `{j, f}` forever — so an Act 1 word can never be typed
+  // at Act 1's curriculum cabinet. Free Play is the only place in the game where
+  // an Act 1 cabinet and a complete keyboard exist at the same time, which is
+  // exactly what Trevor's "after the entire keyboard is unlocked" requires. It
+  // also pays the one replay surface that currently pays nothing.
+  //
+  // The cabinet you picked IS the act, so no new selection concept is needed.
+  //
+  // ⚠️ `actCardSpliced` exists because this branch does its OWN injection, at a
+  // Free-Play-appropriate position (index <=2 into a sentence pool) rather than at
+  // `level.intro.length`, which is a curriculum concept. The generic card-injection
+  // block further down also acts on `state.currentCard` — so without this flag the act
+  // card's word is spliced TWICE and the player types `quarter` twice in one session.
+  // Latent since the layer shipped (2026-09-14) only because ACT_CARDS was empty;
+  // found by authoring the first act card and reading the two splices together.
+  let actCardSpliced = false;
+  if (state.freePlay && actCardsUnlocked(getProgress().furthestLevel)) {
+    const act = actOfLevel(state.level);
+    const key = `act:${act}`;
+    const chosenAct = act
+      ? pickGuaranteedActCard(act, Slots.collectedIds(), Slots.getCardRotation(key))
+      : null;
+    if (chosenAct) {
+      state.currentCard = chosenAct;
+      Slots.bumpCardRotation(key);
+      const pattern = wordToTokens(chosenAct.word);
+      state.patterns.splice(Math.min(2, state.patterns.length), 0, pattern);
+      actCardSpliced = true;
+    }
+  }
+  // ── The key-name beat (the key-name teaching-beat spec in docs/specs/ §5.2) ──
+  // A keyboard card still uncollected at this level ARMS the beat and takes this
+  // play's one guaranteed card slot. It deliberately does NOT call
+  // pickGuaranteedCard and does NOT bump the level's card rotation: the arcade
+  // rotation must sit exactly where it was, so the next (non-beat) play serves the
+  // arcade card it would have served anyway. The collected id is the latch, so a
+  // replay after collection arms nothing and erasing a game brings it back.
+  clearKeyBeatCaption();
+  state.keyBeat = null;
+  state.keyBeatAt = null;
+  state.keyBeatNew = false;
+  let keyBeatSpliced = false;
   if (!state.freePlay) {
+    const beat = keyCardForLevel(state.level, Slots.collectedIds());
+    if (beat) {
+      state.keyBeat = beat;
+      state.currentCard = beat;
+      // Guaranteed content: spliced, never drawn from the length-filtered pool, so
+      // MIN/MAX WORD LENGTH can never remove it. The existing cardPending gate holds
+      // the level open until it is typed; it sits inside the intro, so it is served
+      // long before any win is possible, at every EXPERIENCE tier.
+      let at = keyBeatSpliceIndex(level);
+      // Never adjacent to Level 24's guaranteed name (already at intro.length):
+      // splicing AT intro.length would put the beat immediately before it. Inert
+      // in Phase 1 (only Level 13 holds a keyboard card); here for Phase 2's L24.
+      if (state.l24NameWord && at >= level.intro.length) at = Math.max(1, level.intro.length - 1);
+      state.patterns.splice(Math.min(at, state.patterns.length), 0, wordToTokens(beat.word));
+      state.keyBeatAt = Math.min(at, state.patterns.length - 1);
+      keyBeatSpliced = true;
+    }
+  }
+  if (!state.freePlay && !state.keyBeat) {
     const chosen = pickGuaranteedCard(
       state.level, Slots.collectedIds(), Slots.getCardRotation(state.level));
     if (chosen) {
@@ -1141,12 +1937,18 @@ function startGame() {
     }
   }
   const card = state.currentCard;
-  if (card) {
+  if (card && !actCardSpliced && !keyBeatSpliced) {
     // Inject right after the intro drills — before the earliest possible
     // level-win — so the moment word is always reached in real play. The
     // completion gate also waits for it (cards are earned, never missable).
     const cardTokens = wordToTokens(card.word);
-    state.patterns.splice(level.intro.length, 0, cardTokens);
+    // Normally the first slot after the intro drills. At Level 24 the guaranteed
+    // name already occupies that slot, so the card lands two further along —
+    // with one of the level's own words between them — so the player never meets
+    // two guaranteed injections back to back. Safe by construction: cardPending
+    // holds the level open until the moment word is typed, wherever it sits.
+    const cardAt = level.intro.length + (state.l24NameWord ? 2 : 0);
+    state.patterns.splice(cardAt, 0, cardTokens);
   }
 
   // ── Name Moment guaranteed injection ──
@@ -1159,8 +1961,16 @@ function startGame() {
   // missable, exactly like a card. Later levels don't inject here; the name
   // instead joins the pool at low frequency inside buildPatterns above.
   if (state.nameMomentWord) {
-    const insertAt = level.intro.length + (card ? 1 : 0);
-    state.patterns.splice(insertAt, 0, state.nameMomentWord.split(''));
+    // On a key-name beat play the beat lives INSIDE the intro (one more pattern
+    // there), so `intro.length + 1` is still "right after the intro drills".
+    let insertAt = level.intro.length + (card ? 1 : 0);
+    // ...and never adjacent to the beat (INV-164). Only reachable if a level's
+    // splice index clamps to intro.length; then the name moves one slot later so
+    // a drill sits between the two guaranteed injections.
+    if (state.keyBeatAt != null && Math.abs(insertAt - state.keyBeatAt) <= 1) {
+      insertAt = state.keyBeatAt + 2;
+    }
+    state.patterns.splice(Math.min(insertAt, state.patterns.length), 0, state.nameMomentWord.split(''));
   }
 
   // ── Level 25 "MY STORY" coda (js/keyboard-story.js) ──
@@ -1188,6 +1998,9 @@ function startGame() {
   state.mistakes = {};
   level.keys.forEach(k => state.mistakes[k] = 0);
   state.wrongOnCurrent = false;
+  // Every game starts at the baseline pace and re-derives it from THIS session's
+  // typing — a level played months later never inherits a stale rhythm.
+  resetPace();
   state.startTime = Date.now();
 
   // Wordgen: warm the NEXT level's generated batch while this one plays —
@@ -1212,6 +2025,7 @@ function startGame() {
   state.survival.patternDeadline = null;
   state.survival.remainingAtPause = null;
   state.survival.lettersTyped = 0;
+  state.survival.spareAwarded = false;
   $('hud-quarters-line').classList.toggle('hidden', !state.survival.active);
   $('survival-timer-track').classList.toggle('hidden', !state.survival.active);
   $('hud-bonus').classList.add('hidden');
@@ -1230,6 +2044,23 @@ function startGame() {
   renderPrompt(state, level, firstPattern);
   startSurvivalPatternTimer(firstPattern);
 
+  // THE ONE UNPROMPTED HINT IN THE WHOLE GAME (transitions.md Phase 5,
+  // levels/onboarding.md §Design Rules). It is shown exactly once — at Level 1,
+  // on a game that has never completed Level 1 — because "the player has zero
+  // context yet". Every other hint in this game answers a mistake; this one
+  // arrives before the child can make one.
+  //
+  // The latch needs NO new storage, matching the eighth-key confession's trick
+  // (js/main.js) of deriving a first-time flag from progress that is already
+  // recorded: once Level 1 has ever been completed on this save, the diagram
+  // never appears again — including on a replay, which is correct, because a
+  // player replaying Level 1 is by definition no longer contextless.
+  if (!state.freePlay && state.level === 1) {
+    let firstEver = false;
+    try { firstEver = !getProgress().completed['1']; } catch { firstEver = false; }
+    if (firstEver) showHomeRowDiagram();
+  }
+
   stopAll();
   const theme = activeTheme(state.level);
   if (theme) theme.start();
@@ -1246,10 +2077,184 @@ function showSlotsScreen() {
   state.selectBypass = false;
   state.freePlay = false;
   state.slotsEraseConfirm = false;
+  state.renameSlot = null;
+  state.pendingNewGame = false;
   if (typeof state.slotsSelected !== 'number') state.slotsSelected = 0;
   applyLevelTheme(1); // arcade-era chrome, like the title
-  renderSlotsScreen(state, Slots.listSlots());
+  renderSlotsScreen(state, pickerSlots());
   showScreen('slots', state);
+}
+
+// The picker's rows: Slots.listSlots() plus each game's ARCADE-bank progress, so the
+// row can print "★ found / total" (levels/onboarding.md). `cardsFound` counts every
+// bank and must never be printed over TOTAL_CARDS (INV-100).
+function pickerSlots() {
+  return Slots.listSlots().map((s, i) => (s
+    ? { ...s, arcade: bankProgress('arcade', Slots.slotCards(i)) }
+    : s));
+}
+
+// Bring the live identity (the name the READY screen and HUD print, and the
+// select-screen gate) in line with the ACTIVE saved game. Called whenever the
+// active game may have changed, and at every game start, so the name on screen is
+// always the game being credited (levels/onboarding.md §Which game is playing).
+function syncActiveIdentity() {
+  const name = Slots.activeName();
+  if (name && name !== state.playerName) {
+    state.playerName = name;
+    Object.assign(settings, saveSettings({ ...settings, playerName: name }));
+  }
+  if (!state.selectBypass) state.maxUnlockedLevel = getProgress().furthestLevel;
+}
+
+// The name field, shown for one of its two jobs: a NEW game (or a brand-new
+// machine's first name) or the picker's labelled RENAME. The label says which, so
+// a player can always tell "who are you?" from "rename this game" — the absence of
+// that label is how DAD became WOPR (Trevor, 2026-10-30).
+const NAME_LABEL_NEW = 'ENTER YOUR NAME';
+const NAME_LABEL_RENAME = 'RENAME THIS GAME';
+function showNameEntry(label, value) {
+  showScreen('title', state);
+  state.coinInserted = true;
+  $('insert-coin').classList.add('hidden');
+  $('reboot-hint').classList.add('hidden');
+  $('settings-hint').classList.add('hidden');
+  $('wopr-text').textContent = '';
+  $('name-label').textContent = label;
+  $('name-confirm-verb').textContent = label === NAME_LABEL_RENAME ? 'TO SAVE' : 'TO START';
+  $('name-setup').classList.remove('hidden');
+  prefillNameField(value);
+}
+
+// The pre-filled name is a DEFAULT, not a draft: the first thing typed replaces
+// it (onboarding.md §Name Entry — "any key press clears the default and starts
+// typing fresh"; the rename field behaves the same). Native select-all alone was
+// not enough — a click into the field, or keys typed before the old deferred
+// select() ran, left the caret inside the old name and the typing was inserted
+// into it ("GRAM" + GRANDMA → "GRANDMAGRAM"). So the field remembers that it is
+// still pristine and the FIRST edit of any kind (typing, paste, Backspace)
+// clears the default before it lands. Arrow/Home/End keys mean "I want to edit
+// this name", so they end the pristine state without clearing. Focus is taken
+// synchronously: the key that opened the field (Space/Return/R) has already had
+// its default prevented, so it can never be typed into it.
+let nameFieldPristine = false;
+function prefillNameField(value) {
+  const input = $('player-name-input');
+  input.value = value;
+  nameFieldPristine = value !== '';
+  input.focus();
+  input.select();
+}
+
+function initNameField() {
+  const input = $('player-name-input');
+  if (!input) return;
+  input.addEventListener('keydown', (e) => {
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) {
+      nameFieldPristine = false;
+    }
+  });
+  input.addEventListener('beforeinput', (e) => {
+    if (!nameFieldPristine) return;
+    nameFieldPristine = false;
+    // Deleting the selected default clears it whole — the same thing Backspace
+    // does to a selection. Anything inserted starts from an empty field.
+    input.value = '';
+    if (e.inputType && e.inputType.startsWith('delete')) e.preventDefault();
+  });
+}
+
+// R on the picker: rename the highlighted game, and nothing else. Never changes
+// which game is active; Escape backs out unchanged; both return to the picker.
+function startRenameFlow(slotIndex) {
+  const info = Slots.listSlots()[slotIndex];
+  if (!info) return;
+  state.renameSlot = slotIndex;
+  state.pendingNewGame = false;
+  applyLevelTheme(1);
+  showNameEntry(NAME_LABEL_RENAME, info.name);
+}
+
+// Index comparison kept apart from the null check (INV-94's shape: index 0 is falsy).
+function activeSlotIs(idx) {
+  const a = Slots.getActive() !== null ? Slots.getActive() : -1;
+  return a === idx;
+}
+
+function finishRename(name) {
+  const idx = state.renameSlot;
+  state.renameSlot = null;
+  $('name-label').textContent = NAME_LABEL_NEW;
+  $('name-confirm-verb').textContent = 'TO START';
+  if (name !== null && Slots.listSlots()[idx]) {
+    // (compared to null: index 0 is falsy — INV-94). Renaming never changes which
+    // game is active — including when NONE is (it used to set active to idx).
+    Slots.renameSlot(idx, name);
+    if (Slots.getActive() !== null && activeSlotIs(idx)) syncActiveIdentity(); // renamed the game being played: show it
+  }
+  state.slotsSelected = idx;
+  showSlotsScreen();
+}
+
+// The attract title, clean: INSERT COIN showing, no name field live. Used wherever
+// the game falls back to the title so a stale name field can never be left open.
+function showAttractTitle() {
+  applyLevelTheme(1);
+  state.coinInserted = false;
+  showScreen('title', state);
+  $('insert-coin').classList.remove('hidden');
+  $('reboot-hint').classList.remove('hidden');
+  $('settings-hint').classList.remove('hidden');
+  $('name-setup').classList.add('hidden');
+  $('name-label').textContent = NAME_LABEL_NEW;
+  $('name-confirm-verb').textContent = 'TO START';
+  $('wopr-text').textContent = '';
+}
+
+// The select screen's heading. "GREETINGS PROFESSOR FALKEN / SHALL WE PLAY A GAME?"
+// is the WarGames easter egg's answer (easter-eggs.md — "eggs are for finding, not
+// telling"); now that a saved game reaches the arcade from READY on the ordinary
+// route, the ordinary route gets a plain heading and the egg keeps its line.
+function syncSelectHeading() {
+  const t = document.querySelector('#select-screen .select-title');
+  const st = document.querySelector('#select-screen .select-subtitle');
+  if (!t || !st) return;
+  if (state.selectBypass) {
+    t.textContent = 'GREETINGS PROFESSOR FALKEN';
+    st.textContent = 'SHALL WE PLAY A GAME?';
+  } else {
+    t.textContent = 'THE ARCADE';
+    st.textContent = 'PICK A CABINET';
+  }
+}
+
+function showSelect() {
+  syncSelectHeading();
+  renderSelectScreen(state);
+  showScreen('select', state);
+}
+
+// Escape on READY with a saved game: the arcade, gates honoured
+// (levels/onboarding.md §The arcade from READY, Trevor 2026-10-30). It used to
+// drop into name entry, where any typing + Return silently renamed the game.
+// The gate comes from the active game's own progress; only the WOPR bypass (a
+// flag this never sets) lifts it, so locked cabinets and wings show honestly.
+function showArcadeFromReady() {
+  syncActiveIdentity();
+  clearDoorFocus(state);
+  const max = state.selectBypass ? 25 : (state.maxUnlockedLevel || 1);
+  state.selectedLevel = Math.max(1, Math.min(state.level || 1, max));
+  showSelect();
+}
+
+// Choosing a cabinet for a saved game goes straight to READY — no name entry.
+function showReadyForActiveGame() {
+  syncActiveIdentity();
+  $('ready-name').textContent = state.playerName;
+  renderReadyScreenWithSurvivalTag();
+  applyLevelTheme(state.level);
+  Audio.start();
+  showScreen('ready', state);
 }
 
 // Route into name entry to CREATE a brand-new game. The name-entry confirm
@@ -1257,23 +2262,13 @@ function showSlotsScreen() {
 // an unlimited, growable list (Trevor: no reason to cap a family's members).
 function startNewGameFlow() {
   state.pendingNewGame = true;
+  state.renameSlot = null;
   state.level = 1;
   state.selectBypass = false;
   state.freePlay = false;
-  state.coinInserted = true; // straight to name entry, past INSERT COIN
   applyLevelTheme(1);
-  showScreen('title', state);
-  $('insert-coin').classList.add('hidden');
-  $('reboot-hint').classList.add('hidden');
-  $('settings-hint').classList.add('hidden');
-  $('name-setup').classList.remove('hidden');
-  $('wopr-text').textContent = '';
-  $('player-name-input').value = ''; // a fresh name for a fresh game
+  showNameEntry(NAME_LABEL_NEW, ''); // a fresh name for a fresh game, past INSERT COIN
   Audio.coin();
-  setTimeout(() => {
-    $('player-name-input').focus();
-    $('player-name-input').select();
-  }, 0);
 }
 
 // The collection gallery for a given slot — found cards revealed, still-locked
@@ -1281,29 +2276,51 @@ function startNewGameFlow() {
 // changes which game is active.
 function showCollectionScreen(slotIndex) {
   state.collectionForSlot = slotIndex;
-  const collected = new Set(Slots.slotCards(slotIndex));
-  renderCollectionScreen(state, allCards(), collected);
+  const collected = Slots.slotCards(slotIndex);
+  // SHELVED, one per card bank (js/ui/screens.js collectionShelves). The gallery
+  // used to render allCards() — the arcade bank only — which meant every wing and
+  // act card a player earned was counted by the picker's ★ and then displayable on
+  // no screen in the game. Which shelves this save may SEE depends on how far THIS
+  // game has got, so the level comes from the slot being browsed, not from the
+  // active game (the picker can peek at any game without switching to it).
+  const info = Slots.listSlots()[slotIndex];
+  const shelves = collectionShelves({
+    furthestLevel: info ? info.furthestLevel : 1,
+    collectedIds: collected,
+    bypass: !!state.selectBypass,
+  });
+  renderCollectionScreen(state, shelves, new Set(collected));
   showScreen('collection', state);
+  // Only now is the screen laid out (it was display:none during render), so this
+  // is the first moment the shelves can be scrolled back to the top and the
+  // "MORE BELOW" marker measured honestly.
+  revealCollection();
 }
 
 // ─── Settings screen ────────────────────────────────────────────────────
 
-function renderSettingsScreen() {
+// `view` is what to DRAW: normally the live settings, but while a harder value is
+// awaiting its Y/N it is the pending (unsaved) settings, so the player sees what
+// they are being asked to keep.
+function renderSettingsScreen(view = settings) {
   const rows = getRows();
   const container = $('settings-rows');
   container.innerHTML = rows.map((row, i) => {
-    const active = row.active(settings);
+    const active = row.active(view);
     const selected = i === state.settingsSelectedRow;
-    const descriptor = row.action ? row.descriptor() : row.descriptor(settings[row.key]);
+    const descriptor = row.action ? row.descriptor() : row.descriptor(view[row.key]);
     // Value cell: rows with a `summary` (e.g. BLOCKED WORDS) always show their
-    // summary text; other action rows show PRESS RETURN when selected; ordinary
-    // rows show their cycled value. Everything here is fixed-code text or a
-    // count derived from sanitized settings — never a user-typed word (those
-    // are rendered only in the editor via textContent).
+    // summary text; other action rows show PRESS RETURN/ENTER when selected;
+    // ordinary rows show their cycled value. Everything here is fixed-code text
+    // or a count derived from sanitized settings — never a user-typed word
+    // (those are rendered only in the editor via textContent).
+    // The key label is `enterLabel` (RETURN on a Mac, ENTER elsewhere) — never a
+    // hard-coded word (AGENTS.md §Platform Key Label): the boot-time
+    // [data-enter-key] swap cannot reach HTML rendered later, like this.
     let valueCell;
-    if (typeof row.summary === 'function') valueCell = row.summary(settings);
-    else if (row.action) valueCell = selected ? 'PRESS RETURN' : '';
-    else valueCell = row.display(settings[row.key]);
+    if (typeof row.summary === 'function') valueCell = row.summary(view);
+    else if (row.action) valueCell = selected ? `PRESS ${enterLabel}` : '';
+    else valueCell = row.display(view[row.key]);
     const cls = ['settings-row', selected ? 'selected' : '', active ? '' : 'inactive'].filter(Boolean).join(' ');
     return `
       <div class="${cls}">
@@ -1319,9 +2336,20 @@ function openSettings(returnTo) {
   state.settingsReturn = returnTo;
   state.settingsSelectedRow = 0;
   state.settingsEraseConfirm = false;
+  state.settingsPending = null;
   $('settings-erase-confirm').classList.add('hidden');
+  $('settings-harder-confirm').classList.add('hidden');
   renderSettingsScreen();
   showScreen('settings', state);
+}
+
+// Save + apply a settings change (the one place a value lands in kk-settings from
+// the settings screen).
+function applySettingsChange(next) {
+  Object.assign(settings, saveSettings(next));
+  Audio.setEnabled(settings.sound);
+  document.documentElement.classList.toggle('no-crt', !settings.crtEffects);
+  renderSettingsScreen();
 }
 
 function closeSettings() {
@@ -1356,6 +2384,21 @@ function handleSettingsKey(e) {
     return;
   }
 
+  // A HARDER value is waiting for its Y/N (product.md §Choosing a harder rule asks
+  // once, Trevor 2026-10-30). Only Y keeps it — and only then is it saved. Every
+  // other key (N, Escape, Tab, an arrow, anything) keeps the easier value already in
+  // `settings` and is consumed by the question, the same never-trap, never-act-on-
+  // ambiguity shape as the erase confirm above. Nothing was written to kk-settings
+  // while the question was up, so closing the tab here keeps the easier value too.
+  if (state.settingsPending) {
+    const pending = state.settingsPending;
+    state.settingsPending = null;
+    $('settings-harder-confirm').classList.add('hidden');
+    if (e.key === 'y' || e.key === 'Y') applySettingsChange(pending);
+    else renderSettingsScreen();
+    return;
+  }
+
   if (e.key === 'ArrowUp') {
     state.settingsSelectedRow = (state.settingsSelectedRow - 1 + rows.length) % rows.length;
     renderSettingsScreen();
@@ -1366,15 +2409,29 @@ function handleSettingsKey(e) {
     const row = rows[state.settingsSelectedRow];
     if (row.action) return;
     const dir = e.key === 'ArrowRight' ? 1 : -1;
-    Object.assign(settings, applyRowChange(settings, state.settingsSelectedRow, dir));
-    Audio.setEnabled(settings.sound);
-    document.documentElement.classList.toggle('no-crt', !settings.crtEffects);
-    renderSettingsScreen();
+    const { next, confirm } = previewRowChange(settings, state.settingsSelectedRow, dir);
+    if (confirm) {
+      // Show the harder value and ask; do NOT save it, do NOT apply it.
+      state.settingsPending = next;
+      $('settings-harder-text').textContent = confirm; // fixed literal from settings.js ROWS
+      $('settings-harder-confirm').classList.remove('hidden');
+      renderSettingsScreen(next);
+      return;
+    }
+    applySettingsChange(next);
   } else if (e.key === 'Enter' || e.key === ' ') {
     const row = rows[state.settingsSelectedRow];
     if (row.action && row.key === 'erase') {
       state.settingsEraseConfirm = true;
+      // Name what Y destroys — on a shared family machine "ERASE EVERYTHING?" did
+      // not say whose games go. A count only (never a name), fixed-literal words.
+      const n = Slots.count();
+      $('settings-erase-text').textContent = n === 0
+        ? 'NO SAVED GAMES TO ERASE. RESET ANYWAY?'
+        : n === 1 ? 'ERASE 1 SAVED GAME?' : `ERASE ALL ${n} SAVED GAMES?`;
       $('settings-erase-confirm').classList.remove('hidden');
+    } else if (row.action && row.editor === 'credits') {
+      openCredits();
     } else if (row.action && row.editor === 'blockwords') {
       // Save the current settings first (cheap, keeps kk-settings consistent),
       // then open the dedicated free-text editor. Escape there returns here.
@@ -1385,6 +2442,55 @@ function handleSettingsKey(e) {
     saveSettings(settings);
     closeSettings();
   }
+}
+
+// ─── Thanks and credits ──────────────────────────────────────────────────
+// Read-only. Built from js/credits.js — the same list THIRD-PARTY-NOTICES.md and the SBOM are
+// generated from — with createElement + textContent only (security.md rule 1). No addresses are
+// drawn: kids retype what they see, and nothing on screen should be a live URL (rule 6's spirit).
+
+function renderCredits() {
+  const list = $('credits-list');
+  list.textContent = '';
+  for (const g of groupedComponents()) {
+    const head = document.createElement('div');
+    head.className = 'credits-group';
+    head.textContent = g.heading;
+    list.appendChild(head);
+    for (const c of g.items) {
+      const row = document.createElement('div');
+      row.className = 'credits-row';
+      const name = document.createElement('span');
+      name.className = 'credits-name';
+      name.textContent = c.name.toUpperCase();
+      const role = document.createElement('span');
+      role.className = 'credits-role';
+      role.textContent = c.role.toUpperCase();
+      const by = document.createElement('span');
+      by.className = 'credits-by';
+      by.textContent = `${c.author} · ${licenseLabel(c)}`.toUpperCase();
+      row.append(name, role, by);
+      list.appendChild(row);
+    }
+  }
+  $('credits-license').textContent =
+    `${PROJECT.name} IS ${PROJECT.license} LICENSED · ${PROJECT.year} ${PROJECT.holder}`.toUpperCase();
+}
+
+function openCredits() {
+  renderCredits();
+  showScreen('credits', state);
+}
+
+function closeCredits() {
+  renderSettingsScreen();
+  showScreen('settings', state);
+}
+
+function handleCreditsKey(e) {
+  e.preventDefault();
+  // Escape (and Enter/Space, the "I'm done" keys everywhere else) go back to Settings.
+  if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') closeCredits();
 }
 
 // ─── Blocked-words editor (parent-facing free-text safety control) ──────────
@@ -1540,8 +2646,8 @@ function handleBlockWordsKey(e) {
   // typing mechanic (mirrors the name-entry field).
 }
 
-// ─── Act 6 — Text Worlds: the back-wall door entry/exit ─────────────────────
-// Entered from the select screen's door sub-state (state.doorFocused). Runs as a
+// ─── Act 6 — Text Worlds: the bonus act's entry/exit ────────────────────────
+// Entered from the select screen's bonus-act sub-state (state.wingIndex). Runs as a
 // parallel screen ('textworld') on the shared canvas, like the act cinematics —
 // the pattern engine (handleGameKey) is never involved. No survival timer is ever
 // started here, so the wing inherits zero time pressure (One Rule).
@@ -1557,9 +2663,272 @@ function enterTextWorld() {
 
 function returnToArcadeFromTextWorld() {
   TextWorldHub.stop();
-  state.doorFocused = true;   // land back on the door we came through
+  focusDoor(state, 'textworld');   // land back on the act page we came through
+  syncSelectHeading();
   showScreen('select', state);
   renderSelectScreen(state);
+}
+
+// ─── Act 7 — The Speedway: the second bonus act ─────────────────────────────
+// The exact analogue of enterTextWorld above: a parallel screen ('speedway') on
+// the shared canvas with its own hub, entered from that act's wall of cabinets.
+// The 25-level pattern engine (handleGameKey/buildPatterns) is never involved, and no
+// survival timer is ever started here — the wing inherits zero time pressure.
+//
+// The hub is imported LAZILY rather than statically, for one reason: this wing
+// is a bonus room, and a bonus room must never be able to take the whole game
+// down with it. On static hosting (tmack8001.github.io) a missing or 404'ing
+// js/speedway/* would abort main.js's module graph at load and brick all 25
+// levels; loaded on demand, a failure costs exactly one warm "still under
+// construction" card and the player walks straight back into the arcade. Same
+// silent-static-fallback posture as wordgen (security.md rule 6).
+let Speedway = null;          // the js/speedway/hub.js namespace, once loaded
+let speedwayLoading = false;  // a second Space while it loads must not re-enter
+
+// `trackId` is the cabinet the player walked up to on Act 7's wall (a track id
+// from js/speedway/tracks/*, or null when the act was entered through its door).
+// The hub is the wing's own chooser — this asks it, best-effort, to open standing
+// at the same machine; a hub build without that courtesy simply opens on its own
+// cursor, which is never a failure (feature-detected, silent fallback).
+let pendingTrackId = null;
+
+function enterSpeedway(trackId) {
+  if (speedwayLoading) return;
+  pendingTrackId = trackId || null;
+  stopAll();
+  if (Speedway) { startSpeedwayHub(); return; }
+  speedwayLoading = true;
+  showSpeedwayCard('speedway-loading');
+  // Load the hub AND the track registry together. The hub keeps its injected-registry
+  // shape (it falls back to a built-in TEST OVAL so the door never opens on an empty
+  // room), but a player must actually reach the real era tracks — without this the
+  // placeholder is the whole wing. Both are STATIC specifiers inside the dynamic
+  // import, so scripts/static-host-check.mjs crawls the subtree and a missing track
+  // file is caught by the gate rather than shipping as a live 404 (journal F26).
+  Promise.all([import('./speedway/hub.js'), import('./speedway/tracks/index.js')])
+    .then(([mod, tracksMod]) => {
+      speedwayLoading = false;
+      Speedway = mod;
+      try {
+        if (typeof mod.setTracks === 'function' && Array.isArray(tracksMod.TRACKS)) {
+          mod.setTracks(tracksMod.TRACKS);
+        }
+      } catch { /* a bad registry falls back to the hub's own placeholder, never a trap */ }
+      if (state.screen !== 'speedway') return;   // the player already walked out
+      startSpeedwayHub();
+    })
+    .catch(() => {
+      speedwayLoading = false;
+      if (state.screen !== 'speedway') return;
+      showSpeedwayCard('speedway-unbuilt');
+    });
+}
+
+function startSpeedwayHub() {
+  try {
+    document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+    state.screen = 'speedway';
+    if (typeof Speedway.focusTrack === 'function' && pendingTrackId) {
+      try { Speedway.focusTrack(pendingTrackId); } catch { /* never a trap */ }
+    }
+    Speedway.start($('invaders-canvas'), {
+      onExit: returnToArcadeFromSpeedway,   // ESC from the hub → back to its cabinet
+    });
+  } catch (err) {
+    // A wing that can't start is a disappointment, never a trap (the One Rule).
+    Speedway = null;
+    showSpeedwayCard('speedway-unbuilt');
+  }
+}
+
+// The two states the hub can't draw because it isn't up: warming up, and not
+// built on this build. Both live on #speedway-screen and both walk back out.
+function showSpeedwayCard(id) {
+  showScreen('speedway', state);
+  $('speedway-loading').classList.toggle('hidden', id !== 'speedway-loading');
+  $('speedway-unbuilt').classList.toggle('hidden', id !== 'speedway-unbuilt');
+}
+
+function returnToArcadeFromSpeedway() {
+  if (Speedway) Speedway.stop();
+  focusDoor(state, 'speedway', pendingTrackId);   // land back at the cabinet we came through
+  syncSelectHeading();
+  showScreen('select', state);
+  renderSelectScreen(state);
+}
+
+// ─── THE HARDWARE — the third bonus wing ────────────────────────────────────
+// Same shape as Act 6 and Act 7, and lazily imported for the same reason: a
+// bonus room must never be able to take the whole game down with it. On static
+// hosting a missing js/hardware/* would abort main.js's module graph at load and
+// brick all 25 levels; loaded on demand, a failure costs one warm card and the
+// player walks back into the arcade (journal F26, security.md rule 6).
+let Hardware = null;
+let hardwareLoading = false;
+let pendingStationId = null;
+
+function enterHardware(stationId) {
+  if (hardwareLoading) return;
+  pendingStationId = stationId || null;
+  stopAll();
+  if (Hardware) { startHardwareHub(); return; }
+  hardwareLoading = true;
+  showHardwareCard('hardware-loading');
+  import('./hardware/hub.js')
+    .then((mod) => {
+      hardwareLoading = false;
+      Hardware = mod;
+      if (state.screen !== 'hardware') return;   // the player already walked out
+      startHardwareHub();
+    })
+    .catch(() => {
+      hardwareLoading = false;
+      if (state.screen !== 'hardware') return;
+      showHardwareCard('hardware-unbuilt');
+    });
+}
+
+function startHardwareHub() {
+  try {
+    document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+    state.screen = 'hardware';
+    if (typeof Hardware.focusStation === 'function' && pendingStationId) {
+      try { Hardware.focusStation(pendingStationId); } catch { /* never a trap */ }
+    }
+    Hardware.start($('invaders-canvas'), {
+      onExit: returnToArcadeFromHardware,
+      onCard: collectStationCard,
+    });
+  } catch (err) {
+    Hardware = null;
+    showHardwareCard('hardware-unbuilt');
+  }
+}
+
+// A station hands over its guaranteed card the moment the machine wakes. The
+// rotation key is NAMESPACED ("hw:<station>") so it cannot collide with a level
+// key ("13") in the same string-keyed map — which is why this needed no save
+// schema change at all (docs/specs/hardware-wing.md §5.4.2).
+// Returns the REVEAL PAYLOAD the wing draws on the way out ({card,isNew,found,
+// total}), or null when this station has no cards of its own — in which case the
+// wing walks straight back to the wall, exactly as it did before cards existed.
+// Crediting still happens HERE, at wake, not at the reveal: the save must not
+// depend on the player sitting through a presentation (Act 6's TF-T1 lesson).
+function collectStationCard(stationId) {
+  if (!Hardware || typeof Hardware.guaranteedCardFor !== 'function') return null;
+  const key = `hw:${stationId}`;
+  let card = null;
+  try {
+    card = Hardware.guaranteedCardFor(stationId, Slots.collectedIds(), Slots.getCardRotation(key));
+  } catch { card = null; }
+  if (!card) return null;     // no station cards authored yet — never an error
+  let isNew = false;
+  try {
+    isNew = Slots.collectCardId(card.id);
+    Slots.bumpCardRotation(key);
+  } catch { /* a card that can't be saved is never a trap */ }
+  let prog = { found: 0, total: 0 };
+  try { prog = bankProgress('wing', Slots.collectedIds()); } catch { /* count is cosmetic */ }
+  return { card, isNew, found: prog.found, total: prog.total };
+}
+
+function showHardwareCard(id) {
+  showScreen('hardware', state);
+  $('hardware-loading').classList.toggle('hidden', id !== 'hardware-loading');
+  $('hardware-unbuilt').classList.toggle('hidden', id !== 'hardware-unbuilt');
+}
+
+function returnToArcadeFromHardware() {
+  if (Hardware) Hardware.stop();
+  focusDoor(state, 'hardware', pendingStationId);
+  syncSelectHeading();
+  showScreen('select', state);
+  renderSelectScreen(state);
+}
+
+// The bonus acts → their wings, keyed by the registry row's id and called with
+// the id of the machine the player picked on that act's wall (null when the act
+// is entered through its door). A third wing is a data row in cabinet-art.js's
+// BACK_WALL_DOORS plus one entry here.
+const DOOR_ENTRY = {
+  textworld: enterTextWorld,
+  speedway: enterSpeedway,
+  hardware: enterHardware,
+};
+
+// ─── Touch-device notice: this cabinet needs a keyboard ───────────────────
+//
+// Keystroke Kingdom teaches TOUCH TYPING on a physical keyboard. On a phone the
+// on-screen keyboard covers roughly half the viewport and hides the very thing
+// the player is meant to read, so the game is not playable there today (see
+// docs/ROADMAP.md §"Mobile & tablet support" for what a real port would take).
+//
+// This notice INFORMS, it never GATES — the One Rule holds even here: a player is
+// stopped only with joy, never punishment. Two deliberate properties:
+//   1. Detection is capability-based (`pointer: coarse` + `hover: none`), never UA
+//      sniffing — UA strings lie and every sniff list rots.
+//   2. It self-dismisses on the first real keydown, because a keypress PROVES a
+//      keyboard is attached. An iPad with a keyboard case, a Chromebook, or a
+//      touchscreen laptop therefore sees it for one keystroke and never again —
+//      no allowlist to maintain, and we never wrongly lock out a device that works.
+function isTouchPrimaryDevice() {
+  if (typeof window.matchMedia !== 'function') return false;
+  try {
+    return (
+      window.matchMedia('(pointer: coarse)').matches &&
+      window.matchMedia('(hover: none)').matches
+    );
+  } catch {
+    return false; // a browser without these queries gets the normal experience
+  }
+}
+
+let keyboardNoticeDismissed = false;
+
+function dismissKeyboardNotice() {
+  if (keyboardNoticeDismissed) return;
+  keyboardNoticeDismissed = true;
+  const el = document.getElementById('keyboard-notice');
+  if (el) el.classList.add('hidden');
+}
+
+function initKeyboardNotice() {
+  if (!isTouchPrimaryDevice()) return; // desktop path is byte-identical to before
+  const el = document.getElementById('keyboard-notice');
+  if (!el) return;
+  el.classList.remove('hidden');
+  // A real physical keypress is the proof we want; capture so it fires before any
+  // screen handler can stopPropagation, and once so it costs nothing afterwards.
+  document.addEventListener('keydown', dismissKeyboardNotice, { capture: true, once: true });
+}
+
+// The WOPR/joshua bypass is no longer only a dev shortcut — it is the ONLY way to
+// reach Act 6 and Act 7 before Level 25, so real play happens behind it. But typing it
+// on the TITLE screen skips name entry, so no saved game exists, and everything that
+// persists then commits to nothing: the secret WarGames card never lands, and Act 7's
+// ghost, odometer and lap count all evaporate (the wing said "never driven" after three
+// laps). docs/ROADMAP.md had filed this as "fine as a dev path, revisit only if it
+// becomes a real player path" — it became one.
+//
+// So: entering the bypass guarantees a game to write into. If one already exists we use
+// it untouched; otherwise we create one under the default name, exactly as a first-time
+// player's first name-confirm would. Nothing is overwritten, and a player who later
+// names themselves renames this game rather than getting a second one.
+function ensureGameForBypass() {
+  try {
+    // `getActive()` returns the active slot's INDEX, and **index 0 is falsy**.
+    // Written as `if (Slots.getActive()) return`, this guard failed for slot 0 —
+    // which is every family's FIRST save, i.e. the single most common case in the
+    // game. Confirmed by a playtest lane, 2026-09-13, from a real cold open: name
+    // yourself, then type the documented `joshua` easter egg the game itself
+    // rewards you for finding, and you silently get a SECOND slot with the same
+    // name. On reload the picker shows two identical rows and the cursor defaults
+    // to the empty orphan, so Space resumes the wrong one and the collected card
+    // is gone. Not a punishment in the One Rule sense, but a silent progress fork
+    // a family could neither explain nor undo. Compare against null explicitly.
+    if (Slots.getActive() !== null) return;
+    Slots.createSlot(settings.playerName || 'Player One');
+  } catch { /* storage refused — the bypass still works, it just won't persist */ }
 }
 
 document.addEventListener('keydown', (e) => {
@@ -1569,9 +2938,10 @@ document.addEventListener('keydown', (e) => {
       // Rows = one per saved game + a trailing "＋ NEW GAME" row (index == count).
       // Navigate ↑/↓ (or number keys for the first nine games); Space/Enter
       // resumes a game or, on the NEW GAME row, starts one; N = new game; X =
-      // erase highlighted game (Y/N confirm); C = browse its cards; Escape → attract.
+      // erase highlighted game (Y/N confirm); C = browse its cards; R = rename it
+      // (the only rename path); Escape → attract, adopting the highlighted game.
       e.preventDefault();
-      const slots = Slots.listSlots();
+      const slots = pickerSlots();
       const rows = slots.length + 1;          // +1 for the NEW GAME row
       const newRow = slots.length;            // index of the NEW GAME row
       let sel = state.slotsSelected;
@@ -1581,7 +2951,7 @@ document.addEventListener('keydown', (e) => {
         // Only Y erases; N or ANY other key backs out — never trap the child.
         if ((e.key === 'y' || e.key === 'Y') && sel < slots.length) Slots.eraseSlot(sel);
         state.slotsEraseConfirm = false;
-        const after = Slots.listSlots();
+        const after = pickerSlots();
         if (state.slotsSelected > after.length) state.slotsSelected = after.length;
         renderSlotsScreen(state, after);
         break;
@@ -1622,25 +2992,34 @@ document.addEventListener('keydown', (e) => {
         }
       } else if (e.key === 'c' || e.key === 'C') {
         if (sel < slots.length) showCollectionScreen(sel);
+      } else if (e.key === 'r' || e.key === 'R') {
+        if (sel < slots.length) startRenameFlow(sel);
       } else if (e.key === 'Escape') {
         // Back to the attract title (settings via Tab, WOPR phrases, etc.).
-        applyLevelTheme(1);
-        state.coinInserted = false;
-        showScreen('title', state);
-        $('insert-coin').classList.remove('hidden');
-        $('reboot-hint').classList.remove('hidden');
-        $('settings-hint').classList.remove('hidden');
-        $('name-setup').classList.add('hidden');
-        $('wopr-text').textContent = '';
+        // The HIGHLIGHTED game becomes the active one, so whatever is played next —
+        // the WOPR shortcut included — is credited to the game the player last
+        // pointed at (levels/onboarding.md §Which game is playing). A Level 11 win
+        // was once credited to the previously-resumed game this way. On the NEW
+        // GAME row the active game is left as it was.
+        if (sel < slots.length) {
+          Slots.setActive(sel);
+          syncActiveIdentity();
+        }
+        showAttractTitle();
       }
       break;
     }
 
     case 'collection':
-      // Read-only card gallery. Any of Escape/Space/Enter returns to the picker.
+      // Read-only card gallery. Any of Escape/Space/Enter returns to the picker;
+      // the arrow/page/home/end keys scroll the shelves, because the shelves are
+      // taller than the screen and this is a keyboard-first game — a child should
+      // never need a mouse to see the bottom of her own collection.
       e.preventDefault();
       if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') {
         showSlotsScreen();
+      } else {
+        scrollCollection(e.key);
       }
       break;
 
@@ -1658,7 +3037,15 @@ document.addEventListener('keydown', (e) => {
           e.preventDefault();
           break;
         }
-        if (e.key === ' ' || e.key === 'Enter') {
+        if ((e.key === ' ' || e.key === 'Enter') && Slots.anySlotExists()) {
+          // Saved games exist: the picker is the front door, never name entry —
+          // which would rename whichever game is active (levels/onboarding.md
+          // §The arcade from READY). Name entry stays for a brand-new machine.
+          e.preventDefault();
+          secretBuffer = '';
+          Audio.coin();
+          showSlotsScreen();
+        } else if (e.key === ' ' || e.key === 'Enter') {
           e.preventDefault();
           state.coinInserted = true;
           secretBuffer = '';
@@ -1667,14 +3054,14 @@ document.addEventListener('keydown', (e) => {
           $('insert-coin').classList.add('hidden');
           $('reboot-hint').classList.add('hidden');
           $('settings-hint').classList.add('hidden');
+          $('name-label').textContent = NAME_LABEL_NEW;
+          $('name-confirm-verb').textContent = 'TO START';
           $('name-setup').classList.remove('hidden');
           // Prefill from settings.playerName, then select it so the first
           // typed character natively overwrites the whole default (dimmed
           // "ready to be overwritten" behavior — onboarding.md §Name Entry).
           // Backspace clears the selection normally; an empty confirm keeps it.
-          $('player-name-input').value = settings.playerName || '';
-          $('player-name-input').focus();
-          $('player-name-input').select();
+          prefillNameField(settings.playerName || '');
         } else if (e.key === 'r' && secretBuffer === '') {
           e.preventDefault();
           location.reload();
@@ -1689,15 +3076,14 @@ document.addEventListener('keydown', (e) => {
             secretBuffer = '';
             $('wopr-text').textContent = '';
             Audio.start();
-            // Secret WarGames card into the active game's collection (no-op if
-            // no game is active yet — the dev bypass before a slot is chosen).
+            ensureGameForBypass();   // so the card — and Act 7's ghosts — have somewhere to land
             Slots.collectCardId(WARGAMES_CARD_ID);
             // WOPR is the dev/parent bypass: every cabinet is selectable,
             // regardless of saved progress.
             state.selectBypass = true;
             state.selectedLevel = 1;
-            renderSelectScreen(state);
-            showScreen('select', state);
+            syncActiveIdentity();
+            showSelect();
           } else if (EGGS[secretBuffer]) {
             e.preventDefault();
             showEggResponse(EGGS[secretBuffer]);
@@ -1707,18 +3093,27 @@ document.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
           const input = $('player-name-input').value.trim().toUpperCase();
-          const name = input || 'PLAYER ONE';
+          let name = input || 'PLAYER ONE';
+          // The picker's labelled RENAME: the ONLY path that changes a saved
+          // game's name. It returns to the picker, not into play.
+          if (state.renameSlot !== null) {
+            finishRename(name);
+            break;
+          }
           // Resolve which save this name belongs to:
           //   • a pending NEW GAME (from the slot picker) → append a new game,
-          //   • an active game being renamed (Escape-from-ready re-entry) → rename,
           //   • genuine first-time player (no games yet) → create the first game,
+          //   • otherwise an ACTIVE game exists and this is NOT a rename: the name
+          //     field must never rename it silently (that is how DAD became WOPR,
+          //     2026-10-30). Every route from a saved game now skips name entry, so
+          //     this is defensive — keep the game's own name and write nothing.
           //   • WOPR dev bypass into an existing machine with no active game →
           //     ephemeral: set the name only, persist nothing.
           if (state.pendingNewGame) {
             Slots.createSlot(name);
             state.pendingNewGame = false;
           } else if (Slots.getActive() !== null) {
-            Slots.setActiveName(name);
+            name = Slots.activeName() || name;
           } else if (!Slots.anySlotExists()) {
             Slots.createSlot(name);
           }
@@ -1731,6 +3126,16 @@ document.addEventListener('keydown', (e) => {
           applyLevelTheme(state.level);
           Audio.start();
           showScreen('ready', state);
+        } else if (e.key === 'Escape' && state.renameSlot !== null) {
+          // Backing out of RENAME: name unchanged, back to the picker.
+          e.preventDefault();
+          finishRename(null);
+        } else if (e.key === 'Escape' && state.pendingNewGame && Slots.anySlotExists()) {
+          // Backing out of NEW GAME: nothing created, back where it was started.
+          e.preventDefault();
+          $('name-label').textContent = NAME_LABEL_NEW;
+          $('name-confirm-verb').textContent = 'TO START';
+          showSlotsScreen();
         } else if (e.key === 'Escape') {
           e.preventDefault();
           state.coinInserted = false;
@@ -1754,24 +3159,29 @@ document.addEventListener('keydown', (e) => {
         }
       } else if (e.key === 'Escape') {
         e.preventDefault();
-        applyLevelTheme(1);
-        showScreen('title', state);
-        state.coinInserted = true;
-        $('insert-coin').classList.add('hidden');
-        $('name-setup').classList.remove('hidden');
-        $('player-name-input').focus();
-        $('player-name-input').select(); // ready to be overwritten (see title-branch)
+        secretBuffer = '';
+        if (Slots.getActive() !== null) {
+          // A saved game: Escape reaches the arcade (levels/onboarding.md §The
+          // arcade from READY). It used to re-open name entry, where typing +
+          // Return silently renamed this game — renaming is now the picker's R.
+          showArcadeFromReady();
+        } else {
+          // No saved game to protect (storage refused, or the ephemeral WOPR
+          // bypass): the old path back to the name field.
+          applyLevelTheme(1);
+          showNameEntry(NAME_LABEL_NEW, settings.playerName || '');
+        }
       } else if (e.key.length === 1 && e.key.match(/[a-z]/i)) {
         secretBuffer += e.key.toLowerCase();
         if (SECRET_PHRASES.includes(secretBuffer)) {
           e.preventDefault();
           secretBuffer = '';
           Audio.start();
+          ensureGameForBypass();   // so the card — and Act 7's ghosts — have somewhere to land
           Slots.collectCardId(WARGAMES_CARD_ID); // secret WarGames card
           state.selectBypass = true; // WOPR dev/parent bypass — unlock all cabinets
           state.selectedLevel = 1;
-          renderSelectScreen(state);
-          showScreen('select', state);
+          showSelect();
         } else if (!SECRET_PHRASES.some(p => p.startsWith(secretBuffer))) {
           secretBuffer = '';
         }
@@ -1819,6 +3229,7 @@ document.addEventListener('keydown', (e) => {
         e.preventDefault();
         state.paused = true;
         pauseSurvivalTimer();
+        clearKeyBeatCaption();   // the caption never sits on the pause menu
         $('pause-overlay').classList.remove('hidden');
       } else {
         handleGameKey(e);
@@ -1834,8 +3245,7 @@ document.addEventListener('keydown', (e) => {
         $('gameover-overlay').classList.add('hidden');
         stopAll();
         state.selectedLevel = state.level;
-        renderSelectScreen(state);
-        showScreen('select', state);
+        showSelect();
       }
       break;
 
@@ -1847,11 +3257,14 @@ document.addEventListener('keydown', (e) => {
       handleBlockWordsKey(e);
       break;
 
+    case 'credits':
+      handleCreditsKey(e);
+      break;
+
     case 'victory':
       e.preventDefault();
       clearTimeout(state.victoryTimer);
-      state.screen = 'complete';
-      $('complete-overlay').classList.remove('hidden');
+      showCompleteOverlay();
       break;
 
     case 'complete':
@@ -1878,8 +3291,7 @@ document.addEventListener('keydown', (e) => {
           // Free play never triggers act cinematics or level advancement —
           // it always returns to the arcade so the player can hop cabinets.
           state.selectedLevel = state.level;
-          renderSelectScreen(state);
-          showScreen('select', state);
+          showSelect();
         } else if (state.level === 5) {
           // Mystery cabinet cinematic before entering Act 2
           document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
@@ -1890,7 +3302,7 @@ document.addEventListener('keydown', (e) => {
             renderReadyScreenWithSurvivalTag();
             applyLevelTheme(state.level);
             showScreen('ready', state);
-          });
+          }, { skippable: state.firstClear === false });
         } else if (state.level === 10) {
           // Basement cinematic before entering Act 3
           document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
@@ -1901,7 +3313,7 @@ document.addEventListener('keydown', (e) => {
             renderReadyScreenWithSurvivalTag();
             applyLevelTheme(state.level);
             showScreen('ready', state);
-          });
+          }, { skippable: state.firstClear === false });
         } else if (state.level === 15) {
           // Command Center cinematic before entering Act 4
           document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
@@ -1912,7 +3324,7 @@ document.addEventListener('keydown', (e) => {
             renderReadyScreenWithSurvivalTag();
             applyLevelTheme(state.level);
             showScreen('ready', state);
-          });
+          }, { skippable: state.firstClear === false });
         } else if (state.level === 20) {
           // Full Circle cinematic before entering Act 5
           document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
@@ -1923,7 +3335,7 @@ document.addEventListener('keydown', (e) => {
             renderReadyScreenWithSurvivalTag();
             applyLevelTheme(state.level);
             showScreen('ready', state);
-          });
+          }, { skippable: state.firstClear === false });
         } else if (LEVELS[state.level + 1]) {
           state.level++;
           renderReadyScreenWithSurvivalTag();
@@ -1948,24 +3360,27 @@ document.addEventListener('keydown', (e) => {
       }
       break;
 
+    // The act cinematics. Each module decides what a key means (first viewing:
+    // no skipping; replay: Space/Escape skip; title card: Space only) — main.js
+    // just hands it the key. A HELD key's auto-repeat is never a decision.
     case 'mystery':
       e.preventDefault();
-      Mystery.confirm();
+      if (!e.repeat) Mystery.confirm(e.key);
       break;
 
     case 'basement':
       e.preventDefault();
-      Basement.confirm();
+      if (!e.repeat) Basement.confirm(e.key);
       break;
 
     case 'commandcenter':
       e.preventDefault();
-      CommandCenter.confirm();
+      if (!e.repeat) CommandCenter.confirm(e.key);
       break;
 
     case 'fullcircle':
       e.preventDefault();
-      FullCircle.confirm();
+      if (!e.repeat) FullCircle.confirm(e.key);
       break;
 
     case 'textworld':
@@ -1975,10 +3390,29 @@ document.addEventListener('keydown', (e) => {
       TextWorldHub.handleKey(e);
       break;
 
+    case 'speedway':
+      // Act 7 The Speedway. Same shape as Act 6: the hub owns Escape internally
+      // (track → chooser → arcade); every other key is the wing's input.
+      e.preventDefault();
+      if (Speedway && Speedway.isActive()) { Speedway.handleKey(e); break; }
+      // The hub isn't up — either still loading, or not built on this build. On
+      // the "still building it" card ANY key walks back out to the arcade; while
+      // it's still loading, Escape does. Never a dead end (the One Rule).
+      if (!speedwayLoading || e.key === 'Escape') returnToArcadeFromSpeedway();
+      break;
+
+    case 'hardware':
+      // THE HARDWARE. Same shape as Acts 6 and 7: the hub owns Escape internally
+      // (station → wall → arcade); every other key is the wing's input.
+      e.preventDefault();
+      if (Hardware && Hardware.isActive()) { Hardware.handleKey(e); break; }
+      if (!hardwareLoading || e.key === 'Escape') returnToArcadeFromHardware();
+      break;
+
     case 'select':
       e.preventDefault();
       if (e.key === 'f' || e.key === 'F') {
-        if (state.doorFocused) break; // free play doesn't apply at the door
+        if (focusedDoor(state)) break; // free play doesn't apply in a bonus act
         state.freePlay = !state.freePlay;
         renderSelectScreen(state);
       } else if (e.key >= '1' && e.key <= '5') {
@@ -1992,25 +3426,33 @@ document.addEventListener('keydown', (e) => {
       } else if (e.key === 'ArrowDown') {
         navigateAct(state, 1);
       } else if (e.key === 'Enter' || e.key === ' ') {
-        if (state.doorFocused) { enterTextWorld(); break; }
+        const picked = focusedWingEntry(state);
+        if (picked) {
+          const enterWing = DOOR_ENTRY[picked.wing.id];
+          if (enterWing) enterWing(picked.entry && picked.entry.id);
+          break;
+        }
         // Guard: never enter a locked cabinet (belt-and-suspenders — the
         // cursor can't normally land on one, but the WOPR bypass or a stale
         // selection shouldn't slip a locked level through).
         if (isLevelLocked(state, state.selectedLevel)) break;
         state.level = state.selectedLevel;
-        state.coinInserted = true;
-        showScreen('title', state);
-        $('insert-coin').classList.add('hidden');
-        $('name-setup').classList.remove('hidden');
-        $('player-name-input').value = settings.playerName || '';
-        setTimeout(() => {
-          $('player-name-input').focus();
-          $('player-name-input').select(); // ready to be overwritten (see title-branch)
-        }, 0);
+        if (Slots.getActive() !== null) {
+          // A saved game: straight to READY, never through name entry (which
+          // would rename it — levels/onboarding.md §The arcade from READY).
+          showReadyForActiveGame();
+        } else {
+          applyLevelTheme(1);
+          showNameEntry(NAME_LABEL_NEW, settings.playerName || '');
+        }
       } else if (e.key === 'Escape') {
         state.freePlay = false;
-        state.doorFocused = false;   // leaving the select screen clears the door sub-state
-        showScreen('title', state);
+        clearDoorFocus(state);       // leaving the select screen clears the bonus-act sub-state
+        // The ordinary route (a saved game, no WOPR) came from the picker side of
+        // the house, so it goes back there; the WOPR route goes back to a CLEAN
+        // attract title (it used to reveal a still-live name field).
+        if (!state.selectBypass && Slots.anySlotExists()) showSlotsScreen();
+        else showAttractTitle();
       }
       break;
   }
@@ -2030,6 +3472,10 @@ createStars();
 // Slot 1 on the first name confirm.
 (function boot() {
   Slots.ensureMigrated(settings.playerName);
+  // Tell a touch-only visitor this cabinet wants a keyboard — informational only,
+  // never a gate, and gone the moment a real key proves one is attached.
+  initKeyboardNotice();
+  initNameField();
   // One-time wordgen health probe — fire-and-forget, never awaited; on static
   // hosting this fails fast once and wordgen stays silently dormant.
   initWordgen();

@@ -66,7 +66,7 @@ into a full-library rebuild:
    tooling debt: add the filter to the script (you may edit docs/screenshots/
    capture scripts for filter support only) or report it — never regenerate 30
    images to update 1. Run captures on your own static server
-   (`python3 -m http.server <port> --directory <repo>` — NEVER `.dev-url`; pick a
+   (`python3 -m http.server <port> --bind 127.0.0.1 --directory <repo>` — NEVER `.dev-url`; pick a
    port in 8200-8299) with `DEV_URL=http://127.0.0.1:<port>`. Capture scripts fail
    loudly — a non-zero exit is a finding, not something to swallow.
 4. If pages were added/removed or any `code:` field changed: regenerate

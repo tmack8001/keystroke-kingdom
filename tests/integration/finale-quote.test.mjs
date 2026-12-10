@@ -7,7 +7,7 @@
 //   - product.md §5 (full-keyboard mastery) + §Word Length: L25 is the "true entire
 //        keyboard unlocked" level; the coda is the last typed moment and covers A–Z,
 //        and EXPERIENCE ("ages with the player") gates how much a player earns.
-//   - CLAUDE.md §"The One Rule": a level that won't end is a One Rule violation —
+//   - AGENTS.md §"The One Rule": a level that won't end is a One Rule violation —
 //        winnability is never traded away; the coda gate must always CLEAR.
 //   - js/keyboard-story.js + js/finale-quote.js + js/main.js §startCoda /
 //        handleGameKey codaPending gate: L25 plays its normal pool to the traditional

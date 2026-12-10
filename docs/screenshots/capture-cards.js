@@ -13,7 +13,7 @@
 //
 // ── THE MODEL THIS SCRIPT NOW TARGETS (rebuilt 2026-07-19) ────────────────
 // history-cards.js is no longer a one-card-per-level OBJECT. It is a FLAT
-// ARRAY (js/history-cards.js `HISTORY_CARDS`): 55 entries = 54 POOLED cards
+// ARRAY (js/history-cards.js `HISTORY_CARDS`): 60 entries = 59 POOLED cards
 // (each carrying its EARLIEST-typeable `level`) + 1 SECRET card (`joshua`,
 // `level: null`, `secret: true`). A single level now hides a POOL of several
 // cards, and each play surfaces exactly ONE guaranteed card, chosen by the
@@ -34,12 +34,24 @@
 // localStorage at game start, so writing kk-slots just before the final
 // "start the game" keypress is sufficient — no game code is touched.
 //
-// GUARANTEED, NOT PROBABILISTIC (journal L4): every one of the 54 POOLED
+// GUARANTEED, NOT PROBABILISTIC (journal L4): every one of the 59 POOLED
 // cards MUST produce a screenshot of ITS OWN card, or the script exits
 // non-zero. The expected set is derived from the live data
-// (`HISTORY_CARDS.filter(c => !c.secret)`), never a stale literal — that
-// stale literal (the old `CARD_LEVELS` list + `Object.keys()`) is exactly
-// what broke this script at the 2026-07-19 model rebuild.
+// (`HISTORY_CARDS.filter(c => !c.secret)`), never a stale literal.
+//
+// ⚠️ READ THIS BEFORE REPORTING THIS SCRIPT AS BROKEN. The sentence below
+// describes a bug that was FIXED on 2026-07-28. It is history, not a
+// description of the code you are looking at. Two separate doc-audit passes
+// (2026-09-11 and 2026-09-13) have now read it as a present-tense defect and
+// reported this script as broken; both times it was verified WORKING by
+// actually running it (`node docs/screenshots/capture-cards.js L13` →
+// exit 0, 6/6 cards, zero console errors). If you believe it is broken, RUN
+// IT FIRST — a comment describing a past failure is not evidence of a
+// current one.
+//
+//   HISTORICAL: before 2026-07-28 this script used a stale `CARD_LEVELS`
+//   literal and `Object.keys()` over what became an array at the 2026-07-19
+//   model rebuild, which is what broke it then. Neither is in the code now.
 //
 // THE SECRET CARD (`joshua`, level: null) is NOT reachable via any
 // level-complete overlay — it is collected by typing a magic word (wopr /
@@ -50,7 +62,7 @@
 // per-level-overlay contract).
 //
 // Usage:
-//   python3 -m http.server 8801 --directory /Users/trevormack/dev/keystroke-kingdom
+//   python3 -m http.server 8801 --bind 127.0.0.1 --directory .
 //   DEV_URL=http://127.0.0.1:8801 node docs/screenshots/capture-cards.js
 //   # optional filter — capture only specific card ids or levels:
 //   DEV_URL=http://127.0.0.1:8801 node docs/screenshots/capture-cards.js ada-lovelace,pixel
@@ -87,7 +99,7 @@ const STALL_TIMEOUT_MS = 8000;
 // for a few tokens than the literal character the engine's keydown handler
 // expects. Typing the glyph itself would never match `expected`.
 function displayGlyphToToken(display) {
-  if (display === '?') return ';';
+  if (display === '?' || display === ';') return ';'; // old glyph '?' OR the shown ';'
   if (display === '␣') return ' ';
   if (display === '⌫') return 'Backspace';
   return display;

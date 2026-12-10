@@ -6,7 +6,7 @@
 // together, which is exactly what this second capture verifies).
 //
 // Usage:
-//   python3 -m http.server 8190 --directory /Users/trevormack/dev/keystroke-kingdom
+//   python3 -m http.server 8190 --bind 127.0.0.1 --directory .
 //   DEV_URL=http://127.0.0.1:8190 node docs/screenshots/capture-freeplay.js
 //   DEV_URL=http://127.0.0.1:8190 node docs/screenshots/capture-freeplay.js adventure
 //
@@ -61,7 +61,7 @@ fs.mkdirSync(OUT_DIR, { recursive: true });
           return el ? el.textContent : null;
         });
         if (!display) break;
-        const token = display === '␣' ? 'Space' : (display === '⌫' ? 'Backspace' : (display === '?' ? ';' : display));
+        const token = display === '␣' ? 'Space' : (display === '⌫' ? 'Backspace' : ((display === '?' || display === ';') ? ';' : display));
         await page.keyboard.press(token, { delay: 5 });
         await page.waitForTimeout(120);
       }
@@ -124,7 +124,7 @@ fs.mkdirSync(OUT_DIR, { recursive: true });
           return el ? el.textContent : null;
         });
         if (!display) break;
-        const token = display === '␣' ? 'Space' : (display === '⌫' ? 'Backspace' : (display === '?' ? ';' : display));
+        const token = display === '␣' ? 'Space' : (display === '⌫' ? 'Backspace' : ((display === '?' || display === ';') ? ';' : display));
         await page.keyboard.press(token, { delay: 5 });
         await page.waitForTimeout(120);
       }

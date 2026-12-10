@@ -1,3 +1,13 @@
+---
+paths:
+  - "js/themes/breakout.js"
+  - "js/themes/invaders.js"
+  - "js/themes/pacman.js"
+  - "js/themes/fighter.js"
+  - "js/themes/joust.js"
+  - "js/mystery.js"
+---
+
 # Act 1 — The Arcade (Levels 1–5)
 
 *Covers Levels 1–5 (keys J F D K S L A ; G H — the full home row) and the Mystery Beat.
@@ -46,19 +56,20 @@ design rules) moved to [`onboarding.md`](onboarding.md) on 2026-07-12.*
 - **Palette:** Black, yellow, blue, red/pink/cyan/orange (ghost colors)
 - **Music:** Waka-waka energy — playful, looping. Lyria prompt: *"bright bubbly chiptune loop, chomping rhythm, four-color fun — joyful and slightly frantic"*
 - **Content:** Still pattern drills — no real words yet (J F D K S L has no vowel, so nothing is spellable). But it's the fullest pattern level so far: both ring fingers now in play, six keys across both hands in call-and-response rhythm.
+- **Cards are a SEPARATE constraint from words** *(added 2026-09-15)*: the sentence above is about the WORD bank — what a child READS — and it is still true. It was being cited to conclude Levels 1–3 could hold no history CARD either, which does not follow: a card's moment word need only be **typeable and citable**, never an English word. The bank had already accepted `\o/`, `386` and `56k`. Levels 1–3 now carry `jf` (the bumps on F and J), `jdk` (Java) and `ls` (the Unix list command) — three tokens, no vowels, no real words. See `research/computing-history-moments.md` §SUPERSEDED.
 - **Narrative beat:** The arcade floor gets a little brighter. The signs on the walls are still just shapes — but not for long.
 
 ---
 
 ### Level 4 — A & the Eighth Key
-- **New keys:** A (left pinky), ; (right pinky — never called "semicolon")
+- **New keys:** A (left pinky), ; (right pinky — the glyph `;` is shown; the WORD "semicolon" is withheld until Level 13 teaches it)
 - **Game:** Galaga — Namco, 1981
 - **Era:** 1981
 - **Graphic quality:** 8+ colors. Rainbow alien formations, starfield depth, multi-frame animation. The biggest visual step yet in Act 1 — sprites have color variety, formations have geometry. The screen feels alive.
 - **Palette:** Deep space black, with colorful bug sprites in red, blue, yellow, green, white
 - **Music:** Fast, cosmic, staccato. Formation patterns in the music mirror the alien grids. Lyria prompt: *"upbeat space chiptune, staccato burst rhythms, rising arpeggios — the sound of precision at speed"*
 - **Content:** Full home row unlocked, and A is the vowel that changes everything: **dad, sad, fad, lad, ads, lads, lass, flask, falls, dads, asks, salad**
-- **The eighth key:** Never "semicolon." The right pinky finally has a home. *"Press the eighth key — the one your right pinky has been waiting for."*
+- **The eighth key:** A mystery key the game teaches — the WORD "semicolon" is withheld until Level 13 teaches its name (see [act3.md](act3.md)); its code meaning waits for the Level 20 terminal (see [act4.md](act4.md)). The `;` GLYPH is shown on the prompt and keyboard guide like any other key *(Trevor, 2026-10-30; the prompt used to stand a `?` in for it)*. INV-29 checks the word in an allowlisted set of surfaces, never the glyph. Nothing about the name changes at Level 4. The right pinky finally has a home. *"Press the eighth key — the one your right pinky has been waiting for."*
 - **The first real word:** Three levels of pure pattern drills pay off here — the instant A lands, the letters on screen aren't just a rhythm anymore, they're a word the player can actually read. That's the double win the whole word bank system is built around, and it belongs to Level 4, not Level 3.
 - **Completion:** The Mystery Cabinet, dark in the corner, begins to glow.
 - **Narrative beat:** You played four cabinets. Something in the back of the arcade noticed.

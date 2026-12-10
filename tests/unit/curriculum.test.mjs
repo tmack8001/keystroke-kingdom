@@ -1,6 +1,6 @@
 // Enforces: INV-14, INV-15, INV-16, INV-17, INV-18, INV-19, INV-35
 // Source docs: .claude/rules/levels.md (25-level assignment + word-bank tables),
-// CLAUDE.md §Levels, §Word Bank Principle, §Arcade Cabinet Rule.
+// AGENTS.md §Levels, §Word Bank Principle, §Arcade Cabinet Rule.
 //
 // Doctrine (docs/testing/STRATEGY.md §2): expected values are derived from the
 // design docs or computed over the game's own data — never copied out of engine
@@ -20,12 +20,12 @@ import { LEVELS, FINGER_MAP, KEY_REACH } from '../../js/levels.js';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Fixture — transcribed verbatim from .claude/rules/levels.md
-// "## Complete Game Assignment Table" and CLAUDE.md "### Levels", 2026-07-12.
+// "## Complete Game Assignment Table" and AGENTS.md "### Levels", 2026-07-12.
 // This table is the test's SOURCE OF TRUTH; the assertions below check that
 // js/levels.js and js/themes/index.js agree with it — never the reverse.
 // ─────────────────────────────────────────────────────────────────────────
 
-// Level -> new keys taught at that level (levels.md per-act tables / CLAUDE.md
+// Level -> new keys taught at that level (levels.md per-act tables / AGENTS.md
 // §Levels quick table). The eighth key is transcribed as ';' — never called
 // "semicolon" in any player-facing string, but that is a content rule (INV-29,
 // static lane), not this fixture's concern.
@@ -102,7 +102,7 @@ const DOC_THEME_MODULE = {
 const ALL_LEVEL_NUMS = Array.from({ length: 25 }, (_, i) => i + 1);
 const VOWELS = new Set(['a', 'e', 'i', 'o', 'u']);
 
-// Token contract (CLAUDE.md "Engine input contract"): lowercase chars/digits/
+// Token contract (AGENTS.md "Engine input contract"): lowercase chars/digits/
 // symbols, uppercase A-Z = Shift+letter (exact-case, needs Shift unlocked), ' ',
 // 'Backspace'. Given a level's cumulative `keys` set, compute which raw tokens
 // are legal to appear in that level's pools.
@@ -163,7 +163,7 @@ describe('INV-14 — curriculum: 25 levels, new-key progression matches levels.m
     const uniq = new Set(all);
     assert.equal(all.length, uniq.size, 'no key should be introduced as "new" more than once across levels');
 
-    // The full taught keyboard per CLAUDE.md's level table: 26 letters + 10
+    // The full taught keyboard per AGENTS.md's level table: 26 letters + 10
     // digits + 8 symbol keys (; - = [ ] \ ` ') + Shift + Space + Backspace.
     const expectedLetters = 'abcdefghijklmnopqrstuvwxyz'.split('');
     const expectedDigits = '0123456789'.split('');
@@ -172,7 +172,7 @@ describe('INV-14 — curriculum: 25 levels, new-key progression matches levels.m
     const expectedAll = [...expectedLetters, ...expectedDigits, ...expectedSymbols, ...expectedSpecial];
 
     assert.deepEqual([...uniq].sort(), [...new Set(expectedAll)].sort(),
-      'union of newKeys should equal the full taught keyboard from CLAUDE.md');
+      'union of newKeys should equal the full taught keyboard from AGENTS.md');
   });
 });
 
@@ -186,7 +186,7 @@ describe('INV-15 — levels 1-3: key sets contain no vowel, so pools are vowel-f
     test(`level ${n}'s unlocked key set has no vowel (a/e/i/o/u)`, () => {
       const hasVowel = LEVELS[n].keys.some(k => VOWELS.has(k));
       assert.equal(hasVowel, false,
-        `level ${n} keys ${JSON.stringify(LEVELS[n].keys)} must contain no vowel per CLAUDE.md Word Bank Principle`);
+        `level ${n} keys ${JSON.stringify(LEVELS[n].keys)} must contain no vowel per AGENTS.md Word Bank Principle`);
     });
 
     test(`level ${n}'s intro+pool tokens contain no vowel character (pattern drills only, nothing spellable)`, () => {
@@ -232,7 +232,7 @@ describe('INV-16 — every level pool token is within that level\'s cumulative u
 // block below, which computes uniqueness over real imported module objects
 // rather than names).
 // ═══════════════════════════════════════════════════════════════════════
-describe('INV-17 — cabinet rule: no game/theme reused across levels (CLAUDE.md §Arcade Cabinet Rule)', () => {
+describe('INV-17 — cabinet rule: no game/theme reused across levels (AGENTS.md §Arcade Cabinet Rule)', () => {
   test('doc fixture itself names 25 distinct games (no title assigned to two levels)', () => {
     const names = ALL_LEVEL_NUMS.map(n => DOC_GAMES[n].game);
     const uniq = new Set(names);
@@ -260,7 +260,7 @@ describe('INV-18 — level 4 pool contains real readable words (product.md "doub
       'level 4 pool should contain at least one multi-char sequence using a vowel (a spellable word)');
   });
 
-  // product.md §Level Structure / §Word Progression and CLAUDE.md §Levels both
+  // product.md §Level Structure / §Word Progression and AGENTS.md §Levels both
   // name-check specific level-4 words as the guaranteed "double win" examples:
   // dad, sad, fad, lad, ads, lads, lass, flask, falls. The doc guarantees these
   // exact words, so asserting their literal presence (joined from the token
@@ -293,7 +293,7 @@ describe('INV-19 — FINGER_MAP/KEY_REACH cover every taught key; geometry singl
   // looks up a literal 'Shift' in FINGER_MAP — it detects the uppercase-letter
   // token form (/^[A-Z]$/) FIRST and renders "HOLD SHIFT, THEN THE LETTER"
   // before ever consulting FINGER_MAP. A bare 'Shift' keydown is also never an
-  // `expectedKey` on its own (CLAUDE.md: pure modifier keydowns are ignored
+  // `expectedKey` on its own (AGENTS.md: pure modifier keydowns are ignored
   // entirely) — Shift only ever appears embedded in an uppercase token. So
   // FINGER_MAP's single-finger-per-physical-key contract correctly has no
   // 'Shift' row; Space and Backspace DO get real entries (thumb / right pinky)

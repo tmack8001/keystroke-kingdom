@@ -17,9 +17,19 @@ const $ = (id) => document.getElementById(id);
 //      quiet caption underneath using the game's own established kid-facing
 //      names (levels.js hint text calls the backtick a "tick mark"; the
 //      product docs use "comma"/"period"/"apostrophe" directly — never
-//      inventing new names, never "semicolon" for the eighth key).
+//      inventing new names, and never naming the eighth key here — its name
+//      is taught once, by the Level 13 key-name beat, from js/key-cards.js).
 // Normal letters, digits, and the existing ␣/⌫/⇧ glyphs are untouched.
-const SMALL_GLYPH_BOOST = new Set(['`', "'", ',', '.', '-', '=']);
+//
+// The eighth key is in the set because it now shows its REAL glyph (Trevor,
+// 2026-10-30). It used to be masked as '?', and a five-year-old looking down
+// at her own keyboard hunted for a '?' that is not on the right-pinky key.
+// The rule was always about the WORD, which the game withholds until the
+// Level 13 key-name beat teaches it (js/key-cards.js holds the only copy) —
+// never about the mark printed on the keycap.
+// Press Start 2P draws that mark as a few pixels, so it is boosted like the
+// others. It gets NO caption: a caption would have to name it.
+const SMALL_GLYPH_BOOST = new Set(['`', "'", ',', '.', '-', '=', ';']);
 const SMALL_GLYPH_CAPTION = {
   '`': 'TICK MARK',
   "'": 'APOSTROPHE',
@@ -27,9 +37,10 @@ const SMALL_GLYPH_CAPTION = {
   '.': 'PERIOD',
 };
 
-// Injected once so hud.js (the only file this fix may touch) can style the
-// boosted glyphs and their caption without editing css/screens.css, which
-// another agent owns right now.
+// Injected once. (Historical note: this was injected rather than written into
+// css/screens.css because a concurrent agent owned that file at the time. The
+// guide's twin rule, `.key-box-mark`, IS in css/screens.css beside
+// `.key-box-glyph`, which is where it belongs.)
 function ensureSmallGlyphStyles() {
   if ($('kk-small-glyph-styles')) return;
   const style = document.createElement('style');
@@ -43,6 +54,14 @@ function ensureSmallGlyphStyles() {
     .prompt-letter.small-glyph.active {
       /* the mark itself stays the hero — just much bigger, same glow language */
       text-shadow: 0 0 15px var(--level-accent), 0 0 46px color-mix(in srgb, var(--level-accent) 35%, transparent);
+    }
+    .home-row-diagram { display: block; margin: 0 auto; image-rendering: pixelated; }
+    .home-row-caption {
+      margin-top: 8px;
+      font-size: 7px;
+      letter-spacing: 2px;
+      color: #9fdfb4;            /* welcoming, not the nudge red */
+      text-align: center;
     }
     .prompt-caption {
       margin-top: 6px;
@@ -111,6 +130,9 @@ export function renderQuarters(remaining, total) {
     dots.push(i < remaining ? '●' : '○');
   }
   $('hud-quarters').textContent = dots.join(' ');
+  // One coin reads QUARTER, never a plural label over a single dot.
+  const label = $('hud-quarters-label');
+  if (label) label.textContent = total === 1 ? 'QUARTER' : 'QUARTERS';
 }
 
 export function flashBonusQuarter() {
@@ -141,8 +163,93 @@ export function showFingerHint(expectedKey) {
   hint.innerHTML = `<div class="finger-hint-text">${label}</div>`;
 }
 
+// ─── The first-prompt home-row diagram ──────────────────────────────────────
+// `.claude/rules/transitions.md` Phase 5 and `levels/onboarding.md` both promise
+// this and have since the game was designed:
+//
+//   "Before the player can press anything, a finger position diagram fades in
+//    gently beneath it — two hands, home row position, J and F highlighted. This
+//    is the ONLY TIME the finger guide appears without being asked for. No other
+//    level, no other prompt, ever shows it proactively. This one moment gets
+//    training wheels because the player has zero context yet."
+//
+// A playtest lane went looking for it on 2026-09-13 and it was not there: at the
+// very first prompt `#finger-hint` is empty, and the first orientation a brand-new
+// five-year-old gets is a TEXT hint after their first MISTAKE. The single most
+// carefully specified ten seconds in the whole design shipped as nothing.
+//
+// Deliberately static and quiet — it "just sits there". No animation, nothing to
+// dismiss, and it cannot steal a keypress. main.js decides when it appears (once,
+// on a brand-new game at Level 1) and clears it on the first correct key.
+export function showHomeRowDiagram() {
+  const host = $('finger-hint');
+  if (!host) return;
+  const W = 236, H = 78;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  c.className = 'home-row-diagram';
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  const KEY = 20, GAP = 2, TOP = 6;
+  const left  = ['A', 'S', 'D', 'F'];
+  const right = ['J', 'K', 'L', ';'];   // the real keycap mark — see SMALL_GLYPH_BOOST
+  const rowW  = 4 * KEY + 3 * GAP;
+  const lx = 10, rx = W - 10 - rowW;
+
+  // The eight home keys, with F and J lit — they are where the hands LAND.
+  const drawRow = (x0, labels, litIndex) => {
+    labels.forEach((ch, i) => {
+      const x = x0 + i * (KEY + GAP);
+      const lit = i === litIndex;
+      ctx.fillStyle = lit ? 'rgba(120,255,160,0.20)' : 'rgba(255,255,255,0.05)';
+      ctx.fillRect(x, TOP, KEY, KEY);
+      ctx.strokeStyle = lit ? '#78ffa0' : '#3a3a3a';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 0.5, TOP + 0.5, KEY - 1, KEY - 1);
+      ctx.fillStyle = lit ? '#b8ffcf' : '#7a7a7a';
+      // The eighth key's mark is a few pixels at 9px — draw it bigger.
+      ctx.font = (SMALL_GLYPH_BOOST.has(ch) ? '15px' : '9px') + ' "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(ch, x + KEY / 2, TOP + KEY / 2 + 1);
+    });
+  };
+  drawRow(lx, left, 3);    // F is the left index finger
+  drawRow(rx, right, 0);   // J is the right index finger
+
+  // A hand under each row: four fingers reaching up to the four keys, and a
+  // palm. The index finger — the one that matters here — is lit and longer.
+  const drawHand = (x0, litIndex) => {
+    const palmY = TOP + KEY + 16;
+    for (let i = 0; i < 4; i++) {
+      const x = x0 + i * (KEY + GAP) + KEY / 2 - 3;
+      const lit = i === litIndex;
+      const len = lit ? 16 : 11;
+      ctx.fillStyle = lit ? '#78ffa0' : '#4a4a4a';
+      ctx.fillRect(x, palmY - len, 6, len);
+    }
+    ctx.fillStyle = '#4a4a4a';
+    ctx.fillRect(x0 + 2, palmY, rowW - 4, 9);
+  };
+  drawHand(lx, 3);
+  drawHand(rx, 0);
+
+  host.innerHTML = '';
+  host.appendChild(c);
+  // NOT `.finger-hint-text`, which is --nudge-red: that colour belongs to the
+  // response to a MISTAKE. This hint arrives before the child can make one, so
+  // colouring it like an error would make the game's first words to a
+  // five-year-old look like a telling-off.
+  const cap = document.createElement('div');
+  cap.className = 'home-row-caption';
+  cap.textContent = 'REST YOUR FINGERS HERE';   // never an instruction to press
+  host.appendChild(cap);
+}
+
 export function displayKey(k) {
-  if (k === ';') return '?';
+  // ';' falls through to toUpperCase() and shows its own glyph, exactly as it
+  // is printed on the keycap (see SMALL_GLYPH_BOOST for why it is not masked).
   if (k === 'Shift') return '⇧';
   if (k === ' ') return '␣';
   if (k === 'Backspace') return '⌫';
@@ -158,6 +265,30 @@ export function displayKey(k) {
 // glyphs — these get a smaller font-size class so they fit their box.
 function isGlyphLabel(label) {
   return label.length > 1 || label === '⇧' || label === '␣' || label === '⌫';
+}
+
+// The keyboard guide's twin of SMALL_GLYPH_BOOST. Press Start 2P draws an
+// apostrophe, comma, period and backtick as a ONE-TO-TWO PIXEL speck, so at the
+// key box's normal letter size those four keys read as empty boxes with a bit of
+// dust in them — on exactly the four levels that teach them (13 comma, 14 period,
+// 22 backslash-and-brackets, 23 backtick-and-apostrophe).
+//
+// The fix for this already existed for the PROMPT — `SMALL_GLYPH_BOOST` plus the
+// `.small-glyph` rule, added citing journal O11 ("screenshot any symbol you
+// render"). It was simply never extended to the guide, because `isGlyphLabel`
+// only asks "is this label long or a special glyph?" and these are single
+// characters. An a11y audit photographed the result on 2026-09-13: Level 14's
+// comma is a 2px blob and its period a single dot; Level 23's apostrophe is a
+// single dot. Same set, same reason, opposite direction — `.key-box-glyph`
+// SHRINKS multi-character labels like SHIFT, so the marks need their own class.
+function isSmallMarkLabel(label) {
+  return label.length === 1 && SMALL_GLYPH_BOOST.has(label);
+}
+
+// Exported so the KNOW YOUR KEYS canvas (keyboard-preview.js) boosts exactly
+// the same marks as the guide and the prompt — one set, three consumers.
+export function isSmallMark(label) {
+  return typeof label === 'string' && isSmallMarkLabel(label);
 }
 
 // True ANSI keyboard geometry — the guide is a real keyboard silhouette.
@@ -242,6 +373,10 @@ export function getKeyGeometry() {
 
 export function renderKeyboard(level, activeKey, wrongKey, state) {
   const guide = $('keyboard-guide');
+  if (!guide) return;
+  // Remembered so glowGuideKey() can re-draw the guide in place without the
+  // engine having to pass its state again (see the key-name beat below).
+  lastKeyboardArgs = [level, activeKey, wrongKey, state];
 
   const GAP = 4;
   const available = Math.min((window.innerWidth || 1280) - 96, 820);
@@ -274,7 +409,16 @@ export function renderKeyboard(level, activeKey, wrongKey, state) {
     else if (k === ';' && state.level === 4) { cls += ' mystery'; label = displayKey(k); }
     else { cls += ' highlight'; label = displayKey(k); }
 
+    // The key-name beat's glow rides ON TOP of whatever state the key is in
+    // (learned, active, the Level 4 mystery pulse), so it never hides the
+    // active-key cue a child is reading. A glowing key always shows its mark.
+    if (glowingKeys.has(k) && !never) {
+      cls += ' key-name-glow';
+      if (!label) label = displayKey(k);
+    }
+
     if (label && isGlyphLabel(label)) cls += ' key-box-glyph';
+    else if (label && isSmallMarkLabel(label)) cls += ' key-box-mark';
     return `<div class="${cls}" style="width:${px(w)}px">${label}</div>`;
   };
 
@@ -287,7 +431,6 @@ export function renderKeyboard(level, activeKey, wrongKey, state) {
 // letters render lowercase, uppercase A-Z stay uppercase) unlike displayKey,
 // which always uppercases plain letters for the keyboard guide.
 function promptDisplay(token) {
-  if (token === ';') return '?';
   if (token === ' ') return '␣';
   if (token === 'Backspace') return '⌫';
   return token;
@@ -325,4 +468,120 @@ export function renderPrompt(state, level, pattern) {
   $('finger-hint').innerHTML = '';
 
 
+}
+
+// ─── The key-name beat (the key-name teaching-beat spec in docs/specs/, §5.3) ─────────
+//
+// When a key's NAME word is typed (Level 13's beat), three cosmetic things
+// happen and none of them pauses play: a two-line caption, a glow on that key
+// in the guide, and a flourish on the prompt letters (the `key-name-flourish`
+// class in css/screens.css — main.js adds it). The engine decides WHEN; these
+// functions only render. They never take focus, never listen for keys, never
+// delay the next prompt — the caption is aria-live text in a box with
+// pointer-events: none, nothing more.
+//
+// Security (security.md rules 1–2): every string arrives from the fixed
+// records in js/key-cards.js and is written with textContent only. Nothing
+// here builds markup from a variable.
+
+// Tokens (KEY_LAYOUT `k` values) currently lit by the beat. Module state on
+// purpose: renderKeyboard() rebuilds the guide's DOM on EVERY prompt, so a
+// class patched onto the old boxes would vanish on the next keystroke. The
+// glow therefore lives here and is re-applied by every render.
+const glowingKeys = new Set();
+let lastKeyboardArgs = null;
+
+// A glyph may be one mark (';') or, in Phase 2, a pair written with a space
+// ('[ ]'). Only marks that ARE keys in KEY_LAYOUT can glow — geometry has one
+// source, so a glyph with no key of its own (a Shift symbol) simply does not.
+function glyphTokens(glyph) {
+  if (typeof glyph !== 'string') return [];
+  const layoutKeys = new Set(getKeyGeometry().filter(g => g.key && !g.never).map(g => g.key));
+  return [...glyph].filter(ch => ch !== ' ' && layoutKeys.has(ch));
+}
+
+/**
+ * Light (on = true) or un-light (on = false) the guide key for `glyph`.
+ * Idempotent; safe before the guide exists. The glow persists across every
+ * re-render until it is switched off.
+ * @param {string} glyph e.g. ';'
+ * @param {boolean} on
+ */
+export function glowGuideKey(glyph, on) {
+  const tokens = glyphTokens(glyph);
+  if (!tokens.length) return;
+  let changed = false;
+  for (const t of tokens) {
+    if (on && !glowingKeys.has(t)) { glowingKeys.add(t); changed = true; }
+    if (!on && glowingKeys.delete(t)) changed = true;
+  }
+  if (changed && lastKeyboardArgs && $('keyboard-guide')) renderKeyboard(...lastKeyboardArgs);
+}
+
+// Line 2 arrives ~1.5s after line 1 — long enough for a beginning reader to
+// finish the first line, short enough that a parent reading aloud never waits.
+const KEY_NAME_LINE2_DELAY_MS = 1500;
+const KEY_NAME_FADE_MS = 600;   // must match .key-name-caption's transition
+let keyNameLineTimer = null;
+let keyNameFadeTimer = null;
+
+/**
+ * Show the key-name caption. `lines` is an array of 1–2 strings (fixed
+ * literals from js/key-cards.js); anything else is ignored. Line 1 shows at
+ * once, line 2 about 1.5s later. Re-calling replaces the caption.
+ * @param {string[]} lines
+ */
+export function showKeyNameCaption(lines) {
+  const el = $('key-name-caption');
+  if (!el || !Array.isArray(lines)) return;
+  const text = lines.filter(l => typeof l === 'string' && l.length).slice(0, 2);
+  if (!text.length) return;
+
+  clearTimeout(keyNameLineTimer);
+  clearTimeout(keyNameFadeTimer);
+  el.textContent = '';
+  const rows = text.map(t => {
+    const row = document.createElement('div');
+    row.className = 'key-name-caption-line';
+    row.textContent = t;
+    return row;
+  });
+  // Reserve the box's FINAL size up front, so line 2 arriving never makes the
+  // box jump wider and taller under a child who is still reading line 1.
+  // A CSS custom property, not markup: the widest line's length in characters.
+  el.style.setProperty('--kn-chars', String(Math.max(...text.map(t => t.length))));
+  el.style.setProperty('--kn-lines', String(text.length));
+  // Un-hide BEFORE inserting, so aria-live announces the line (a live region
+  // that is display:none when its text arrives stays silent).
+  el.classList.remove('hidden', 'fading');
+  el.appendChild(rows[0]);
+  if (rows[1]) {
+    keyNameLineTimer = setTimeout(() => {
+      keyNameLineTimer = null;
+      if (!el.classList.contains('hidden') && !el.classList.contains('fading')) el.appendChild(rows[1]);
+    }, KEY_NAME_LINE2_DELAY_MS);
+  }
+}
+
+/**
+ * Fade the caption out and empty it. Idempotent; safe if the element is
+ * missing or already hidden. Pass { immediate: true } to skip the fade (level
+ * end / screen change, where a fade would outlive its screen).
+ * @param {{immediate?: boolean}} [opts]
+ */
+export function hideKeyNameCaption(opts) {
+  clearTimeout(keyNameLineTimer);
+  keyNameLineTimer = null;
+  const el = $('key-name-caption');
+  if (!el || el.classList.contains('hidden')) return;
+  const finish = () => {
+    keyNameFadeTimer = null;
+    el.classList.add('hidden');
+    el.classList.remove('fading');
+    el.textContent = '';
+  };
+  if (opts && opts.immediate) { clearTimeout(keyNameFadeTimer); finish(); return; }
+  if (el.classList.contains('fading')) return;     // already on its way out
+  el.classList.add('fading');
+  keyNameFadeTimer = setTimeout(finish, KEY_NAME_FADE_MS);
 }

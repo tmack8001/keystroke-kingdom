@@ -13,9 +13,10 @@ const ROOT = join(PROJ, 'research');
 const JDIR = join(PROJ, 'docs', 'journal');
 const FDIR = join(PROJ, 'docs', 'features');
 // Skipped: generated views (learnings/observations/failures are rebuilt by --index),
-// schema docs, the dashboard (Dataview source), and the wiki's own index/log.
+// schema docs, the dashboard (Dataview source), the wiki's own index/log, and the
+// features inventory (QUICK-MAP.md: an index over docs/features/, not a feature page).
 const SKIP = new Set(['index.md', 'log.md', 'WIKI.md', 'JOURNAL.md', 'dashboard.md',
-  'learnings.md', 'observations.md', 'failures.md', 'README.md']);
+  'learnings.md', 'observations.md', 'failures.md', 'README.md', 'QUICK-MAP.md']);
 const IMPORTANCE_ORDER = { critical: 0, high: 1, medium: 2, low: 3 };
 
 // ── Corpus loading ───────────────────────────────────────────────────────────
@@ -195,6 +196,17 @@ function generateIndex(corpus) {
 // ── Generated per-kind journal views ─────────────────────────────────────────
 function writeJournalViews(entries) {
   const KINDS = { learning: 'learnings', observation: 'observations', failure: 'failures' };
+  // ⚠️ ACCOUNT FOR EVERY ENTRY. An entry whose `kind` is not a key here is written to disk,
+  // passes lint, and then silently appears in NO view — which is how five entries stayed
+  // invisible for up to seven weeks (journal F33). Lint now rejects a bad kind, and this
+  // says so out loud too: a bucketing step that does not reconcile its input count is a
+  // place records go to disappear quietly.
+  const unbucketed = entries.filter(d => !KINDS[d.fm.kind]);
+  if (unbucketed.length) {
+    console.error(`⚠️  ${unbucketed.length} journal entr${unbucketed.length === 1 ? 'y is' : 'ies are'} ` +
+      'in NO generated view (unrecognised `kind`): ' +
+      unbucketed.map(d => `${d.fm.id || d.name} (kind '${d.fm.kind}')`).join(', '));
+  }
   for (const [kind, fname] of Object.entries(KINDS)) {
     const rows = entries.filter(e => e.fm.kind === kind)
       .sort((a, b2) => {
@@ -244,6 +256,89 @@ function journalReport(corpus) {
   }
 }
 
+// ── media ────────────────────────────────────────────────────────────────────
+// The imagery layer (research/WIKI.md §Media). Reference images live at
+// research/wiki/media/<page-slug>/<file> and are embedded from the page of that
+// slug with a normal markdown image (which renders in BOTH Obsidian and GitHub).
+//
+// Why this is linted rather than trusted: an image is EVIDENCE. Several claims in
+// this wiki — the Apple IIe's Disk II front face, Stickybear's blue Apple II
+// palette, the next-key highlight on a 1985 typing tutor — were established by
+// LOOKING at a picture, and before this layer existed the picture was thrown away
+// and only the conclusion survived. That is unauditable: a later reader cannot
+// check the claim without redoing the search. Storing the frame beside the page
+// makes the evidence re-inspectable, and storing its licence makes it
+// redistributable on purpose rather than by accident.
+const MEDIA_DIR = join(ROOT, 'wiki', 'media');
+const MEDIA_EXT = /\.(png|jpe?g|gif|webp|svg)$/i;
+
+function mediaFiles(dir) {
+  let out = [];
+  let entries;
+  try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return out; }
+  for (const e of entries) {
+    const full = join(dir, e.name);
+    if (e.isDirectory()) out = out.concat(mediaFiles(full));
+    else if (MEDIA_EXT.test(e.name)) out.push(full);
+  }
+  return out;
+}
+
+// Every markdown image embed on a page whose target sits under wiki/media/.
+function mediaRefs(doc) {
+  return [...doc.body.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)]
+    .map(m => m[1])
+    .filter(u => u.includes('media/'))
+    .map(u => ({ url: u, file: basename(u), slug: basename(dirname(u)) }));
+}
+
+function lintMedia(corpus, problems) {
+  const onDisk = mediaFiles(MEDIA_DIR);
+  const referenced = new Set();
+
+  for (const d of corpus) {
+    for (const ref of mediaRefs(d)) {
+      const abs = resolve(dirname(d.path), ref.url);
+      if (!onDisk.includes(abs)) { problems.push(`BROKEN MEDIA ${d.name} → ${ref.url}`); continue; }
+      referenced.add(abs);
+      // Pinned to its page: a file under media/<slug>/ belongs to the page <slug>.
+      if (ref.slug !== d.name) {
+        problems.push(`MISPLACED MEDIA ${d.name} → ${ref.url} (lives under '${ref.slug}/')`);
+      }
+      // Credited: the page must carry Source + Licence for this exact file, so a
+      // reader can re-fetch the original and know what may be redistributed.
+      const block = creditBlock(d.body, ref.file);
+      if (!block) problems.push(`UNCREDITED MEDIA ${d.name} → ${ref.file} (no credit block)`);
+      else {
+        for (const field of ['Source', 'Licence', 'Retrieved']) {
+          if (!block.includes(`**${field}:**`)) {
+            problems.push(`UNCREDITED MEDIA ${d.name} → ${ref.file} (missing '${field}')`);
+          }
+        }
+      }
+    }
+  }
+  for (const f of onDisk) {
+    if (!referenced.has(f)) problems.push(`ORPHAN MEDIA ${f.slice(PROJ.length + 1)} (no page embeds it)`);
+  }
+  return onDisk.length;
+}
+
+// The credit block for one file: from the line naming it in backticks up to the
+// next heading (or 16 lines, whichever comes first). Bounded on purpose — credits
+// must sit with their own file and cannot drift onto a neighbour's.
+function creditBlock(body, file) {
+  const lines = body.split('\n');
+  const start = lines.findIndex(l => l.includes('`' + file + '`'));
+  if (start < 0) return null;
+  const out = [];
+  for (let i = start; i < lines.length && out.length < 16; i++) {
+    if (i > start && /^#{1,6}\s/.test(lines[i])) break;
+    out.push(lines[i]);
+  }
+  return out.join('\n');
+}
+
 // ── lint ─────────────────────────────────────────────────────────────────────
 function lint(corpus) {
   const names = new Set(corpus.map(d => d.name).concat(['WIKI', 'index', 'log']));
@@ -254,12 +349,34 @@ function lint(corpus) {
     if (!names.has(l)) problems.push(`BROKEN LINK  ${d.name} → [[${l}]]`);
   }
   const STATUSES = new Set(['open', 'addressed', 'adopted', 'monitoring', 'superseded']);
+  // Must stay in step with `KINDS` in the index step — that map is what builds the
+  // per-kind views, so anything absent here is invisible there.
+  const JOURNAL_KINDS = new Set(['learning', 'observation', 'failure']);
+  const ID_PREFIX_KIND = { L: 'learning', O: 'observation', F: 'failure' };
   for (const d of corpus) {
     if (d.kind === 'journal-entry') {
       for (const req of ['id', 'kind', 'title', 'found', 'status', 'importance', 'category']) {
         if (!d.fm[req]) problems.push(`JOURNAL META ${d.name} (missing '${req}')`);
       }
       if (d.fm.status && !STATUSES.has(d.fm.status)) problems.push(`JOURNAL META ${d.name} (bad status '${d.fm.status}')`);
+      // ⚠️ `kind` was checked for PRESENCE but never for VALIDITY, and the cost was
+      // silent: the generated views are built per-kind (`KINDS` in the index step), so an
+      // entry with an unrecognised kind is written to disk, passes lint, and then simply
+      // never appears in learnings/observations/failures. Five entries had `kind: lesson`
+      // instead of `learning` — three of them for up to seven weeks — and nothing said so.
+      // A journal whose index silently drops entries is worse than no index, because the
+      // index is what the next session reads instead of the entries.
+      if (d.fm.kind && !JOURNAL_KINDS.has(d.fm.kind)) {
+        problems.push(`JOURNAL META ${d.name} (bad kind '${d.fm.kind}' — must be one of ` +
+          `${[...JOURNAL_KINDS].join(' | ')}; an unknown kind is dropped from every generated view)`);
+      }
+      // The id's letter prefix and the kind are two spellings of the same fact, so a
+      // disagreement means one of them is wrong and the entry is filed under the wrong view.
+      const prefix = String(d.fm.id || '').match(/^([A-Z]+)/);
+      if (prefix && d.fm.kind && ID_PREFIX_KIND[prefix[1]] && ID_PREFIX_KIND[prefix[1]] !== d.fm.kind) {
+        problems.push(`JOURNAL META ${d.name} (id '${d.fm.id}' implies kind ` +
+          `'${ID_PREFIX_KIND[prefix[1]]}' but frontmatter says '${d.fm.kind}')`);
+      }
       if (d.fm.status === 'addressed' && !d.fm['addressed-by']) problems.push(`JOURNAL META ${d.name} (addressed but no 'addressed-by')`);
       continue;
     }
@@ -278,7 +395,8 @@ function lint(corpus) {
     if (!/## References/i.test(d.body)) problems.push(`UNCITED      ${d.name} (no References section)`);
     if (!d.fm.verified) problems.push(`UNVERIFIED   ${d.name} (frontmatter missing 'verified')`);
   }
-  if (!problems.length) console.log(`Lint clean: ${corpus.length} pages, no orphans, no broken links, all cited.`);
+  const mediaCount = lintMedia(corpus, problems);
+  if (!problems.length) console.log(`Lint clean: ${corpus.length} pages, ${mediaCount} media file(s), no orphans, no broken links, all cited, all media credited.`);
   else { for (const p of problems.sort()) console.log(p); process.exitCode = 1; }
 }
 

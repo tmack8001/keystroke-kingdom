@@ -4,7 +4,7 @@ code: [js/ui/screens.js]
 rules: [.claude/rules/levels.md, .claude/rules/transitions.md]
 screenshots: docs/screenshots/screens/
 capture: node docs/screenshots/capture-screens.js
-verified: 2026-07-19
+verified: 2026-10-31 (KEYBOARD shelf + glyph tiles; showScreen hides the key-name caption on any non-game screen; earlier 2026-10-30: picker)
 ---
 
 # Onboarding, the Slot Picker & Collection Gallery
@@ -44,26 +44,32 @@ collection gallery's data — lives at [[save-slots]]; this section covers only 
 `js/ui/screens.js` itself renders.
 
 `renderSlotsScreen(state, slots)` — `slots` is `Slots.listSlots()`: an array of
-`{ name, furthestLevel, cardsFound }`, one per existing saved game (no fixed count, no
+`{ name, furthestLevel, cardsFound }` (main.js's `pickerSlots()` adds `arcade: { found, total }`), one per existing saved game (no fixed count, no
 null padding — see [[save-slots]] "no fixed cap"). Rebuilds `#slots-list` from scratch
 on every call, via `createElement`/`textContent` only (never `innerHTML` for the
 player-chosen name — security.md rule 1): one row per game (cursor, number, name,
-`LV <furthestLevel>`, `★ <cardsFound>`), highlighted when `i === state.slotsSelected`,
+`LV <furthestLevel>`, `★ <found> / <total>` for the arcade bank — falls back to the bare `★ <cardsFound>` only for an older caller that supplies no `arcade`, since `cardsFound` counts every bank and over `TOTAL_CARDS` it would print the `CARD 63 OF 60` defect, INV-100), highlighted when `i === state.slotsSelected`,
 **plus an always-appended trailing "+ NEW GAME" row** (`.slot-row.slot-new`,
 highlighted when `state.slotsSelected === slots.length`). The erase-confirm sub-panel
 (`#slots-erase`) and the action hint (`#slots-hint`) are mutually exclusive — showing
 one hides the other, so the child is never shown two conflicting instructions at once
-(the same rule the old continue screen's erase-confirm followed).
+(the same rule the old continue screen's erase-confirm followed). *(2026-10-30)* The erase panel also fills `#slots-erase-name` (`NAME · LV n`, `textContent`), and `#slots-hint` is set per row: `SPACE PLAY · N NEW · R RENAME · C CARDS · X ERASE` on a game, `SPACE START A NEW GAME` on the NEW GAME row or an empty list. The name field's `#name-label` / `#name-confirm-verb` (`index.html`) are set by `main.js` — `ENTER YOUR NAME … TO START` vs `RENAME THIS GAME … TO SAVE`.
 
 ## The collection gallery (`collection` screen)
 
-`renderCollectionScreen(state, cards, collectedSet)` — `cards` is
-`allCards()` (all history cards, including the secret one — see [[history-cards]]),
-`collectedSet` a `Set` of collected ids for whichever game the picker's `C` key was
-pressed on. Rebuilds `#collection-grid`: each card becomes a cell — owned cards show
-their word (uppercase) + title, `.owned` styled (green border/glow if `card.secret`);
-unfound cards show a `???` silhouette, `.locked` styled and dimmed. Header
-`#collection-count` reads `★ {found} / {total}`. Read-only — opening it never changes
+`renderCollectionScreen(state, shelves, collectedSet)` — `shelves` is the output of
+`collectionShelves({furthestLevel, collectedIds, bypass})` (one shelf per card bank: THE CABINETS
+= the 76-card arcade bank incl. the secret, THE KEYBOARD from Level 13 (the fourth bank, `KEYBOARD CARD n OF m`; a locked tile shows the key glyph above `???`, never the name; `.collection-cell-glyph`), THE HARDWARE from Level 20, ACT n shelves from
+Level 15; see [[history-cards]] "Collection gallery"), `collectedSet` a `Set` of collected ids for
+whichever game the picker's `C` key was pressed on (`furthestLevel` comes from that slot, not the
+active game). Rebuilds `#collection-shelves`: each shelf gets a head (`.collection-shelf-name` +
+`.collection-shelf-count` `glyph found / total` (or the shelf's own `countText`), scoped to its own bank) and a grid of cells —
+owned cards show their word (uppercase) + title, `.owned` styled (green if `card.secret`); unfound
+show `???`, `.locked`. There is deliberately **no single headline total** (the old
+`#collection-count` was removed). The shelves scroll as one column: ↑/↓/PgUp/PgDn/Home/End via
+`scrollCollection`, `revealCollection()` (called after `showScreen`) resets scroll and measures the
+`▲ MORE ABOVE` / `▼ MORE BELOW` markers; hint line `↑ ↓ SCROLL · ★ FOUND · ??? KEEP PLAYING · ESC
+BACK`. Read-only — opening it never changes
 which game is active. All text is fixed literal card data (never user input), so
 `textContent` is used for consistency with the picker's convention rather than any
 security necessity here.

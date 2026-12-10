@@ -4,6 +4,7 @@
 OLLAMA_MODEL ?= llama3.2
 BINARY       := keystroke-kingdom
 SMOKE_PORT   := 8137
+STATIC_HOST_PORT ?= 8809
 SMOKE_URL    := http://127.0.0.1:$(SMOKE_PORT)
 
 # Keep the machine awake for the duration of long browser/recorder runs. macOS
@@ -11,7 +12,10 @@ SMOKE_URL    := http://127.0.0.1:$(SMOKE_PORT)
 # just hangs) — a repeat foot-gun. `caffeinate -i CMD` runs CMD, prevents idle
 # sleep only while it runs, and exits with CMD's status (so `make` still sees
 # failures). Empty on systems without caffeinate, so the targets stay portable.
-CAFFEINATE := $(shell command -v caffeinate >/dev/null 2>&1 && echo "caffeinate -i")
+# `-i` alone was not enough (2026-11-08): with the display/system allowed to idle,
+# tests took 450-1000 s each (one file 1026 s vs 46 s) and failed on timeouts. `-dimsu`
+# also holds the display, disk and system awake and asserts user activity.
+CAFFEINATE := $(shell command -v caffeinate >/dev/null 2>&1 && echo "caffeinate -dimsu")
 
 .DEFAULT_GOAL := help
 
@@ -69,13 +73,36 @@ test-integration:
 	@echo "→ node --test tests/integration (L2 behavior, serial — see comment)"
 	@$(CAFFEINATE) node --test --test-concurrency=1 "tests/integration/*.test.mjs"
 
+## static-host-check: verify the PUBLISHED static build (GitHub Pages shape)
+##   The game is live at https://tmack8001.github.io/keystroke-kingdom/ — a project page,
+##   so it is served under a /keystroke-kingdom/ PREFIX with NO /api/* backend. Those are
+##   the two dimensions in which it differs from the Go binary and Docker, and every
+##   static-host-only bug lives in one of them (see .claude/rules/visual-validation.md).
+##   This simulates that shape locally: root-absolute paths fail, and /api/* 404s are
+##   reported as expected INFO. Override the target with URL=… to check the live site.
+static-host-check:
+	@echo "→ static-host gate (project-page prefix shape)"
+	@if [ -n "$(URL)" ]; then \
+		node scripts/static-host-check.mjs --url=$(URL); \
+	else \
+		PFX=$$(mktemp -d); \
+		ln -sfn "$$PWD" "$$PFX/keystroke-kingdom"; \
+		python3 -m http.server $(STATIC_HOST_PORT) --bind 127.0.0.1 --directory "$$PFX" >/dev/null 2>&1 & \
+		SRV=$$!; \
+		sleep 1; \
+		node scripts/static-host-check.mjs --url=http://127.0.0.1:$(STATIC_HOST_PORT)/keystroke-kingdom/; \
+		RC=$$?; \
+		{ kill $$SRV; wait $$SRV; } >/dev/null 2>&1 || true; rm -rf "$$PFX"; \
+		exit $$RC; \
+	fi
+
 ## test-fast: the quick gate — lint + static + unit + go (no browser)
 test-fast: lint test-unit test-go
 
 ## test: everything — quick gate + integration + a single-level recorder smoke
 test: test-fast test-integration
 	@echo "→ recorder smoke: single-level=1 steady against a static server"
-	@python3 -m http.server $(SMOKE_PORT) --directory . >/dev/null 2>&1 & \
+	@python3 -m http.server $(SMOKE_PORT) --bind 127.0.0.1 --directory . >/dev/null 2>&1 & \
 		SRV=$$!; \
 		sleep 1; \
 		DEV_URL=$(SMOKE_URL) $(CAFFEINATE) node scripts/record-playthrough.js \
@@ -121,12 +148,13 @@ docker-build:
 
 ## docker-run: run the image port-mapped, wired to the HOST machine's Ollama
 docker-run:
-	docker run --rm -p 8080:8080 -e OLLAMA_HOST=host.docker.internal:11434 keystroke-kingdom
+	docker run --rm -p 127.0.0.1:8080:8080 -e OLLAMA_HOST=host.docker.internal:11434 keystroke-kingdom
 
 ## docker-compose-up: game-only profile (PROFILE=game-ollama for the LLM stack)
 docker-compose-up:
 	docker compose --profile $(or $(PROFILE),game) up --build
 
 .PHONY: help gen build run lint test test-static test-unit test-go test-integration test-fast \
+	static-host-check \
 	screenshots film wordgen-check wordgen-static-check setup \
 	docker-build docker-run docker-compose-up

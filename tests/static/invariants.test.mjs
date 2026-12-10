@@ -1,4 +1,4 @@
-// Enforces: INV-29, INV-30, INV-31, INV-34
+// Enforces: INV-29 (amended), INV-30, INV-31, INV-34
 // Static analysis of source files to enforce security rules (security.md),
 // language rules (no "semicolon" in player text, no hard-coded ENTER), and
 // the theme module contract. No browser, no game imports, pure fs + regex.
@@ -7,8 +7,9 @@ import { test } from 'node:test';
 import * as assert from 'node:assert';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const REPO = '/Users/trevormack/dev/keystroke-kingdom';
+const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 // Simple recursive directory walk — no external dependencies
 function findFilesMatching(dir, pattern) {
@@ -183,45 +184,37 @@ test('INV-31: no eval in scripts/*.sh', (t) => {
   assert.equal(issues.length, 0, `Shell eval violations found:\n${issues.join('\n')}`);
 });
 
-test('INV-29: no "semicolon" (case-insensitive) in player-facing strings', (t) => {
+// Enforces: INV-29 (amended 2026-10-31) — product.md §"The Key Names" (Trevor): the name is
+// taught at Level 13; docs/specs/semicolon-teaching-beat.md §10. The WORD is withheld from
+// every surface except the ONE allowlisted teaching module. The `;` GLYPH is never
+// restricted (INV-140).
+const WORD_ALLOWLIST = ['js/key-cards.js'];   // Phase 1: exactly this one file.
+
+test('INV-29: the word is nowhere in index.html (comments included)', () => {
+  const html = fs.readFileSync(`${REPO}/index.html`, 'utf8');
+  const hits = html.split('\n')
+    .map((l, i) => (/semicolon/i.test(l) ? `index.html:${i + 1}` : null)).filter(Boolean);
+  assert.equal(hits.length, 0, `the word appears in index.html:\n${hits.join('\n')}`);
+});
+
+test('INV-29: in js/** the word appears in comment-free source ONLY in the allowlisted teaching file', () => {
   const issues = [];
-
-  // Check index.html text content (not attributes that are not on display elements)
-  const htmlContent = fs.readFileSync(`${REPO}/index.html`, 'utf8');
-  // Simple approach: look for "semicolon" in the HTML, then verify it's not in a comment
-  const htmlLines = htmlContent.split('\n');
-  htmlLines.forEach((line, idx) => {
-    const lineNo = idx + 1;
-    // Skip HTML comments
-    if (line.trim().startsWith('<!--')) return;
-    if (/semicolon/i.test(line)) {
-      // Possible false positive from attribute values; be conservative
-      issues.push(`index.html:${lineNo}: contains "semicolon"`);
-    }
-  });
-
-  // Check JS string literals (not comments)
-  const jsFiles = findFilesMatching(`${REPO}/js`, /\.js$/);
-  jsFiles.forEach((file) => {
-    const code = fs.readFileSync(file, 'utf8');
-    const lines = code.split('\n');
-    lines.forEach((line, idx) => {
-      const lineNo = idx + 1;
-      const beforeComment = line.split('//')[0];
-      // Look for "semicolon" in quoted strings
-      if (/["'`].*semicolon.*["'`]/i.test(beforeComment)) {
-        issues.push(`${path.relative(REPO, file)}:${lineNo}: string contains "semicolon"`);
-      }
+  findFilesMatching(`${REPO}/js`, /\.js$/).forEach((file) => {
+    const rel = path.relative(REPO, file);
+    if (WORD_ALLOWLIST.includes(rel)) return;
+    const code = stripComments(fs.readFileSync(file, 'utf8'));
+    code.split('\n').forEach((line, idx) => {
+      if (/semicolon/i.test(line)) issues.push(`${rel}:${idx + 1}: ${line.trim().slice(0, 100)}`);
     });
   });
+  assert.equal(issues.length, 0,
+    `the word leaked outside the allowlist ${JSON.stringify(WORD_ALLOWLIST)}:\n${issues.join('\n')}`);
+});
 
-  // Note: false positives in error messages or data structures are acceptable;
-  // this grep is conservative to catch real player-facing violations
-  assert.equal(
-    issues.length,
-    0,
-    `"semicolon" found in player-facing strings:\n${issues.join('\n')}`
-  );
+test('INV-29: the allowlist is exactly one existing file in Phase 1, and it really is where the word lives', () => {
+  assert.equal(WORD_ALLOWLIST.length, 1);
+  const code = stripComments(fs.readFileSync(`${REPO}/${WORD_ALLOWLIST[0]}`, 'utf8'));
+  assert.ok(/semicolon/i.test(code), 'the teaching module must be the one place the word is spelled');
 });
 
 test('INV-30: hard-coded ENTER display strings must use [data-enter-key] in index.html', (t) => {
@@ -233,7 +226,7 @@ test('INV-30: hard-coded ENTER display strings must use [data-enter-key] in inde
   lines.forEach((line, idx) => {
     const lineNo = idx + 1;
     // Match ENTER as a standalone word (not part of a longer identifier).
-    // CLAUDE.md's rule targets ENTER "as a key-press instruction" — the key
+    // AGENTS.md's rule targets ENTER "as a key-press instruction" — the key
     // LABEL ("PRESS ENTER", "[ENTER]"). ENTER as the plain verb followed by an
     // object ("ENTER YOUR NAME") is ordinary language, not a key reference —
     // triaged 2026-07-12 (ex-TF-1, dismissed as a test misreading of the doc).
@@ -273,7 +266,7 @@ test('INV-30: ENTER display strings in js/ must use data-enter-key markup or be 
         if (/'Enter'\b|"Enter"\b/.test(beforeComment) && !/ENTER/.test(beforeComment)) {
           return; // OK
         }
-        // Exception: the platform-swap mechanism itself — CLAUDE.md's rule says
+        // Exception: the platform-swap mechanism itself — AGENTS.md's rule says
         // main.js "replaces all [data-enter-key] elements with RETURN on Mac,
         // ENTER elsewhere"; the swapper line must contain both label literals.
         // Triaged 2026-07-12 (ex-TF-2, dismissed — this line IS the rule's fix).
@@ -343,4 +336,105 @@ test('INV-34: theme contract — all themes export start, stop, keystroke, miss,
     0,
     `Theme contract violations found:\n${issues.join('\n')}`
   );
+});
+
+// ── INV-93 — a cabinet's displayed YEAR is the game's release year ───────────
+// Ground truth is the curriculum's own assignment table in
+// `.claude/rules/levels.md`, never cabinet-art.js itself (STRATEGY.md §2).
+//
+// This exists because four of Act 1's five cabinets shipped the wrong year. The
+// wrong values were `.claude/rules/tech.md`'s Era Progression table — the GRAPHICS
+// FIDELITY target per level ("Atari 1977", "NES 1985", "SNES 1991") — not the
+// game's release year. Two tables of year-shaped numbers for the same levels, and
+// `era:` was filled from the wrong one. The select screen read "LEVEL 3 · 1985"
+// under a Pac-Man cabinet for months.
+test('INV-93: every cabinet\'s era matches the curriculum assignment table\'s year', () => {
+  const table = fs.readFileSync(path.join(REPO, '.claude/rules/levels.md'), 'utf8');
+  const art = fs.readFileSync(path.join(REPO, 'js/ui/cabinet-art.js'), 'utf8');
+
+  // "| 3 | The Arcade | S, L | Pac-Man | Namco | 1980 | [act1.md](...) |"
+  const expected = new Map();
+  for (const line of table.split('\n')) {
+    const cells = line.split('|').map((c) => c.trim());
+    if (cells.length < 8) continue;
+    const level = Number(cells[1]);
+    const year = cells[6];
+    if (!Number.isInteger(level) || level < 1 || level > 25) continue;
+    if (!/^\d{4}$/.test(year)) continue;   // L20/L24/L25 are free-form by design
+    expected.set(level, year);
+  }
+  assert.ok(expected.size >= 20,
+    `parsed only ${expected.size} dated rows from levels.md — the table shape changed`);
+
+  // CABINET_DATA[n] = { label, keys, era: 'YYYY', ... }
+  const drawn = new Map();
+  for (const m of art.matchAll(/\n {2}(\d+): \{\n(?:.*\n)*?\s{4}era: '([^']+)',/g)) {
+    drawn.set(Number(m[1]), m[2]);
+  }
+  assert.ok(drawn.size >= 20,
+    `parsed only ${drawn.size} cabinets from cabinet-art.js — CABINET_DATA's shape changed`);
+
+  const wrong = [];
+  for (const [level, year] of expected) {
+    if (!drawn.has(level)) continue;       // a level with no cabinet art yet
+    if (drawn.get(level) !== year) wrong.push(`L${level}: draws ${drawn.get(level)}, table says ${year}`);
+  }
+  assert.deepStrictEqual(wrong, [],
+    'a cabinet is displaying a year the curriculum table does not agree with:\n  ' + wrong.join('\n  '));
+});
+
+// ── INV-94 — a saved game is never silently duplicated ──────────────────────
+// `Slots.getActive()` returns an INDEX or null. Index 0 — the first save every
+// family makes — is FALSY, so `if (Slots.getActive())` silently does nothing for
+// the single most common case in the game. This is a static check because the
+// bug is a *shape* (truthiness where a boundary is meant), and the shape is what
+// must never come back: a playtest reproduced the real consequence in 2026-09-13
+// (type the documented `joshua` egg after naming yourself → a second identical
+// slot, and Space resumes the empty orphan).
+test('INV-94: slot-existence checks compare against null, never truthiness', () => {
+  const main = fs.readFileSync(path.join(REPO, 'js/main.js'), 'utf8');
+  const offenders = [];
+  for (const m of main.matchAll(/^.*getActive\(\).*$/gm)) {
+    const line = m[0];
+    if (/getActive\(\)\s*(!==|===)\s*null/.test(line)) continue;   // correct form
+    if (/^\s*(\/\/|\*)/.test(line)) continue;                       // a comment
+    offenders.push(line.trim());
+  }
+  assert.deepStrictEqual(offenders, [],
+    'getActive() returns a slot INDEX; index 0 is falsy, so it must be compared to null:\n  '
+    + offenders.join('\n  '));
+});
+
+// Enforces: INV-105 — docs/testing/STRATEGY.md §5; .claude/rules/security.md rule 7
+//   ("the floor has ONE definition and every consumer reads it").
+//
+// The curriculum is hand-written, which is exactly why nobody was checking it: every other
+// blocklist test guards a GENERATED path. On 2026-09-15 this found Level 6 `dead`, Level 7
+// `drug` and Level 17 `gun47` already shipping as lesson content for a five-year-old.
+test('INV-105: no curriculum pool/intro token is a word on the safety floor', async () => {
+  const floor = new Set(
+    JSON.parse(fs.readFileSync(path.join(REPO, 'js/word-blocklist.json'), 'utf8')).words,
+  );
+  assert.ok(floor.size >= 10, 'fixture sanity: the safety floor loaded');
+  const { LEVELS } = await import(path.join(REPO, 'js/levels.js'));
+
+  const offenders = [];
+  for (let lvl = 1; lvl <= 25; lvl += 1) {
+    const entry = LEVELS[lvl];
+    if (!entry) continue;
+    for (const field of ['pool', 'intro']) {
+      for (const item of entry[field] || []) {
+        // Pool entries are per-character token arrays (['d','e','a','d']); intro entries
+        // may be either. Join, then split on letters so a mixed token like `gun47` is
+        // still caught by its letter part — the same tokenisation main.go's isBlocked uses.
+        const word = Array.isArray(item) ? item.join('') : String(item);
+        for (const tok of word.toLowerCase().match(/[a-z]+/g) || []) {
+          if (floor.has(tok)) offenders.push(`L${lvl} ${field} ${JSON.stringify(word)} → "${tok}"`);
+        }
+      }
+    }
+  }
+  assert.deepStrictEqual(offenders, [],
+    'these curriculum words are on the js/word-blocklist.json safety floor:\n  '
+    + offenders.join('\n  '));
 });

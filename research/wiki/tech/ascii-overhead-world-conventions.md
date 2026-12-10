@@ -19,7 +19,7 @@ rather than press a real-time key; (5) what's the precedent for NPCs posing ridd
 questions the player answers by typing. **How to verify:** every claim below was
 checked this session against a live web search and roughly half were confirmed by a
 direct page fetch — **[fetched]** vs *(search result only, not fetched)* is marked on
-every reference, per the arcade-historian standard (CLAUDE.md). This page extends
+every reference, per the arcade-historian standard (AGENTS.md). This page extends
 rather than restates [[roguelike]], [[nethack]], [[megazeux]], [[mud]], [[asciiroth]],
 [[legend-of-the-red-dragon]], [[bbs-door-games]], [[zork]], and
 [[colossal-cave-adventure]] — read those first for the fuller histories; only new
@@ -322,7 +322,7 @@ a gentle, always-solvable riddle or question, answered by typing a word, with no
 cost, no wrong-answer penalty, and no loss state — consistent with every other
 One-Rule strip-list already on file for this genre family ([[nethack]],
 [[roguelike]], [[legend-of-the-red-dragon]]). "Nothing is ever taken away for a
-wrong guess" extends the exact same wrong-keypress contract (`CLAUDE.md`) the whole
+wrong guess" extends the exact same wrong-keypress contract (`AGENTS.md`) the whole
 game already runs on — a wrong answer is simply a gentle nudge, and the creature
 waits, exactly like a wrong letter.
 

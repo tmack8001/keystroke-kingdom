@@ -6,7 +6,7 @@
 //        world) + §Word Length (EXPERIENCE "ages with the player": higher tier = MORE
 //        typing, never a penalty): L25 is the "true entire keyboard unlocked" level, so
 //        the coda must make the player type EVERY letter A–Z, and it scales with tier.
-//   - CLAUDE.md §"The One Rule" + the sacred wrong-keypress behavior: the typo beat is
+//   - AGENTS.md §"The One Rule" + the sacred wrong-keypress behavior: the typo beat is
 //        SCRIPTED content (every token is the expected key) — a playful trip-up that
 //        never penalizes the player; the coda is finite and fully typeable at L25.
 //   - js/keyboard-story.js header: static bank is the offline floor; generation only

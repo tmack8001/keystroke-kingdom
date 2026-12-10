@@ -59,7 +59,7 @@ true real-time shared-dungeon multiplayer if that's ever specifically needed.
 ## Downstream design flags — One Rule conflict
 
 Keystroke Kingdom's One Rule ("the game should only ever stop a player's flow with
-joy, never with punishment" — CLAUDE.md) is structurally incompatible with
+joy, never with punishment" — AGENTS.md) is structurally incompatible with
 roguelike/MUD permadeath and combat-loss mechanics as actually played. Any theme
 drawing on this aesthetic must strip these conventions, the same way Level 23
 reframed Missile Command as defensive-only (`.claude/rules/levels/act5.md`):

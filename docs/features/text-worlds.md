@@ -1,10 +1,10 @@
 ---
 feature: text-worlds
-code: [js/textworld/hub.js, js/textworld/engine.js, js/textworld/greendragon.js, js/textworld/tileworld.js, js/textworld/tile-worlds.js, js/textworld/riddles.js, js/textworld/maker.js, js/textworld/imfriend.js, js/textworld/personas.js, js/chat.js, main.go]
+code: [js/key-label.js, js/textworld/hub.js, js/textworld/engine.js, js/textworld/greendragon.js, js/textworld/tileworld.js, js/textworld/tile-worlds.js, js/textworld/riddles.js, js/textworld/maker.js, js/textworld/imfriend.js, js/textworld/personas.js, js/textworld/, js/chat.js, main.go]
 rules: [.claude/rules/product.md, .claude/rules/security.md, docs/handoffs/im-friend-build.md]
 screenshots: docs/screenshots/textworlds/
 capture: node docs/screenshots/capture-textworlds.js
-verified: 2026-07-18
+verified: 2026-10-30 (explorer-playtest pass: key-label.js, readable hint colour, arrival exit cue, answer box + typo recovery, tile-world stride, Fern's opening riddle; earlier 2026-10-29: IM-friend replies also checked against the parent's blocked-words list)
 ---
 
 # Act 6 — The Text Worlds
@@ -17,8 +17,9 @@ patterns to complete against a clock, no `handleGameKey`/pattern-engine
 involvement at all. Design record: `docs/ROADMAP.md` §2 "Act 6 — Text Worlds"
 (the fullest account of how each world was scoped/grounded) and
 `docs/handoffs/im-friend-build.md` (world 5). Act 6 is the **no-speed** wing;
-its planned counterpart, **Act 7 — Speed/Racing** (typing fast, framed as
-racing), is design-only, unbuilt.
+its counterpart **Act 7 — THE SPEEDWAY** (typing fast, framed as racing) was
+**built 2026-09-13** and now stands beside it on the back wall — see
+[[speedway]].
 
 The One Rule (product.md) holds absolutely across every world: no timers, no
 death/loss, nothing punishing. A wrong key is always a gentle nudge — the input
@@ -28,21 +29,29 @@ directional letters, a fixed word palette, or free chat text).
 
 ## Entry point and screen routing (`js/main.js`)
 
-- **The door**: `js/ui/cabinet-art.js`'s `doorUnlocked(state)` lights a
-  pixel-art door one step below Act 5 on the select screen once
-  `state.maxUnlockedLevel >= 25` (`DOOR_UNLOCK_LEVEL`) or `state.selectBypass`
-  (WOPR) is set. `state.doorFocused` is a select-screen sub-state (`ArrowDown`
-  past Act 5 focuses it; `ArrowUp` un-focuses it back to Act 5; any Escape
-  clears it elsewhere in the app).
+- **The door**: `js/ui/cabinet-art.js`'s `doorUnlocked(state)` lights this
+  wing's pixel-art door on the back wall, one step below Act 5 on the select
+  screen, once `state.maxUnlockedLevel >= 25` (`DOOR_UNLOCK_LEVEL`) or
+  `state.selectBypass` (WOPR) is set. **Corrected 2026-09-13:** the back wall is
+  no longer a single door and `state.doorFocused` no longer exists. It is a
+  REGISTRY — `BACK_WALL_DOORS` — and the select-screen sub-state is
+  **`state.doorIndex`** (`null` | `0..N-1`), read only through
+  `focusedDoor(state)`. The Green Dragon is index **0**; [[speedway]] (Act 7) is
+  index **1**. `ArrowDown` past Act 5 focuses door 0 and each further `ArrowDown`
+  walks along the wall; `ArrowLeft`/`ArrowRight` walk between the doors standing
+  side by side; `ArrowUp` from door 0 returns to Act 5; any Escape clears it. The
+  registry and its rendering belong to [[select-screen]].
 - **Entering**: pressing Space/Enter at the door calls `enterTextWorld()`,
   which hides every `.screen` element, sets `state.screen = 'textworld'`, and
   hands the shared `#invaders-canvas` to `TextWorldHub.start({ onExit, onComplete })`
   — a parallel screen exactly like the act cinematics (`js/mystery.js` et al.),
   never touching the pattern engine. **No survival timer is ever started here**,
   so the wing structurally inherits zero time pressure.
-- **Leaving**: `returnToArcadeFromTextWorld()` stops the hub, sets
-  `state.doorFocused = true` (lands back on the door), and re-shows the select
-  screen.
+- **Leaving**: `returnToArcadeFromTextWorld()` stops the hub, calls
+  `focusDoor(state, 'textworld')` — which resolves the id to its index in
+  `BACK_WALL_DOORS`, so the player lands back on the door they came in by, even
+  with a sibling wing next to it — and re-shows the select screen. (It set
+  `state.doorFocused = true` before the registry landed; that boolean is gone.)
 - The global keydown switch routes every key while `state.screen === 'textworld'`
   straight to `TextWorldHub.handleKey(e)` — the hub is the only thing `main.js`
   talks to; it never reaches into an individual world.
@@ -417,8 +426,25 @@ data.
 ### `js/chat.js` — the browser's Ollama client
 
 Mirrors `js/wordgen.js`'s security posture exactly: talks **only** to the
-game's own same-origin server (`/api/wordgen/health` for availability,
-`/api/chat` for the actual message), never an external host.
+game's own same-origin server (`api/wordgen/health` for availability,
+`api/chat` for the actual message), never an external host.
+
+**Both constants are RELATIVE, not root-absolute (changed 2026-09-11).** They were
+`/api/...`; on the published GitHub Pages build the game lives under a
+`/keystroke-kingdom/` prefix, and a leading slash would leave that prefix for the
+shared `user.github.io` **domain root** — a path this game does not own. Relative keeps
+the request inside our own prefix, where it 404s and the offline path engages exactly
+as designed; it resolves identically on the Go binary and in Docker, which serve from
+`/`. `js/wordgen.js` and `js/keyboard-story-gen.js` got the same change. See
+`.claude/rules/visual-validation.md` §The Three Environments and [[wordgen]].
+
+**On the published static build there is no backend at all**, so the IM-friend is
+*always* in its scripted-nap state there: `chatHealthy()` sees a 404, `sendChat` never
+runs, and the child gets a warm in-character line instead of a live reply. That is the
+designed behavior, not a degradation to fix — verified this session by a read-only
+static-build lane. Every other Act 6 world (Green Dragon, the two tile worlds, the
+maker) is fully offline by construction and behaves identically in all three
+environments.
 `chatHealthy()` resolves `true` only on a real `200 {available:true}` body —
 any transport error, non-200, or bad shape is `false` (the offline path).
 `sendChat(persona, messages)` posts `{persona, messages}` and returns
@@ -431,6 +457,12 @@ napping" and shows a scripted, in-character warm line
 (`personas.offlineReply` — curated friends use their authored `nap` array,
 4 lines each; a made friend gets one of 4 generic lines woven with its own
 name) — **never a broken UI, never an error message shown to the child.**
+
+**Client-side blocklist check on replies (added 2026-09-16):** after a non-empty reply arrives,
+`sendChat` runs `hasBlockedWord(reply)` (`js/word-blocklist.js`: the shared floor PLUS the parent's
+`settings.blockedWords`). A hit returns `{ok:false}` — the same "friend takes a nap" path as an
+unavailable model, never an error. It must be client-side because the parent's words stay 100% local
+and are never sent to the server (security.md rules 6-7).
 
 ### Server: `main.go` `POST /api/chat` — the system prompt is composed server-side
 
@@ -474,10 +506,24 @@ free-text/choice fields — and (b) the recent transcript window. `handleChat`:
    the wholesome-by-construction prompt: tokenizes the reply on non-letter
    boundaries and rejects on an **exact** word match against
    `chatWordBlocklist` (deliberately whole-word, not substring, so "hello"
-   doesn't trip on containing "hell" — unlike wordgen's substring blocklist,
-   which is safe there only because its inputs are short single words, not
-   prose). A blocked reply is swapped for one fixed safe line
+   doesn't trip on containing "hell"). **Corrected 2026-09-13:** this used to
+   contrast itself with "wordgen's substring blocklist" — wordgen's additive layer
+   is no longer a substring layer either. `isBlocked` is now exact-word +
+   inflections, plus a small `hardCoreSubstrings` tier of strings that never occur
+   innocently; blanket substring matching was removed as a defect on 2026-09-12
+   (it blocked `altitude`, `speed`, `shell`). See [[wordgen]]. A blocked reply is
+   swapped for one fixed safe line
    ("Ooh — let's talk about something fun! What do you like to play?").
+
+   **Fail-closed (added 2026-09-11):** `chatOutputOK` now returns `false`
+   outright when `safetyFloorReady()` is false — i.e. when
+   `js/word-blocklist.json` failed to load or came back implausibly small
+   (`minSafetyFloorWords = 10`). No model text reaches a child without a sane
+   floor loaded; the chat path substitutes the safe scripted line above and the
+   L25 coda path drops the sentence. That JSON is the single source of truth both
+   languages read, and the same session's `/security-review` found wordgen had
+   drifted from it — the full story, and the new `blocklist_sync_test.go` that
+   pins both gates against every floor word, is documented at [[wordgen]].
 
 ### PII-floor exception (security.md, added 2026-07-14)
 
@@ -504,6 +550,55 @@ worlds 1-4 (INV-42 through INV-47) — has no describe block for World 5**
 `docs/ROADMAP.md`'s §3 entry stating "JS/browser integration tests (INV-48+)
 added this session." This is a documentation-vs-reality gap worth flagging to
 the session orchestrator/test-engineer, not something this page can resolve.
+
+## The 2026-10-30 explorer-playtest pass (cross-cutting)
+
+An 8–9-year-old "explorer" persona played the wing (journal/roadmap defects 2026-10-30); the
+behaviour changes below are all implemented in code and apply as stated. None touches a win
+gate or the INV-55 BFS floor.
+
+- **Platform key label on canvas.** New `js/key-label.js` (`enterLabel()` → `RETURN` on a Mac,
+  `ENTER` elsewhere, same `/Mac/` test as main.js's `[data-enter-key]` swap; safe without a
+  browser). Every canvas string in `hub.js`, `engine.js`, `tileworld.js`, `maker.js` and
+  `imfriend.js` that names the key uses it — canvas text cannot be reached by the DOM swap. The
+  handlers still read `e.key === 'Enter'`.
+- **True exit wording.** Escape is the hub's key everywhere, so the IM-friend views say `ESC —
+  back to the Text Worlds` (was "back to your friends"), and the maker's outro says `SPACE /
+  RETURN: back to the Text Worlds` (it returns to the chooser, not the arcade).
+- **Readable cues.** Each palette gained a `hint` colour (>= 4.5:1 on its bg; `dim` at 3.6:1
+  stays for decoration and the deliberate faded-with-mastery mode). Offered commands, the
+  answer cue, world tags and the key footers draw in `hint` at full opacity.
+- **Arrival is no longer a dead end.** Green Dragon (`engine.js`): on `won`, Space/Return calls
+  `finish()` at once, `drawWinExitCue` shows `SPACE / ESC: BACK TO THE TEXT WORLDS` where the
+  prompt was, and the auto-return hold is `WIN_HOLD_FRAMES = 360` (~6 s, was 150 frames). The
+  tile worlds already held 330 frames and still do.
+- **Riddle answer box + typo recovery** (shared `riddles.js`, both engines). The answer is drawn
+  in a labelled `YOUR ANSWER` box with a two-line cue (`type your answer, then RETURN` /
+  `BACKSPACE fixes a letter   ·   SPACE: step back`; `ANSWER_KEYS_CUE`). `isNearMiss(riddle,
+  typed)` is true when the typed word is exactly ONE edit (insert, delete, substitute) from an
+  accepted answer — answers shorter than 3 letters and guesses shorter than 2 never qualify, so
+  it cannot leak a short answer. It is **never** accepted as right (`answerMatches` stays
+  exact). A near miss says `So close! One letter is off. BACKSPACE can fix it, then press
+  RETURN.`, **leaves the word in the box**, and the first typo per riddle costs nothing toward
+  the hint (later ones count, so the hint and then the answer still arrive). An empty Return is
+  not a guess. Per-riddle counters reset on open/close.
+- **Tile-world stride** (`tileworld.js`). Moving one tile per typed word made a world ~140 moves
+  (~700 keystrokes). After `STRIDE_UNLOCK_WORDS = 3` whole direction words, a typed WORD becomes
+  a **run** (`wordMove` → `startRun`, one tile every `RUN_FRAMES = 3` frames, at most
+  `RUN_MAX = 10` tiles) that stops at a wall, a creature at your side (its riddle opens), the
+  goal, a change of ground, coming level with an exit or the goal, or a screen crossing. The
+  run is announced once (`announceStride`); a single letter `n/s/e/w` stays one careful step,
+  so reachability is only widened and the one-tile BFS floor is unchanged. The first time a
+  letter alias fires before it has been taught, the game says what happened (`"s" is a
+  shortcut: one step SOUTH (down)…`) and thereafter the hint shows the four shortcuts
+  (`aliasesTaught`). The rest of a compass word whose first letter walked you up to a creature
+  is eaten rather than becoming the first letters of an answer. Riddle "not quite / so close"
+  feedback is visible in the riddle panel (`riddleNote`).
+- **Green Dragon rotation order.** The first riddle a child meets is Fern's Humpty Dumpty
+  (`research/act6-riddle-bank.md` A10; seen in `greendragon-riddle-standalone.png`). The
+  seven-bags-seven-cats St Ives trick (A8) was too hard for a first meeting (8-9-year-old
+  playtest) and waits for a return visit; the "once in a minute" letter-M riddle sits between.
+  All riddles unchanged; only the rotation order moved.
 
 ## Screenshot sets (`docs/screenshots/textworlds/`)
 
@@ -558,6 +653,18 @@ checked against the day's diff and found visually unaffected, see below):
   (the reveal sequence and its south/east route are untouched by the riddle
   changes); `maker-*`/`friend-*` (out of this change's scope — `riddles.js`
   is not consumed by `maker.js` or `imfriend.js`).
+
+**2026-09-13 back-wall regeneration** (Act 7 landed beside this wing):
+`door-standalone` — **regenerated**. The back wall is now a ROW OF DOORS: the
+frame shows THE GREEN DRAGON focused (highlighted, green) with THE SPEEDWAY
+standing unlit beside it, the act label `◈ THE BACK OF THE ARCADE ◈`, and the
+two-door prompt `Doors hum softly.   ◀ ▶: CHOOSE · SPACE: ENTER · ↑: BACK`
+(the one-door wording is only used when a single door is open). Nothing else in
+this set was touched — no Act 6 world, hub or UI changed. The original
+`01-the-door.png` is now **superseded**: it predates the registry and shows a
+single door with the old prompt; it is kept as the historical frame the numbered
+set has always been, but `door-standalone.png` is the current reference.
+Act 7's own frames live in its own set — see [[speedway]].
 
 `friend-chat-standalone.png` was captured twice to verify both documented
 paths: once against a plain static server (no `/api/chat` route → 501/404 →

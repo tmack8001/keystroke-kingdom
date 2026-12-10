@@ -27,7 +27,7 @@
 // (see that file's comments for the frame-timing math).
 //
 // Usage:
-//   python3 -m http.server 8220 --directory /Users/trevormack/dev/keystroke-kingdom
+//   python3 -m http.server 8220 --bind 127.0.0.1 --directory .
 //   DEV_URL=http://127.0.0.1:8220 node docs/screenshots/capture-milestones.js
 //   DEV_URL=http://127.0.0.1:8220 node docs/screenshots/capture-milestones.js home-row,top-row
 
@@ -51,7 +51,7 @@ const STALL_TIMEOUT_MS = 8000;
 const PER_LEVEL_TIMEOUT_MS = 240_000;
 
 function displayGlyphToToken(display) {
-  if (display === '?') return ';';
+  if (display === '?' || display === ';') return ';'; // old glyph '?' OR the shown ';'
   if (display === '␣') return ' ';
   if (display === '⌫') return 'Backspace';
   return display;

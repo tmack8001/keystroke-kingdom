@@ -4,6 +4,7 @@
 
 | ID | Title | Status | Importance | Category | Found | Addressed |
 |---|---|---|---|---|---|---|
+| [[F34-five-personas-one-backdoor-the-gate-we-set-out-to-test-was-never-exercised\|F34]] | Five personas, one backdoor — every tester reached the levels through `wopr`, so the unlock gates nobody can see were never played | open | high | testing | 2026-10-29 |  |
 | [[F1-level-4-victory-crashed-rendering\|F1]] | Level 4 victory crashed rendering for every player | addressed | critical | engine | 2026-07-11 | 2026-07-11 |
 | [[F2-canvas-z-index-bug\|F2]] | The canvas z-index bug | addressed | critical | graphics | 2026-06-25 | 2026-06-25 |
 | [[F7-child-facing-card-overstated-history\|F7]] | A child-facing card overstated history | addressed | critical | research-integrity | 2026-07-11 | 2026-07-11 |
@@ -15,6 +16,15 @@
 | [[F17-street-fighter-ii-originally-assigned-to-level-4\|F17]] | Street Fighter II was originally assigned to Level 4 (home row) | addressed | high | game-design | 2026-06-25 | 2026-06-25 |
 | [[F24-recorder-synthesized-success-while-stalled\|F24]] | The playthrough recorder synthesized success while stalled for two hours | addressed | high | tooling | 2026-07-12 | 2026-07-12 |
 | [[F25-early-reader-prompt-suppressed-the-models-long-word-ability\|F25]] | I claimed the LLM couldn't make long words — it was the prompt suppressing it | addressed | high | research-integrity | 2026-07-13 | 2026-07-13 |
+| [[F26-local-suite-green-published-site-broken\|F26]] | Every gate was green and the published game was 404ing — nothing validated the environment players use | addressed | high | tooling | 2026-09-11 | 2026-09-11 |
+| [[F27-one-directional-safety-test-ratchets-between-two-wrong-states\|F27]] | A safety filter tested in one direction only — so two "fixes" in two days left it wrong both ways | addressed | high | testing | 2026-09-13 | 2026-09-13 |
+| [[F28-the-playtest-tool-photographed-frames-the-player-never-sees\|F28]] | The playtest tool photographed frames the player never sees — and a working feature looked broken | addressed | high | tooling | 2026-09-13 | 2026-09-13 |
+| [[F29-text-said-what-it-said-and-i-filled-the-silence\|F29]] | A cited source's SILENCE is not a licence to default — three wrong cabinet panels, three different ways | addressed | high | research-integrity | 2026-09-13 | 2026-09-13 |
+| [[F30-the-symptom-was-the-stack-the-cause-was-the-centre\|F30]] | Four defects, one shape — theme art drawn at the centre, where the UI has always lived | addressed | high | graphics | 2026-09-13 | 2026-09-13 |
+| [[F31-a-stale-finding-corroborated-a-wrong-one\|F31]] | A stale finding in the record corroborated a wrong fresh one — and two wrongs read as certainty | addressed | high | agent-process | 2026-09-13 | 2026-09-13 |
+| [[F32-an-empty-bank-arms-nothing-so-it-proves-nothing\|F32]] | An empty bank arms nothing — so it proved nothing, and shipping "mechanism only" deferred three defects onto the content author | addressed | high | testing | 2026-09-15 | 2026-09-15 |
+| [[F33-the-journal-index-silently-dropped-five-entries-because-lint-checked-presence-not-validity\|F33]] | The journal's own index silently dropped five entries for seven weeks — because lint checked that `kind` was present, never that it was valid | addressed | high | tooling | 2026-09-15 | 2026-09-15 |
+| [[F35-a-safety-net-for-the-happy-path-stranded-the-guaranteed-words-it-could-not-see\|F35]] | Survival's timeout replaced the current prompt — and silently deleted any guaranteed word that happened to be it, so the level could never end | addressed | high | engine | 2026-10-31 | 2026-10-31 |
 | [[F5-keyboard-preview-had-no-number-row\|F5]] | The keyboard preview had no number row at all | addressed | medium | a11y | 2026-07-11 | 2026-07-11 |
 | [[F8-eniac-six-programmers-list-named-five\|F8]] | The ENIAC "six programmers" list named five people | addressed | medium | research-integrity | 2026-07-11 | 2026-07-11 |
 | [[F10-settings-survival-build-agent-died-twice\|F10]] | The settings/survival build agent died twice | addressed | medium | agent-process | 2026-07-11 | 2026-07-11 |

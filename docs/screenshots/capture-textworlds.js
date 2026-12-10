@@ -4,7 +4,7 @@
 // fail-soft per capture, console-error summary).
 //
 // Usage:
-//   python3 -m http.server 8210 --directory /Users/trevormack/dev/keystroke-kingdom
+//   python3 -m http.server 8210 --bind 127.0.0.1 --directory .
 //   DEV_URL=http://127.0.0.1:8210 node docs/screenshots/capture-textworlds.js
 //   DEV_URL=http://127.0.0.1:8210 node docs/screenshots/capture-textworlds.js glimmerdeep,glimmerdeep-reveal
 //

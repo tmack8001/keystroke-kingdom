@@ -1,4 +1,4 @@
-// Enforces: INV-36 — product.md §Free Play, CLAUDE.md §Engine input contract.
+// Enforces: INV-36 — product.md §Free Play, AGENTS.md §Engine input contract.
 //
 // Free Play: "play ANY cabinet with the full keyboard, typing real sentences
 // ... Speed is displayed, never enforced." This suite renders the "full
@@ -18,7 +18,7 @@ import {
 } from '../../js/freeplay.js';
 
 // Build the legal Free Play token set from FREEPLAY_KEYS itself (never
-// hardcoded) plus the engine's documented case rule (CLAUDE.md §Engine input
+// hardcoded) plus the engine's documented case rule (AGENTS.md §Engine input
 // contract): "uppercase A-Z (= Shift+letter, exact-case matched)" — Free
 // Play's FREEPLAY_KEYS declares 'Shift' as an available token, so any
 // uppercase letter is legal precisely because Shift is present.

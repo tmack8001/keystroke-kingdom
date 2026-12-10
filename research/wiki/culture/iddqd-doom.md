@@ -14,7 +14,7 @@ recognized cheat codes.
 
 Typing `iddqd` is refused, on principle: the game responds `GOD MODE DENIED. THIS GAME
 NEVER TAKES LIVES.` This is a deliberate joke built on Keystroke Kingdom's own
-no-punishment design law (see CLAUDE.md's "one rule that overrides everything") — the
+no-punishment design law (see AGENTS.md's "one rule that overrides everything") — the
 game has no lives to grant invulnerability from in the first place, so god mode is
 refused as a punchline rather than granted. Dangling link: Doom (the game itself, if
 covered by another agent's video-game-history domain). See [[hacker-culture]] and

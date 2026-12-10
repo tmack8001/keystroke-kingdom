@@ -4,7 +4,7 @@ code: [js/mystery.js, js/basement.js, js/commandcenter.js, js/fullcircle.js]
 rules: [.claude/rules/transitions.md]
 screenshots: docs/screenshots/cinematics/
 capture: node docs/screenshots/capture-cinematics.js && node docs/screenshots/capture-fullcircle.js
-verified: 2026-07-12 (mystery redesign + basement/commandcenter milestone-hold fixes)
+verified: 2026-10-30 (skip policy: first viewing unskippable, replays Space/Escape, title card Space only)
 ---
 
 # Act-Transition Cinematics
@@ -26,25 +26,39 @@ Full narrative/design intent: `.claude/rules/transitions.md`. This page covers
 
 None follow the `js/themes/*.js` module contract
 ([[level-themes]] — `start/stop/keystroke/miss/patternComplete/victory`). They share a
-different, self-consistent contract instead: `start(callback)`, `confirm()`, `stop()`
-(mystery.js additionally exports a standalone `skip()`, folded into `confirm()` in the
-other three). Every module: a `P`/`PHASE_ORDER` timing table (ms offsets), a shared
+different, self-consistent contract instead: `start(callback, { skippable })`,
+`confirm(key)`, `stop()` (mystery.js additionally exports a standalone `skip()`, folded
+into `confirm()` in the other three). Every module: a `P`/`PHASE_ORDER` timing table (ms offsets), a shared
 `getPhase(ms)`/`phaseT(phaseIdx, ms)` pair, a `hideAllScreens()`/`restoreHiddenScreens()`
 belt-and-suspenders DOM guard (verbatim comment across all four files), and a
 `window.resize` handler that keeps the shared `#invaders-canvas` sized to the viewport
 while active. `js/main.js`'s global keydown switch calls `.confirm()` unconditionally
 on **any** keydown while `state.screen` is one of `mystery`/`basement`/`commandcenter`/
-`fullcircle` — dispatch is not Space/Escape-specific at the routing level; each
-module's own `confirm()` decides skip-vs-advance from the current phase.
+`fullcircle` (ignoring OS auto-repeat: `if (!e.repeat) X.confirm(e.key)`) — dispatch is
+not key-specific at the routing level; each module's own `confirm(key)` decides from
+the key and the current phase.
 
-### Skip behavior — diverges from the design doc
+### Skip behavior — first viewing unskippable, replays skippable *(2026-10-30)*
 
-`confirm()` in every module: if not yet on the final phase, time-warps
-`startTime` so the next frame renders the final phase immediately (skip). If already
-on the final phase, calls `stop()` and the `onDone` callback. **There is no
-localStorage-backed "seen it once" flag anywhere in these four files** — the design
-doc's "skippable after first completion" is not implemented; every playthrough,
-first-time or repeat, is skippable on the very first keypress.
+`transitions.md` says "Skippable after first completion"; this is now implemented. In
+`js/main.js` `showLevelComplete()` sets `state.firstClear = !freePlay &&
+!getProgress().completed[level]`, read **before** `recordLevelComplete` writes the flag
+(same derived-latch trick as the eighth-key confession — no new storage). The Space
+handler passes `{ skippable: state.firstClear === false }` to each `start()`; the
+modules default to `skippable = false`, so a caller that forgets can never let a stray
+key cut a first viewing short. Rules in every module's `confirm(key)`:
+
+- **Before the final card, first viewing:** every key is ignored. (Before this, a stray
+  key at ~8 s jumped Mystery straight to ACT 2, so a child never saw "HELLO. YOU FOUND
+  ME." or the secret door.)
+- **Before the final card, replay:** only **Space or Escape** time-warps `startTime` to
+  the final phase; any other key does nothing.
+- **On the title card** (Mystery / Basement / Command Center): only **Space** continues
+  — it is what the card says ("PRESS SPACE TO CONTINUE"). Escape and other keys do
+  nothing.
+- **Full Circle's OPENING screen** is not a title card (it says TYPE YOUR NAME): after a
+  1 s fade-in guard, **Space or any single typed character** hands off to Level 21;
+  Escape, Tab, arrows and lone modifiers do nothing.
 
 ### Replayability — aspirational, not built
 
@@ -72,7 +86,7 @@ fallback to "PLAYER ONE").
 - **commandcenter.js**: `MILESTONE(0-8s) → TEXT(8-14s) → STAIRCASE(14-24s) →
   TITLECARD(24s+)`. Milestone rolls a lit-key wave across all three letter rows.
 - **fullcircle.js**: `TERMINAL(0-12s) → RETURN(12-24s) → ARCADE(24-34s) →
-  OPENING(34s+, open-ended until Space)`. RETURN subdivides into 4 equal "room flash"
+  OPENING(34s+, open-ended until Space or a typed character)`. RETURN subdivides into 4 equal "room flash"
   beats (Command Center, Basement, Computer Wing, Arcade door), each with its own
   fade-in/hold/fade-out envelope and 2-3 note audio motif. ARCADE draws all 5 Act-1
   cabinets running live pixel-art impressions plus the 3 dim/flickering Act-5 Corner
@@ -127,6 +141,26 @@ swings — the reveal is the door actually turning, not a cross-fade. A receding
 plus a bright free-edge light catch sell the turn as physical light, not just geometry.
 Audio: `playHingeSlide()` — two low gliding oscillators, deliberately warm and
 non-percussive per the spec's "not triumphant, not a fanfare — just arrival."
+
+**The dial-up handshake (added 2026-09-11, `js/mystery.js` only).** In the same
+`!chordStarted` one-shot block that starts the chord, stops the CRT hum, and plays the
+hinge slide, `mystery.js` now also calls `Audio.modemChirp(0.45)` — half a second of
+modem riding *under* the opening door (synthesis detail: [[audio]]; catalog entry and
+its cited history: `.claude/rules/easter-eggs.md`). Three properties matter here:
+
+- **First entry to the Computer Wing only.** `isFirstEntryToComputerWing()` derives the
+  latch from progress the game already keeps — `Slots.getProgress().completed['6']`,
+  Level 6 being the first cabinet *inside* the wing. No new persisted field, and
+  nothing is written. (`furthestLevel`/`completed['5']` can't distinguish a first run
+  from a replay: `js/main.js` records Level 5 complete *before* this cinematic starts.)
+  This is the only reason `js/mystery.js` imports `js/slots.js` at all — see
+  [[save-slots]].
+- **Reads defensively** (security.md rule 4): a throw or a malformed shape falls
+  through to "not first time" — the quiet outcome. A missing slot (the WOPR bypass)
+  reads as first time.
+- **Purely decorative.** It is offset 0.45s so it sits inside the door's swell rather
+  than in front of it, it can never gate or delay the sequence, and with sound off (or
+  no WebAudio) Phase 5 plays byte-identically. The other three cinematics are untouched.
 
 ## Milestone hold fixes (2026-07-12) — basement.js and commandcenter.js
 
@@ -188,4 +222,6 @@ page's `screenshots:`/`capture:` frontmatter fields — it spans two features. C
 ## Related
 
 [[curriculum-data]] (the act-boundary levels these key off) · [[engine-flow]] (the
-trigger/dispatch site) · [[settings-survival]] (fullcircle.js's one dependency)
+trigger/dispatch site) · [[settings-survival]] (fullcircle.js's one dependency) ·
+[[audio]] (`modemChirp`'s synthesis) · [[save-slots]] (`Slots.getProgress()`, the
+dial-up chirp's first-time latch source) · [[easter-eggs]] (the chirp's catalog entry)

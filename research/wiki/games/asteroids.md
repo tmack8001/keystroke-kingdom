@@ -17,6 +17,11 @@ branch of early arcade hardware alongside [[tempest]], contrasting with the rast
 approach of [[space-invaders]]. Both belong to the [[discrete-logic-era]] / early sprite
 hardware period covered by Act 1.
 
+*Added 2026-09-14:* Asteroids is also the cabinet that made the three-letter high-score
+ritual universal — see [[high-score-initials]], which carries The Strong's careful
+*"one of the first"* wording (Exidy's **Star Fire**, December 1978, got there first) and
+the reasons the "why only three letters" answer should **not** be written onto a card.
+
 ## The facts
 
 - Developer: Atari — concept by Lyle Rains, design and programming by Ed Logg. Released
@@ -30,7 +35,8 @@ hardware period covered by Act 1.
   asteroids on-screen simultaneously (large asteroids at the cap split into one medium
   piece instead of two to enforce it). 13 hand-wired sound effects — no dedicated sound
   chip.
-- The vector hardware was adapted from Atari's earlier Lunar Lander.
+- The vector hardware was adapted from Atari's earlier [[lunar-lander-1979]] — and the first 300
+  Asteroids cabinets shipped in **Lunar Lander cases**.
 - The hardware credit for the vector generator/sound board is historically murky: older
   sources credit "Howard Delman," while arcade-museum.com's current people page credits
   "Wendi Allen" (her current name) — use "Wendi Allen" if a hardware credit is ever added.

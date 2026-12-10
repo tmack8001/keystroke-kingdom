@@ -21,9 +21,10 @@ shots — was retired for exactly this reason; see below.)
 | `cinematics/mystery/` | The Act 1→2 Mystery Cabinet reveal (after Level 5) — 7 pngs + `approach.gif`/`secret-door.gif` (revised 2026-07-12: Phase 4 is now a dolly-in "Approach" with distance-blurred terminal text, Phase 5 is the cabinet itself hinging aside as a "Secret Door" — see below) | `node docs/screenshots/capture-cinematics.js mystery` |
 | `cinematics/basement/` | The Act 2→3 Basement-opens transition (after Level 10) | `node docs/screenshots/capture-cinematics.js basement` |
 | `cinematics/commandcenter/` | The Act 3→4 Command Center transition (after Level 15) | `node docs/screenshots/capture-cinematics.js commandcenter` |
-| `easter-eggs/` | The hidden hacker-culture layer: title-screen magic words, Konami stars, WOPR select | `node docs/screenshots/capture-eggs.js` |
+| `easter-eggs/` | The hidden hacker-culture layer: title-screen magic words (7 as of 2026-09-11), Konami stars, WOPR select | `node docs/screenshots/capture-eggs.js` |
 | `freeplay/` | Free Play HUD (sentence + WPM), and Free Play layered under Survival | `node docs/screenshots/capture-freeplay.js` |
 | `screens/` | Game chrome: title, name entry, READY reveal, keyboard-preview, the slot picker + its erase-confirm, the card collection gallery, settings (default + Survival), level-complete, survival game-over | `node docs/screenshots/capture-screens.js` (slots/collection captured ad-hoc as of 2026-07-19 — see note below; not yet wired into the script) |
+| `speedway/` | The Act 7 "THE SPEEDWAY" bonus wing (the SECOND back-wall door): the door, the track chooser, and each era track at its start line, mid-lap and pit board — including a second Monaco GP lap so the ghost ("YOU · LAST TIME") is actually on screen. Like `textworlds/`, Act 7 is its own surface here, NOT in `levels/`/`acts/` | `node docs/screenshots/capture-speedway.js` |
 | `textworlds/` | The Act 6 "Text Worlds" bonus wing (behind the select-screen door): the door, the hub chooser, and each of the 5 worlds — Green Dragon (prose), Glimmer Deep + Whisperwood (ASCII tile), Your Own World (the maker), and the IM-friend (local-LLM chat) — with reveal/standalone variants. Act 6 is its own surface here, NOT in `levels/`/`acts/` (which are the 25 curriculum levels + 5 curriculum act pages) | `node docs/screenshots/capture-textworlds.js` |
 
 Regenerate everything:
@@ -37,6 +38,7 @@ node docs/screenshots/capture-eggs.js       # easter-eggs/
 node docs/screenshots/capture-freeplay.js   # freeplay/
 node docs/screenshots/capture-screens.js    # screens/
 node docs/screenshots/capture-textworlds.js # textworlds/ (Act 6 wing)
+node docs/screenshots/capture-speedway.js   # speedway/   (Act 7 wing)
 ```
 
 Every script:
@@ -45,12 +47,38 @@ Every script:
   `DEV_URL=http://127.0.0.1:<port> node docs/screenshots/capture-X.js`
 - accepts an optional CLI filter to re-run a subset (e.g.
   `node docs/screenshots/capture-eggs.js xyzzy,konami`,
-  `node docs/screenshots/capture-cinematics.js basement`)
+  `node docs/screenshots/capture-cinematics.js basement`,
+  `node docs/screenshots/capture-speedway.js monaco-racing`). `capture-all.js` also takes
+  `--acts-only` / `--levels-only` (added 2026-09-11) so an act slug doesn't drag its
+  five gameplay frames along: `capture-all.js act4-command-center --acts-only`
+  regenerates exactly `acts/act4-command-center.png`, which is what a
+  `js/ui/cabinet-art.js` change actually needs
 - fails loudly (non-zero exit + a FAILED list) if an expected capture is missing —
   silent partial success is not an option (journal L4/F20: guaranteed beats
   probabilistic)
 - overwrites cleanly on rerun (idempotent — safe to regenerate after any change)
 - reports console errors collected during the run
+
+## levels/25-word-processor.png — the one capture that plays the game (2026-09-11)
+
+Level 25's defining moment is the "MY STORY" coda, which only exists *after* the level's
+normal win target is met — so a chrome shot of L25 shows none of it, and this frame used
+to be captured by an ad-hoc script (with a note in `docs/features/level-themes.md`
+warning that a full rebuild would silently revert it). `capture-all.js` now carries the
+coda path itself, and that warning is retired:
+
+```bash
+node docs/screenshots/capture-all.js 25                      # the reference frame (1x tier)
+CODA_WIN_RATIO=3.5 node docs/screenshots/capture-all.js 25    # verification run at WIZARD
+```
+
+It plays the level **through the keyboard** (reading the expected token out of the live
+prompt DOM — never poking game state, journal L36), pins `storyRotation['25']` and
+clears `kk-stories` so the static story bank and typo beat are deterministic, predicts
+the coda by importing the shipping `js/keyboard-story.js` and verifies the engine served
+exactly that, screenshots at the first manifesto line, and then keeps typing to the real
+LEVEL COMPLETE overlay — so "the capture succeeded" and "the coda is winnable" are the
+same check. It fails loudly rather than falling back to a chrome shot.
 
 ## The rule
 
@@ -179,3 +207,33 @@ feature-named set:
 - `cinematics/fullcircle/` was moved from four loose `fullcircle-phase*.png` files at
   the `docs/screenshots/` root (2026-07-12) into its own feature directory alongside
   the other three act transitions.
+
+## speedway/ — the second capture that plays the game (2026-09-13)
+
+Act 7 draws entirely on the shared canvas: there is no DOM prompt to read, so any
+frame that needs the game to be MID-LAP has to type the real word. `capture-speedway.js`
+reconstructs the prompt exactly the way `tests/integration/speedway.test.mjs` does — a
+`fillText`/`strokeText` recorder installed via `addInitScript`, then the longest
+contiguous run of single-character draws on one frame IS the word on screen. That is
+**text content only**, never a pixel/position/colour assertion (`.claude/rules/testing.md`
+rule 4). The `monaco-lap` subset drives a whole clean lap, shoots the pit board, then
+drives a SECOND lap — the only way to photograph the ghost actually on track.
+
+Two consequences worth knowing before reading those frames: Playwright types far faster
+than a child, so the pit-board frame shows a ~2.8 s lap and therefore **no WPM row**
+(`computeWPM` returns null under 10 s elapsed); and because a capture run of a
+canvas-only wing is also an error smoke test, the script exits non-zero on any console
+error — a renderer throwing inside `drawScene` is swallowed by the race engine (so the
+lap survives) but still surfaces here.
+
+## Ad-hoc captures: the Level 13 key-name beat (2026-10-31)
+
+Four frames were captured by a one-off script (played through the real keyboard route at Level 13 / 20,
+animations settled before each shot) and have **no slot in any capture script yet** — a full run of
+`capture-screens.js` / `capture-cards.js` will not regenerate them:
+
+- `screens/key-name-beat.png` — Level 13 mid-play: two-line caption under the prompt panel, `;` glowing on the guide
+- `history-cards/keyboard-semicolon.png` — the LEVEL COMPLETE keyboard card (`FOUND UNDER THE KEYBOARD`, `KEYBOARD CARD 1 OF 1`)
+- `screens/level-complete-eighth-key-anon.png` / `-met.png` — the Level 20 couplet, variant B / variant A
+
+`screens/collection-gallery-shelves.png` (regenerated by `capture-screens.js collection`) shows the new THE KEYBOARD shelf.

@@ -1,3 +1,12 @@
+---
+paths:
+  - "js/**"
+  - "main.go"
+  - "Makefile"
+  - "index.html"
+  - "css/**"
+---
+
 # Technical Design Document
 ## [Working Title: Home Row Heroes / Keystroke Kingdom]
 *Built by Trevor & Oona - a father and daughter game*
@@ -24,6 +33,7 @@ platform until a deliberate decision says otherwise (see Future Considerations).
 |---|---|---|
 | Platform | Browser (HTML/CSS/JS, bespoke) | Zero friction, instantly shareable |
 | Game Engine | Bespoke (deliberate — no framework) | Low-level control, agent-friendly |
+| Graphics renderer | Canvas 2D by default; **a VENDORED renderer permitted for the modern-era tiers only** | *Narrowed exemption, Trevor 2026-09-12: "the increasing graphics climbing may require a new graphics rendering library and that should be ok."* The bespoke/no-framework tenet still holds for the ENGINE; this relaxes it for **graphics rendering only**, because `product.md` §5 requires visual fidelity to climb with the era and hand-rolled Canvas 2D genuinely may not reach "modern shaders, particle systems, full resolution" at the top of an arc. **Updated again 2026-09-12 (Trevor):** *"we can always switch to having a loading screen when there is a need to pull in webgl or three.js or something else, that is fine"* and *"bespoke was only where we started, we shouldn't limit ourselves there anymore — but we should vendor what we need."* So **payload is no longer the deciding constraint** and a **loading screen is an acceptable cost** for an accelerated tier; assume a reasonable connection, or measure and toggle on it. A heavier library (three.js and similar) is therefore **back on the table** and should be chosen on FIT, not on kilobytes. Two conditions survive that change and are load-bearing: it must still be **vendored** (committed to the repo, never a CDN, never installed at build time), and acceleration must still be **additive to a Canvas-2D floor** — a loading screen is acceptable, a child who cannot load it being unable to play is not. **Remaining conditions:** vendored ES modules committed under `js/vendor/<name>/` (never a CDN — security.md rule 6; never installed at build time — GitHub Pages serves the repo root with no bundler), repo-relative imports only (never root-absolute — journal F26), present in `scripts/static-host-check.mjs`'s module graph returning 200 in BOTH host shapes, LICENSE committed beside it, payload stated. **A canvas can only ever have ONE context type**, so an accelerated track renders offscreen and composites into the shared 2D canvas — the theme module contract (`start/stop/keystroke/miss/patternComplete/victory`) never changes. Acceleration is always ADDITIVE to a Canvas-2D floor: context refused or lost → fall back, track stays completable. Spec: `docs/specs/act7-speed-racing.md` §5.6d. |
 | AI Assistance | Claude (Anthropic) | Architecture, code, design decisions |
 | Music Generation | Google Lyria | Original per-level chiptune songs |
 | Visual Style | Pixel / retro arcade CSS/Canvas | Era-authentic, lightweight |
@@ -41,10 +51,11 @@ platform until a deliberate decision says otherwise (see Future Considerations).
     main.js             # Engine: state machine, input contract, survival wrapper
     levels.js           # Curriculum data: FINGER_MAP, KEY_REACH, LEVELS 1-25
     freeplay.js         # Free Play sentences + full-keyboard session builder
-    history-cards.js    # 54 history moments (+1 secret), flat/id model, rotating-pool picker
+    history-cards.js    # 4 banks: HISTORY_CARDS 76 (75 pooled + 1 secret = TOTAL_CARDS), WING_CARDS 4, ACT_CARDS 4, KEY_CARDS (key-cards.js); flat/id model, rotating-pool picker
     finale-quote.js     # L25 finale: EXPERIENCE-tier Hacker Manifesto excerpt (the coda capstone)
     keyboard-story.js   # L25 "MY STORY" coda: static all-26-letter story bank + assembleCoda/rotation/typo-beats
     keyboard-story-gen.js # async client for the local-Ollama /api/keyboard-story generator (static fallback)
+    key-cards.js        # KEY_CARDS (4th bank): per-symbol keyboard cards — the eighth key's NAME beat at L13, code line for the L20 couplet; the only js module that may hold the word "semicolon"
     slots.js            # Save slots: kk-slots owner, migration, active-slot progress + cards
     settings.js         # Settings model (localStorage kk-settings) + rows
     audio.js            # WebAudio procedural sounds (+ global enable toggle)
@@ -58,7 +69,9 @@ platform until a deliberate decision says otherwise (see Future Considerations).
   css/                  # base / screens / levels (per-level palettes)
   scripts/              # kk-playwright.js (shared nav helper), record-playthrough.js,
                          # dev.sh, *-hook.sh (docs-currency/journal/wiki-context/wiki-freshness/theme-authoring)
-  docs/                 # ROADMAP.md, screenshots/ (+capture-all.js), a11y/ (+audit.js),
+  docs/                 # ROADMAP.md (LIVE backlog, open work only) + roadmap-history.md
+                        #   (append-only record — see the two-file contract at the top of each),
+                        # screenshots/ (+capture-all.js), a11y/ (+audit.js),
                          # testing/ (STRATEGY.md doctrine + INV catalog, FINDINGS.md ledger)
   tests/                # behavior-first suite: static/ unit/ integration/ helpers/
                          # (node --test, zero deps; make test-fast / make test)
@@ -294,7 +307,20 @@ defaultSettings = {
 - Godot port if the game is worth shipping beyond the browser
 - Teacher/classroom mode (shared stats view)
 - Additional visual themes as user-selectable options
-- Mobile/tablet support (on-screen keyboard overlay?)
+- Mobile/tablet support — **NOT an on-screen QWERTY overlay.** That parenthetical stood here
+  for months and is the one option the evidence argues against hardest (see
+  `research/mobile-touch-typing.md`, 2026-09-12): a child-sized soft QWERTY wants ~2cm per key
+  (NN/g's recommendation for young children, 4x the adult figure), so a full row needs >=20cm of
+  width and does not fit an 11-inch iPad in portrait; glass has no home row and no F/J anchor;
+  and the largest mobile-typing study ever run (37,370 users, MobileHCI 2019) found **no benefit
+  from ten-finger touch-typing training when typing on glass** — the skill does not transfer.
+  Notably, **none of the six established children's literacy apps surveyed puts a QWERTY soft
+  keyboard in front of a young child**; all six are the Montessori movable alphabet in different
+  coats (select/drag letters, not type them).
+  The real options are: **(a)** a tablet + Bluetooth keyboard running the existing game unchanged
+  (zero compromise, and the only path that delivers the ACTUAL game on a tablet), or **(b)** a
+  separate letter-tile reading mode that makes a reading/spelling claim and **never** a typing
+  one. Spec: `docs/specs/mobile-touch-mode.md`.
 
 ---
 

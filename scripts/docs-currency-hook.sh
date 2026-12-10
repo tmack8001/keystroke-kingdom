@@ -47,7 +47,7 @@ if [ -d "$ROOT/.claude/rules" ] && ! { [ -f "$SIZE_STATE" ] && grep -qx "$SID" "
   done
   if [ -n "$OVERSIZED" ]; then
     echo "$SID" >> "$SIZE_STATE" 2>/dev/null || true
-    REASON="Rules-file size budget (once per session): the following .claude/rules/*.md file(s) exceed the 40,000-byte budget: ${OVERSIZED}Re-split by concern — move a cohesive section (an act, a subsystem) into a new file under .claude/rules/, leave a summary + pointer behind, and add the new file to CLAUDE.md's 'Also load when relevant' line. See transitions.md and the per-act .claude/rules/levels/act1-5.md files for the pattern. Preserve all content; move, never delete."
+    REASON="Rules-file size budget (once per session): the following .claude/rules/*.md file(s) exceed the 40,000-byte budget: ${OVERSIZED}Re-split by concern — move a cohesive section (an act, a subsystem) into a new file under .claude/rules/, leave a summary + pointer behind, and add the new file to AGENTS.md's 'Also load when relevant' line. See transitions.md and the per-act .claude/rules/levels/act1-5.md files for the pattern. Preserve all content; move, never delete."
     jq -cn --arg r "$REASON" '{"decision":"block","reason":$r}'
     exit 0
   fi
@@ -77,6 +77,6 @@ NEWER="$(find "$ROOT/js" "$ROOT/css" "$ROOT/index.html" "$ROOT/main.go" -type f 
 echo "$SID" >> "$STATE" 2>/dev/null || true
 
 cat <<'JSON'
-{"decision":"block","reason":"Doc-currency check (once per session): game code changed after docs/ROADMAP.md was last touched. Before ending the session, update docs/ROADMAP.md — and any affected docs (CLAUDE.md, .claude/rules/*, research/*, README.md) — to reflect this session's work, then stop. If the docs are genuinely current already, touch docs/ROADMAP.md to clear this check."}
+{"decision":"block","reason":"Doc-currency check (once per session): game code changed after docs/ROADMAP.md was last touched. Before ending the session, update docs/ROADMAP.md — and any affected docs (AGENTS.md, .claude/rules/*, research/*, README.md) — to reflect this session's work, then stop. If the docs are genuinely current already, touch docs/ROADMAP.md to clear this check."}
 JSON
 exit 0

@@ -1,3 +1,8 @@
+---
+paths:
+  - "js/themes/**"
+---
+
 # Theme Authoring Rules
 ## Keystroke Kingdom — everything a theme file must respect
 
@@ -32,6 +37,17 @@ the exact failure mode Trevor caught (victory-audit 2026-07-12).
 
 ## Layout — "the UI owns the center; the theme owns the frame"
 
+> **⚠️ This is the rule this project breaks most often.** Journal **F30** (2026-09-13):
+> one audit found FOUR levels violating it at once, and they did not look related —
+> Tetris's *whole well* was centred behind the prompt panel and the keyboard guide (the
+> reported symptom was "the stack never accumulates"; the stack was fine, it was
+> invisible), Galaga's formation covered the prompt letter a child must read, and three
+> counters sat under the HUD badge or fell off the canvas. **Centre is the instinctive
+> place to put the good bit, and in this game centre is spoken for.** Before you place
+> anything, ask where the panels are — and if a comment tells you a constraint cannot
+> be met, check whether the thing it calls impossible is actually LOCAL (Galaga's was:
+> "without shrinking sprites game-wide" — the sprite scale is a per-theme const).
+
 Full contract with measured safe-zone fractions: `visual-validation.md` → "The Theme
 Layout Contract". Summary: prompt panel and keyboard guide permanently reserve the
 center; compose focal art in the stage (side margins, top band, gap band ~0.43–0.49H,
@@ -61,8 +77,64 @@ The screenshot must read as a complete scene *with the panels present* (L29, L17
   accuracy for a young child (L18).
 - **Engagement gates** — background simulation must not progress the game state in an
   unattended tab; gate consequential events on recent keystrokes (L20).
+- **Cabinet art is faithful, not gimmicky — DRAW A REAL THING.** A real cabinet where one
+  exists; the **real console, computer or handheld** where one does not. The only ruled-out
+  option is inventing a coin-op that never existed and implying it did.
+  *Added 2026-09-13 after the absence of this sentence caused a real error:* a research page
+  wrote *"There is no Super Mario Kart arcade cabinet. SNES only. **Do not draw one.**"* — the
+  narrow claim was true (the 1992 SNES title was never a coin-op) but it was relayed as an
+  absolute, on a page that never mentioned the licensed **Mario Kart Arcade GP** line (Namco,
+  2005 → GP DX, still in production). The right answer was **in the same paragraph** — *"the
+  faithful object is an SNES and a television"* — but it sat under the prohibition, and the
+  prohibition is what travelled. **A "do not do X" with no "do Y instead" beside it reads as
+  "there is nothing to draw."** Write both halves, always.
+  The game has done this since Act 2, which `levels/act2.md` describes as *"computers and
+  consoles from different eras line the walls, each one running a classic game"* — a gold-
+  cartridge NES beside a wooden TV (L10), a Game Boy Pocket on a backlit stand (L15).
+  Ground the hardware like any other era claim: `research/wiki/culture/home-games-in-cabinets.md`
+  and `research/wiki/tech/console-hardware-silhouettes.md`, never model memory. (That page
+  exists partly because a summariser asserted mid-research that the original PlayStation was
+  black. **It is grey.** Black is the PS2.)
+- **Control panels are part of the drawing, and TEXT ALONE IS NOT ENOUGH** *(2026-09-13)*.
+  Every cabinet used to share one generic joystick-and-two-buttons panel while the wiki's own
+  pages said otherwise — Breakout takes a **rotary paddle knob and no joystick at all**,
+  Pac-Man has **no gameplay buttons**, Street Fighter II has **six**, Missile Command a
+  **trackball**, Out Run a **wheel, shifter and pedals**. Per-cabinet descriptors now live in
+  `CABINET_DATA[n].controls`, each with its citation inline; **absence means "not sourced",
+  never "assume a joystick"**. Reference: `research/wiki/tech/arcade-control-panels.md`.
+  **Trevor's standard is text AND imagery:** *"make sure we base them on actual discovered
+  text and imagery of an arcade cabinet."* When photographs were finally found, **all three
+  drawings made from text alone were wrong** — journal **F29** names the three ways
+  (silence filled by default; a cited detail dropped because it was awkward to draw; a rule
+  applied inconsistently within one document). Prefer a **restorer's photographs of an
+  UNRESTORED machine**; treat replicas, mini-cabinets and later revisions as evidence for
+  *themselves only*. **✅ The 25 cabinet SCREENS were audited against their wiki pages on 2026-09-13** and four
+  were wrong — Level 4 was drawing **Street Fighter II** on the Galaga cabinet (the game moved
+  to Level 12 years ago; the art never did), Breakout and Space Invaders had invented colours
+  their monochrome-plus-cellophane screens could not produce, and Dragon's Lair had no dragon.
+  See `docs/ROADMAP.md` §3. Level 13 (Myst) remains weak-but-not-wrong.
+- **Draw the platform the game DEBUTED on** *(Trevor, 2026-09-13)*. Many console games later
+  got arcade cabinets — *Super Mario Bros.* (NES, 13 Sept 1985) became **VS. Super Mario Bros.**
+  (arcade, Feb 1986) — but the debut platform is what this game depicts, because that is where
+  the game was born and where a child met it. So arcade-first titles stay cabinets even when
+  they had famous home ports (Donkey Kong, Street Fighter II, Out Run), and home-first titles
+  stay machines even when they reached an arcade (Mario, Zelda, Sonic, Pokémon, Myst). Where a
+  debut is genuinely contested, say so on the wiki page rather than picking.
+  Reference: `research/wiki/tech/console-hardware-silhouettes.md`.
 - **Era fidelity** — palette/fidelity per the level's act file
   (`.claude/rules/levels/actN.md`). Faithful recreation over gimmick; no key-glyph puns.
+- **DEPICTING THE FORMAT IS NOT DEPICTING THE MECHANIC** *(Trevor, 2026-09-14)*. Level 17
+  drew GoldenEye's four-quadrant split-screen faithfully — and one audit scored that STRONG
+  while an earlier one scored the same scene WEAK for having "no player characters, no
+  weapons, no visible shooting". Both were looking at the same frames. Trevor's ruling:
+  *"it was a local lan with a quadrant split screen and we should be able to see the players
+  see each other and interact as they explore their level. Going in grates, climbing stairs,
+  exploring cells, and silos etc."*
+  **The split-screen LAYOUT was never the mechanic — being in ONE arena together was.** Four
+  quadrants each showing a DIFFERENT level is four people playing alone next to each other,
+  which is the opposite of what anyone remembers about a LAN night. So the test is not "does
+  the scene look like that game's screen", it is **"is the thing the game was FOR actually
+  happening in it"**. A format is a container; ask what it contained.
 - **Mechanics fidelity, wiki-grounded** (Trevor, 2026-07-12) — the scene must show the
   original game's SIGNATURE MECHANIC actually operating (pieces falling, barrels
   rolling and being jumped, formations diving), judged against the research knowledge

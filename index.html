@@ -10,12 +10,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Keystroke Kingdom</title>
 <!-- Favicon: crowned arcade keycap (favicon.svg crisp; favicon.ico for the bare
-     /favicon.ico probe & legacy; apple-touch-icon for iOS home-screen/bookmarks). -->
-<link rel="icon" href="/favicon.ico" sizes="32x32">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+     favicon.ico probe & legacy; apple-touch-icon for iOS home-screen/bookmarks).
+     These hrefs are RELATIVE (no leading slash) on purpose: the game is served
+     from the site ROOT by the Go binary/docker, but from the /keystroke-kingdom/
+     sub-path on GitHub Pages (a project page). A leading slash would resolve to
+     the Pages domain root and 404 there; a relative path is correct in BOTH.
+     Same rule as the css/ + js/ references below. -->
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0b0e1a">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/levels.css">
 <link rel="stylesheet" href="css/screens.css">
@@ -32,11 +36,23 @@
     <h1>KEYSTROKE<span class="kingdom">KINGDOM</span></h1>
   </div>
   <div class="insert-coin" id="insert-coin">INSERT COIN<br><span class="coin-hint">PRESS SPACE OR <span data-enter-key>ENTER</span></span></div>
+  <!-- Shown only on a touch-primary device (no physical keyboard detected). It never
+       blocks: the player can still start, and it self-dismisses on the first real keydown,
+       because a keypress PROVES a keyboard exists (tablet + keyboard case, Chromebook...). -->
+  <div class="keyboard-notice hidden" id="keyboard-notice">
+    <div class="keyboard-notice-title">THIS CABINET NEEDS A KEYBOARD</div>
+    <div class="keyboard-notice-body">
+      KEYSTROKE KINGDOM IS A TYPING GAME.<br>
+      IT WANTS REAL KEYS UNDER REAL FINGERS.<br>
+      COME BACK ON A COMPUTER!
+    </div>
+    <div class="keyboard-notice-hint">GOT A KEYBOARD? JUST START TYPING.</div>
+  </div>
   <div class="reboot-hint" id="reboot-hint">PRESS R TO REBOOT CABINET</div>
   <div class="settings-hint" id="settings-hint">PRESS TAB FOR SETTINGS</div>
   <div class="wopr-text" id="wopr-text"></div>
   <div class="name-setup hidden" id="name-setup">
-    <div class="name-label">ENTER YOUR NAME</div>
+    <div class="name-label" id="name-label">ENTER YOUR NAME</div>
     <input
       type="text"
       class="name-input"
@@ -50,7 +66,7 @@
       spellcheck="false"
       aria-label="player nickname"
     >
-    <div class="ready-text">PRESS <kbd data-enter-key>ENTER</kbd> TO START</div>
+    <div class="ready-text">PRESS <kbd data-enter-key>ENTER</kbd> <span id="name-confirm-verb">TO START</span></div>
   </div>
 </div>
 
@@ -58,20 +74,35 @@
 <div class="screen hidden" id="slots-screen">
   <div class="slots-title">CHOOSE YOUR GAME</div>
   <div class="slots-list" id="slots-list"></div>
-  <div class="slots-hint" id="slots-hint">SPACE PLAY &middot; N NEW GAME &middot; C CARDS &middot; X ERASE</div>
+  <div class="slots-hint" id="slots-hint">SPACE PLAY &middot; N NEW &middot; R RENAME &middot; C CARDS &middot; X ERASE</div>
   <div class="slots-erase hidden" id="slots-erase">
     <div class="slots-erase-title">ERASE THIS GAME?</div>
+    <!-- Names the game about to go: set by renderSlotsScreen via textContent ONLY
+         (the name is player-typed — security.md rule 1). -->
+    <div class="slots-erase-name" id="slots-erase-name"></div>
     <div class="slots-erase-opt">Y — YES, ERASE</div>
     <div class="slots-erase-opt">N — NO, KEEP IT</div>
   </div>
 </div>
 
-<!-- CARD COLLECTION GALLERY (per save slot) -->
+<!-- CARD COLLECTION GALLERY (per save slot) — SHELVED, one per card bank.
+     There is deliberately NO single headline total here any more: the game has
+     three card banks (arcade / wing / act) and a blended numerator over a
+     single-bank denominator is exactly the CARD 63 OF 60 defect (INV-100). Each
+     shelf prints its own n / total, scoped to its own bank. -->
 <div class="screen hidden" id="collection-screen">
   <div class="collection-title">COLLECTION</div>
-  <div class="collection-count" id="collection-count">★ 0 / 0</div>
-  <div class="collection-grid" id="collection-grid"></div>
-  <div class="collection-hint">★ FOUND &middot; ??? KEEP PLAYING &middot; ESC BACK</div>
+  <div class="collection-scroll-wrap">
+    <div class="collection-shelves" id="collection-shelves"></div>
+    <!-- Scroll affordance, both directions: the shelves overflow at 1280×800, and
+         a row sliced at the container edge with no marker reads as "that is all
+         there is". These markers, not the scrollbar, ARE the affordance — a
+         macOS overlay scrollbar measures 0px wide and is invisible until you
+         already know to scroll, which is the wrong way round for a child. -->
+    <div class="collection-more collection-more-up hidden" id="collection-more-up"><span class="tri tri-up" aria-hidden="true"></span>MORE ABOVE</div>
+    <div class="collection-more hidden" id="collection-more"><span class="tri tri-down" aria-hidden="true"></span>MORE BELOW</div>
+  </div>
+  <div class="collection-hint"><span class="tri tri-up" aria-hidden="true"></span><span class="tri tri-down" aria-hidden="true"></span>SCROLL &middot; ★ FOUND &middot; ??? KEEP PLAYING &middot; ESC BACK</div>
 </div>
 
 <!-- READY SCREEN -->
@@ -109,7 +140,7 @@
     <div class="hud-line hidden" id="hud-mistakes-line">MISSES <span class="hud-value" id="hud-mistakes">0</span></div>
     <div class="hud-line">STREAK <span class="hud-value" id="hud-streak">0</span></div>
     <div class="hud-line hidden" id="hud-wpm-line">SPEED <span class="hud-value" id="hud-wpm">--</span> WPM</div>
-    <div class="hud-line hidden" id="hud-quarters-line">QUARTERS <span class="hud-value" id="hud-quarters">● ● ●</span></div>
+    <div class="hud-line hidden" id="hud-quarters-line"><span id="hud-quarters-label">QUARTERS</span> <span class="hud-value" id="hud-quarters">● ● ●</span></div>
     <div class="hud-bonus hidden" id="hud-bonus">BONUS QUARTER</div>
   </div>
   <div class="game-area">
@@ -120,6 +151,9 @@
       <div class="survival-timer-track hidden" id="survival-timer-track">
         <div class="survival-timer-bar" id="survival-timer-bar"></div>
       </div>
+      <!-- Key-name beat caption: EMPTY on purpose, filled by js/ui/hud.js showKeyNameCaption()
+           with textContent only. Positioned just BELOW this panel, in the gap band above the guide. -->
+      <div id="key-name-caption" class="key-name-caption hidden" aria-live="polite"></div>
     </div>
     <div class="keyboard-guide" id="keyboard-guide"></div>
   </div>
@@ -151,17 +185,29 @@
 <div class="screen hidden" id="settings-screen">
   <div class="settings-title">SETTINGS</div>
   <div class="settings-rows" id="settings-rows"></div>
+  <!-- The erase-all question NAMES what it destroys (a shared family machine holds
+       several games). #settings-erase-text is set by js/main.js from a COUNT only
+       (textContent, fixed-literal words) — no player name ever reaches it. -->
   <div class="settings-erase-confirm hidden" id="settings-erase-confirm">
-    ERASE EVERYTHING? <kbd>Y</kbd> / <kbd>N</kbd>
+    <span id="settings-erase-text">ERASE ALL SAVED GAMES?</span> <kbd>Y</kbd> / <kbd>N</kbd>
+    <div class="settings-erase-sub">YOUR SETTINGS STAY</div>
   </div>
-  <div class="settings-hint-bottom">&uarr; &darr; SELECT &nbsp;&middot;&nbsp; &larr; &rarr; CHANGE &nbsp;&middot;&nbsp; ESC SAVE &amp; EXIT</div>
+  <!-- Moving a setting to a HARDER value (today: PLAY STYLE → SURVIVAL) asks first.
+       Only Y keeps it; any other key keeps the easier value, and the harder one is
+       never saved until Y (product.md §Choosing a harder rule asks once). The text is
+       a fixed literal from js/settings.js, set via textContent. -->
+  <div class="settings-erase-confirm settings-harder-confirm hidden" id="settings-harder-confirm">
+    <span id="settings-harder-text">YOU CHOSE 1979 RULES — KEEP IT?</span> <kbd>Y</kbd> / <kbd>N</kbd>
+  </div>
+  <div class="settings-hint-bottom"><span class="tri tri-up" aria-hidden="true"></span><span class="tri tri-down" aria-hidden="true"></span>SELECT &nbsp;&middot;&nbsp; <span class="tri tri-left" aria-hidden="true"></span><span class="tri tri-right" aria-hidden="true"></span>CHANGE &nbsp;&middot;&nbsp; ESC SAVE &amp; EXIT</div>
 </div>
 
 <!-- BLOCKED WORDS EDITOR — parent-facing free-text safety control (additive only) -->
 <div class="screen hidden" id="blockwords-screen">
   <div class="settings-title">BLOCKED WORDS</div>
   <div class="blockwords-intro">
-    WORDS YOU ADD HERE NEVER APPEAR IN THE GAME.<br>
+    BLOCKS EVERY WORD THE GAME MAKES UP — AND YOUR FRIEND'S REPLIES.<br>
+    LESSON WORDS ARE HAND-PICKED AND CHECKED SEPARATELY.<br>
     THIS ONLY MAKES PLAY SAFER — THE BUILT-IN LIST IS ALWAYS ON.
   </div>
   <input
@@ -181,10 +227,21 @@
   <div class="blockwords-list" id="blockword-list"></div>
   <div class="settings-hint-bottom">
     TYPE + <kbd data-enter-key>ENTER</kbd> ADDS
-    &nbsp;&middot;&nbsp; &uarr; &darr; PICK
+    &nbsp;&middot;&nbsp; <span class="tri tri-up" aria-hidden="true"></span><span class="tri tri-down" aria-hidden="true"></span>PICK
     &nbsp;&middot;&nbsp; BACKSPACE (EMPTY BOX) REMOVES
     &nbsp;&middot;&nbsp; ESC BACK
   </div>
+</div>
+
+<!-- THANKS AND CREDITS — the open-source creators the game stands on (Settings → THANKS AND
+     CREDITS). Everything inside #credits-list is built by js/main.js renderCredits() from the single
+     list in js/credits.js, with textContent only (security.md rule 1). -->
+<div class="screen hidden" id="credits-screen">
+  <div class="settings-title">THANK YOU</div>
+  <div class="credits-intro">THIS GAME STANDS ON THE WORK OF PEOPLE WHO SHARE THEIR TOOLS FOR FREE.</div>
+  <div class="credits-list" id="credits-list"></div>
+  <div class="credits-license" id="credits-license"></div>
+  <div class="settings-hint-bottom">ESC BACK</div>
 </div>
 
 <!-- LEVEL SELECT (WarGames) -->
@@ -195,8 +252,41 @@
   <div class="select-act-label" id="select-act-label"></div>
   <div class="select-cabinets" id="select-cabinets"></div>
   <div class="select-act-next" id="select-act-next"></div>
-  <div class="select-prompt" id="select-prompt">1-5 OR &lt; &gt; TO SELECT  ·  ↑ ↓ TO CHANGE ACT</div>
+  <div class="select-prompt" id="select-prompt">1-5 OR &lt; &gt; TO SELECT  ·  <span class="tri tri-up" aria-hidden="true"></span><span class="tri tri-down" aria-hidden="true"></span>TO CHANGE ACT<span id="select-prompt-fp"></span></div>
   <div class="select-hint"><span data-enter-key>ENTER</span> TO START / ESC TO CANCEL</div>
+</div>
+
+<!-- ACT 7 — THE SPEEDWAY (the second back-wall door).
+     The wing itself is canvas-drawn by js/speedway/hub.js, exactly like Act 6's
+     Text Worlds; this screen is the DOM home it is entered through, and it holds
+     the two states the hub cannot draw because it isn't up yet. Both are warm
+     and both walk straight back out — a door never opens on a dead end. -->
+<div class="screen hidden" id="speedway-screen">
+  <div class="speedway-card" id="speedway-loading">
+    <div class="speedway-title">THE SPEEDWAY</div>
+    <div class="speedway-line">WARMING UP THE ENGINE...</div>
+  </div>
+  <div class="speedway-card hidden" id="speedway-unbuilt">
+    <div class="speedway-title">THE SPEEDWAY</div>
+    <div class="speedway-line">THIS TRACK IS STILL BEING BUILT.</div>
+    <div class="speedway-line">COME BACK SOON — THE ARCADE IS WAITING.</div>
+    <div class="speedway-prompt">PRESS ANY KEY TO GO BACK</div>
+  </div>
+</div>
+<!-- THE HARDWARE (docs/specs/hardware-wing.md) — the third bonus wing. Same two
+     states Acts 6 and 7 need from the DOM: warming up, and not built on this
+     build. The wing itself is canvas-drawn by js/hardware/hub.js. -->
+<div class="screen hidden" id="hardware-screen">
+  <div class="speedway-card" id="hardware-loading">
+    <div class="speedway-title">THE HARDWARE</div>
+    <div class="speedway-line">SWITCHING IT ON...</div>
+  </div>
+  <div class="speedway-card hidden" id="hardware-unbuilt">
+    <div class="speedway-title">THE HARDWARE</div>
+    <div class="speedway-line">THIS MACHINE IS STILL BEING BUILT.</div>
+    <div class="speedway-line">COME BACK SOON — THE ARCADE IS WAITING.</div>
+    <div class="speedway-prompt">PRESS ANY KEY TO GO BACK</div>
+  </div>
 </div>
 
 <!-- LEVEL COMPLETE OVERLAY -->
