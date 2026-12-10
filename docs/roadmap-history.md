@@ -2450,3 +2450,8 @@ Also fixed, not security: the Docker image had not built since the icons were ad
 
 Dataview, Templater and Smart Connections are still named by the vault config and listed in the credits;
 their code is installed from inside Obsidian. Copies remain in git history.
+
+## 2026-12-10 — GitHub security settings (Trevor)
+
+Private vulnerability reporting, secret scanning and Dependabot alerts and security updates turned on;
+no open alerts when read back. Secret-scanning push protection turned on later the same day.

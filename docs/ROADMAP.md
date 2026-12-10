@@ -45,9 +45,7 @@ commits stale, and the published static-host gate keeps failing until merge.
 The licence, self-hosted font, credits screen, notices and SBOM are done (see `roadmap-history.md`
 2026-12-09). Still open:
 
-- **GitHub settings (Trevor's call, outward-facing):** turn on private vulnerability reporting
-  (`SECURITY.md` points at it; `gh api repos/tmack8001/keystroke-kingdom/private-vulnerability-reporting`
-  reads `enabled: false` on 2026-12-10), and refresh the About box once the custom domain is live.
+- **GitHub About box:** refresh it once the custom domain is live.
 - **Custom domain `keystrokekingdom.com` on Cloudflare.** The game uses only relative paths, so it runs at
   a domain root as well as at `/keystroke-kingdom/`; gate the new host with
   `node scripts/static-host-check.mjs --url=https://keystrokekingdom.com/`. Choice still open: Cloudflare
