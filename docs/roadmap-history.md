@@ -2455,3 +2455,9 @@ their code is installed from inside Obsidian. Copies remain in git history.
 
 Private vulnerability reporting, secret scanning and Dependabot alerts and security updates turned on;
 no open alerts when read back. Secret-scanning push protection turned on later the same day.
+
+## 2026-12-10 — violent and drug words join the floor (Trevor)
+
+Stab, knife, bomb, terrorist, drunk, weed, slave, corpse and strangle are now blocked on every
+generated surface, with their ordinary endings ("stably" is listed as innocent). No game text used any
+of them, and the shared test cases cover both languages.

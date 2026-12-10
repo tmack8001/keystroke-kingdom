@@ -55,9 +55,6 @@ The licence, self-hosted font, credits screen, notices and SBOM are done (see `r
   not suit it: GitHub Pages serves an LFS pointer, not the file, and LFS alone does not shrink the history
   the old file is already in. Plan: re-encode in place (and change the recorder's encode settings), attach
   the full-quality original to a tagged GitHub Release.
-- **Violent or drug words not on the floor** (stab, knife, bomb, terrorist, drunk, weed, slave,
-  corpse, strangle): left off the 2026-12-09 additions because some belong to ordinary history or
-  games. **Trevor's call.**
 - **Low-priority hardening from the 2026-12-09 review:** wordgen's tracked-key cap can be filled until
   restart (needs eviction); no Content-Security-Policy meta tag; CI actions and Docker base images are
   pinned by tag, not digest.

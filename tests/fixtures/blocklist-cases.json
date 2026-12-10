@@ -38,7 +38,18 @@
   "pussy",
   "wanker",
   "goddamn",
-  "pornography"
+  "pornography",
+  "knife",
+  "stabbing",
+  "bomb",
+  "bombed",
+  "terrorist",
+  "drunk",
+  "weed",
+  "weeds",
+  "slave",
+  "corpse",
+  "strangle"
  ],
  "allowed": [
   "hello",
@@ -73,6 +84,13 @@
   "diet",
   "retardant",
   "hat",
-  "hats"
+  "hats",
+  "stable",
+  "stably",
+  "seaweed",
+  "tumbleweed",
+  "bombastic",
+  "stamp",
+  "corps"
  ]
 }
