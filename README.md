@@ -86,6 +86,13 @@ only if you want word generation — `OLLAMA_HOST` (`host.docker.internal:11434`
 Desktop to reach the host's Ollama; `ollama:11434` service-to-service in compose). No
 Ollama reachable → the same silent static fallback as everywhere else.
 
+## Reading the research notes in Obsidian
+
+`research/` reads fine as plain Markdown. To browse it as an [Obsidian](https://obsidian.md/) vault,
+open the repository folder and, under *Settings → Community plugins*, install **Dataview**,
+**Templater** and **Smart Connections**. The vault already lists them; their code is not included
+here, because it belongs to their authors.
+
 ## Project map
 | Where | What |
 |---|---|
