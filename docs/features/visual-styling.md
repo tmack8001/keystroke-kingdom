@@ -131,7 +131,7 @@ All in `css/screens.css`; none touches a theme or the z-index stack.
 - **History card text** gets explicit `line-height`s (1.4-1.9), `text-wrap: balance` on title/body, a
   tighter title margin, and `#history-card-year { white-space: nowrap }` so a year range never breaks at
   its dash — Press Start 2P's `normal` line-height is exactly 1em, so any wrapped line touched the next
-  ("UNKNOWN" printed into the title under JF). Checked by rendering all 84 cards: 10 collided before, 0
+  ("UNKNOWN" printed into the title under JF). Checked by rendering every card at the time: some collided before, none after
   after.
 - **Slot picker:** the last grid column widened (`grid-template-columns: 18px 20px 210px 66px 108px`) and
   `.slot-cards { white-space: nowrap }` so `★ 14 / 76` fits; `.slots-erase-name` styles the new

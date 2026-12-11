@@ -7,8 +7,7 @@ green for gating, visible in every run. Trevor triages: FIXED → fix game code,
 un-todo the test; BY-DESIGN → update the design doc and the test together, in that
 order.*
 
-*Consolidated at close-out 2026-07-12 from the inaugural 9-lane swarm (Waves 1–2:
-268 test cases). Lane-scoped IDs kept stable — they're embedded in the tests' todo
+*Consolidated at close-out 2026-07-12 from the inaugural test swarm (Waves 1–2). Lane-scoped IDs kept stable — they're embedded in the tests' todo
 strings. Orchestrator triage notes added; final call is Trevor's.*
 
 **Status key:** OPEN (untriaged) · TRIAGED (direction decided) · FIXED · BY-DESIGN

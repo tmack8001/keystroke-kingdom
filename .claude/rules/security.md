@@ -63,7 +63,7 @@ HTML, shell, or JavaScript.
    detected and silently falling back to static pools. **General principle (Trevor,
    2026-07-12): never assume where any external service is hosted.** Every external
    endpoint gets a sane loopback default plus an operator-controlled env override
-   (`OLLAMA_HOST` is the model; `PORT` likewise) — never a hardcoded remote host,
+   (`OLLAMA_HOST` is the model; `PORT` and `BIND_ADDR` likewise — `BIND_ADDR` defaults to loopback) — never a hardcoded remote host,
    never a request-derived address. Nothing user-identifying ever leaves
    the page — the request carries act/level/characters context only, NEVER
    the player name.
@@ -213,7 +213,7 @@ HTML, shell, or JavaScript.
    - **Everything else** — `ass`, `hell`, `tit`, `pee`, `war`, `die`, `gun`, `cock`, `dick` —
      stays exact-word + inflections, with its compounds **enumerated in the floor**
      (`asshole`, `dumbass`, `jackass`, `badass`, `smartass`, `dickhead`, `hellhole`, `warzone`,
-     `shotgun`, `bloodbath`, `sexual`). Floor: 41 → 53 words.
+     `shotgun`, `bloodbath`, `sexual`). The floor grew by those words.
    `TestBlocklistCompoundsAndFalsePositives` pins **both directions**, because either alone is
    exactly how this bug happened twice.
    **The rule is now: a word is blocked if it IS a blocked word, or is a blocked word's

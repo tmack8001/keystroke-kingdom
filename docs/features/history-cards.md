@@ -217,7 +217,7 @@ a `???` silhouette. Secret cards render in green when owned. Header shows
 
 **Superseded 2026-10-19:** the gallery is no longer one grid over `allCards()` and has **no
 single headline total**. `collectionShelves()` (`js/ui/screens.js`) builds one SHELF per bank,
-each counting only its own bank: **THE CABINETS** (`★`, the whole 76-card arcade bank, via
+each counting only its own bank: **THE CABINETS** (`★`, the whole arcade bank, via
 `bankProgress('arcade')`), **THE HARDWARE** (`◼`, 4 wing cards, shown once the browsed game's
 `furthestLevel >= 20` or it already holds one), and **ACT n · <room>** (`♦`, one per act that has
 cards — today only Act 1, 4 cards — shown once `actCardsUnlocked` (Level 15) and the act's first
@@ -281,9 +281,9 @@ level whose keys spell the word" rule has no number to compute (every key is alr
 unlocked by the time a wing opens) — station cards instead attach to `{wing, station}`.
 
 - **Paired by design (Trevor, 2026-09-14):** every built station yields a MACHINE card
-  and a COMPONENT card — "the part you could have held." Currently 4 cards across the
-  wing's 2 built stations (`apple-iie`: `hw-disk-ii` + `hw-apple-iie`; `msdos-pc`:
-  `hw-cd-rom` + `hw-mpc-badge`). The wing's other 5 planned stations have no cards yet —
+  and a COMPONENT card — "the part you could have held." Currently each built station
+  has its pair (the wing's built stations (`apple-iie`: `hw-disk-ii` + `hw-apple-iie`; `msdos-pc`:
+  `hw-cd-rom` + `hw-mpc-badge`)). The wing's other planned stations have no cards yet —
   `cardsForStation()` tolerates an empty pool, so an unbuilt station stays inert rather
   than half-broken.
 - **`STATION_CROSS_REFS`** points a station at arcade cards that tell an adjacent part
@@ -327,11 +327,11 @@ existing progress — no new save field).
   that moves a key fails the check loudly instead of silently).
 - **`actOfLevel(level)`** maps any of the 25 levels to its act (1-5, five levels each) —
   the one place this mapping is written down for the card layer.
-- **Current content: Act 1 only, 4 cards** (`act1-quarter`, `act1-marquee`,
+- **Current content: Act 1 only** (`act1-quarter`, `act1-marquee`,
   `act1-attract`, `act1-initials` — the coin door, the marquee, attract mode, and
   three-letter high-score initials), all sourced to Atari's own service manuals for
   the exact machine THIS game's Level 1 depicts (Breakout). Acts 2-5 are unwritten —
-  the spec wants 4 per act (20 total, so every shelf reads "n / 4" uniformly) and
+  the spec wants an equal number per act (so every shelf reads "n / m" uniformly) and
   `cardsForAct()` tolerates an empty act, so the layer stays inert rather than
   half-broken where it hasn't been authored yet. Tracked in `docs/ROADMAP.md`.
 - **Where an act card is chosen and injected:** `startGame()` in `js/main.js`, gated

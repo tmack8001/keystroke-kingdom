@@ -18,7 +18,7 @@ Full-keyboard, real-sentence typing on any unlocked cabinet, with live WPM. Togg
 - `FREEPLAY_KEYS` — the entire keyboard: all 26 letters, `; , . /`, digits 0-9,
   `- = [ ] \ ` '`, plus `Shift`, `' '` (space), `Backspace`.
 - `SENTENCES` — ~40 shared early-reader sentences.
-- `THEMED` — 4 cabinet-flavored sentences per level, for all 25 levels.
+- `THEMED` — cabinet-flavored sentences per level, for all 25 levels.
 - `buildFreePlayPatterns(level)` returns `[...shuffled themed, ...shuffled shared]`,
   each sentence tokenized one engine-token per character (spaces become `' '` tokens,
   uppercase letters preserved for Shift matching).

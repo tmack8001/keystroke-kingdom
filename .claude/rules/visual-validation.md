@@ -99,22 +99,31 @@ python3 -m http.server 8809 --bind 127.0.0.1 --directory /tmp/pagesroot &
 node scripts/static-host-check.mjs --url=http://127.0.0.1:8809/keystroke-kingdom/
 ```
 
-It crawls `index.html`'s asset references **and the whole ES-module import graph**,
+`make static-host-check` does the prefix simulation for you: it waits for the server to be
+ready (`--wait`), warns about untracked files under `index.html`/`js/`/`css/` (which would
+be served locally but are not in the published tree), and `STATIC_HOST_HEAD=1` serves a clean
+`git archive HEAD` export instead of the working tree.
+
+The script crawls `index.html`'s asset references **and the whole ES-module import graph**,
 asserting every file returns 200; flags any root-absolute path as a failure; and reports
 `/api/*` 404s as INFO, never failure. A passing run looks like:
 
 ```
 [2/4] index.html asset references
-  7 local asset reference(s) checked
+  <n> local asset reference(s) checked
 [3/4] ES module import graph
-  58 module file(s) reachable
+  <n> module file(s) reachable
 [4/4] /api/* absence (by design on a static host)
   INFO  …/api/wordgen/health → 404 — EXPECTED, client falls back to static pools
-PASS  67 resource(s) all 200 (58 ES modules, 7 index.html assets).
+PASS  <n> resource(s) all 200 (<n> ES modules, <n> index.html assets).
 ```
 
-CI runs it on push and PR against **both** shapes — the `/keystroke-kingdom/` project-page
-sub-path and the site root — in `.github/workflows/static-host-check.yml`.
+CI runs it on pushes to and PRs against `main`, against **both** shapes — the
+`/keystroke-kingdom/` project-page sub-path and the site root — and also asserts `.nojekyll`
+is present (`.github/workflows/static-host-check.yml`). It checks that files are reachable and
+served with a module-capable content type; it opens no browser, so it cannot prove the page
+boots without console errors. That browser check is `make wordgen-static-check`
+(`scripts/wordgen-static-check.mjs`), which is run by hand and is not in CI.
 
 **Run it whenever you:** add or rename any file in the ES-module import graph; touch
 `index.html`'s asset references; add or change an `/api/*` call; or add a feature whose
@@ -194,7 +203,7 @@ DEV_URL=http://127.0.0.1:PORT node your-script.js
 ```
 
 ### Bulk screenshot script
-To regenerate the level + act-page sets (30 screenshots: 5 act pages + 25 gameplay;
+To regenerate the level + act-page sets (the act pages plus one gameplay shot per level;
 other feature sets have their own capture scripts — see `docs/screenshots/README.md`):
 ```bash
 node docs/screenshots/capture-all.js

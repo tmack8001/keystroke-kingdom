@@ -64,7 +64,7 @@ This is intentional pedagogical design based on watching Oona learn. Do not "fix
 2. **Docker** — `docker compose --profile game up` (`--profile game-ollama` adds the LLM sidecar); serves from `/`
 3. **Static host — the PUBLISHED game**: <https://tmack8001.github.io/keystroke-kingdom/>. Pages serves the repo ROOT of `main` directly (`build_type: legacy`, no build step) — **every push to `main` is a deploy.** It serves from the sub-path `/keystroke-kingdom/` and has **no backend at all**, so (a) any root-absolute path (`/favicon.ico`, `/api/x`) escapes the site and 404s, and (b) `/api/wordgen|chat|keyboard-story` simply do not exist and MUST degrade silently to their static fallbacks.
 
-The static host is a required validation target, not a nice-to-have: `node scripts/static-host-check.mjs [--url=…]` gates the asset + ES-module graph and runs in CI on every push/PR (`.github/workflows/static-host-check.yml`). Full rule: `.claude/rules/visual-validation.md` §The Three Environments.
+The static host is a required validation target, not a nice-to-have: `node scripts/static-host-check.mjs [--url=…]` gates the asset + ES-module graph and runs in CI on pushes to and PRs against `main` (`.github/workflows/static-host-check.yml`; it checks reachability and content types only, not browser behavior). Full rule: `.claude/rules/visual-validation.md` §The Three Environments.
 
 ### Levels
 | Level | Keys | Game | Era |
@@ -120,7 +120,7 @@ Rules:
 
 ### Built Features Quick Map
 
-**Moved to `docs/features/QUICK-MAP.md`** (verbatim, 2026-11-24) — load it when you need the per-feature inventory, counts or history. Per-feature pages live in `docs/features/`; the live backlog is `docs/ROADMAP.md`.
+**Moved to `docs/features/QUICK-MAP.md`** (verbatim, 2026-11-24) — load it when you need the per-feature inventory or history. Per-feature pages live in `docs/features/`; the live backlog is `docs/ROADMAP.md`.
 
 ### Engine input contract (do not break)
 Pattern tokens: lowercase chars/digits/symbols, uppercase A–Z (= Shift+letter, exact-case matched), `' '`, `'Backspace'`. Pure modifier keydowns are ignored entirely — never a mistake. Case-sensitivity applies ONLY when the expected token is uppercase.
