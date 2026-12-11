@@ -119,13 +119,17 @@ function normalizeGhost(raw) {
 
 // The keepsake best: a time and when it happened, never raced on track — so it
 // deliberately carries NO split table (that is what keeps "2 ghosts per track"
-// cheap). A full ghost handed in here is normalized DOWN to { ms, at }.
+// cheap). A full ghost handed in here is normalized DOWN to { ms, at[, keys] }.
 function normalizeBest(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const ms = strictInt(raw.ms, 0, MAX_MS);          // mandatory
   const at = optInt(raw.at, 0, MAX_AT);
   if (ms === null || at === null) return null;
-  return { ms, at };
+  // Optional lap length in keystrokes (lets a NEW BEST compare like with like). Absent
+  // or tampered (non-numeric / out of the ghost's own 0..MAX_KEYS bound) is simply
+  // omitted — it never rejects the best, so a pre-`keys` save loads unchanged.
+  const keys = strictInt(raw.keys, 0, MAX_KEYS);
+  return keys === null ? { ms, at } : { ms, at, keys };
 }
 
 function normalizeTrackRecord(raw) {
@@ -203,8 +207,18 @@ function readState() {
   try { raw = JSON.parse(localStorage.getItem(SLOTS_KEY)); } catch (e) { raw = null; }
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.slots)) return null;
   // Compact to a dense array of valid games (garbage/nulls dropped).
-  const slots = raw.slots.map(normalizeSlot).filter(Boolean);
+  const normalized = raw.slots.map(normalizeSlot);
+  const slots = normalized.filter(Boolean);
   let active = Number.isInteger(raw.active) ? raw.active : null;
+  // The stored pointer indexes the RAW list. Compacting shifts every game that sat
+  // after a dropped one, so remap it to the same game's new index — and if the
+  // active game itself was the unreadable one, there is no active game (never its
+  // neighbour: that would silently hand one family member's progress to another).
+  if (active !== null) {
+    active = (active >= 0 && active < normalized.length && normalized[active])
+      ? normalized.slice(0, active).filter(Boolean).length
+      : null;
+  }
   // An active pointer is only valid if it names a real game in range.
   if (active === null || active < 0 || active >= slots.length) active = null;
   return { v: SCHEMA_VERSION, active, slots };

@@ -1,6 +1,6 @@
 import { displayKey, hideKeyNameCaption } from './hud.js';
 import {
-  HISTORY_CARDS, WING_CARDS, bankProgress, cardsForAct, actCardsUnlocked,
+  HISTORY_CARDS, WING_CARDS, bankProgress, cardsForAct, actLayerEarned,
 } from '../history-cards.js';
 import { KEY_CARDS } from '../key-cards.js';
 
@@ -332,7 +332,9 @@ export function collectionShelves(opts) {
   }
 
   // 4. The rooms — one shelf per act that has cards.
-  const actLayerOpen = actCardsUnlocked(lvl) || bypass;
+  // Earned when Level 15 is COMPLETE (INV-173), the same gate Free Play deals act cards on —
+  // a shelf must not render while no card on it can yet be earned (act-exclusive-cards.md §5.2).
+  const actLayerOpen = actLayerEarned(lvl) || bypass;
   for (let act = 1; act <= ACT_NAMES.length; act++) {
     const cards = cardsForAct(act);
     if (!cards.length) continue;

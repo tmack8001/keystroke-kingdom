@@ -65,7 +65,7 @@ history card (`HISTORY_CARDS` stays curriculum-only). Level-complete overlay rea
 screen (never advances to "next level").
 
 **⚠️ Amended 2026-09-14 — Free Play is no longer card-free.** Once a save has
-`furthestLevel >= 15` (the whole keyboard unlocked), the "FREE PLAY COMPLETE" panel
+Level 15 complete (`actLayerEarned`, the whole keyboard unlocked), the "FREE PLAY COMPLETE" panel
 CAN carry an **act card** — the one bank ([[history-cards]]'s `ACT_CARDS`) that reveals
 *only* in Free Play and nowhere else. `startGame()` splices the chosen act's word into
 the sentence pool near the front (before the shuffled themed/shared sentences), and the

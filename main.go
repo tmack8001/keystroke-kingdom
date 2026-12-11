@@ -40,15 +40,20 @@ func main() {
 	mux.HandleFunc("/api/keyboard-story", localOnly(handleKeyboardStory))
 	mux.Handle("/", themedNotFound(http.FileServer(http.FS(content))))
 
-	// PORT env → container/operator mode: bind a FIXED port on all interfaces
-	// (Docker port-mapping needs a known, non-loopback bind) and skip the
-	// .dev-url write and browser open, which only make sense on a dev machine.
+	// PORT env → container/operator mode: a FIXED port, and no .dev-url write or
+	// browser open (both only make sense on a dev machine).
 	// PORT unset → dev behavior: auto-picked loopback port, .dev-url file, and a
 	// browser tab for INTERACTIVE runs only (see the stdout-TTY gate below).
+	// BIND_ADDR → operator-chosen interface (an IP or host name, no port). Default
+	// is loopback in BOTH modes: the /api/* endpoints are unauthenticated and proxy
+	// to a local Ollama, so listening on the LAN must be a deliberate choice. The
+	// Docker image sets BIND_ADDR=0.0.0.0 itself (port mapping needs a non-loopback
+	// bind inside the container; compose publishes to 127.0.0.1 on the host).
 	fixedPort := os.Getenv("PORT")
-	bindAddr := "localhost:0"
-	if fixedPort != "" {
-		bindAddr = ":" + fixedPort
+	bindHost := os.Getenv("BIND_ADDR")
+	bindAddr := listenAddr(fixedPort, bindHost)
+	if !isLoopbackHost(bindHost) && bindHost != "" {
+		fmt.Fprintf(os.Stderr, "WARNING: BIND_ADDR=%s listens beyond loopback; the unauthenticated /api/* endpoints are reachable from that network.\n", bindHost)
 	}
 
 	listener, err := net.Listen("tcp", bindAddr)
@@ -135,6 +140,30 @@ func ollamaModel() string {
 		return m
 	}
 	return "llama3.2"
+}
+
+// listenAddr builds the address the server listens on from the operator's PORT and
+// BIND_ADDR environment values (trusted, security.md rule 15 — never request-derived).
+// An empty host means loopback; an empty port means "pick a free one" (dev mode).
+func listenAddr(port, host string) string {
+	if host == "" {
+		host = "127.0.0.1"
+	}
+	// isLoopbackHost accepts the bracketed form "[::1]"; JoinHostPort adds its own brackets.
+	host = strings.TrimSuffix(strings.TrimPrefix(host, "["), "]")
+	if port == "" {
+		port = "0"
+	}
+	return net.JoinHostPort(host, port)
+}
+
+// isLoopbackHost reports whether an operator-supplied BIND_ADDR stays on loopback.
+func isLoopbackHost(host string) bool {
+	if host == "" || strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(strings.Trim(host, "[]"))
+	return ip != nil && ip.IsLoopback()
 }
 
 // ollamaEndpoint resolves the Ollama base URL. SECURITY: this value comes ONLY

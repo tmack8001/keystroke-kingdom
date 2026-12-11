@@ -25,6 +25,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -45,8 +46,12 @@ const DOC_ABSENT_PRIMITIVES = {
   flatpoly: ['texturedPoly', 'bilinear', 'gouraud'],
 };
 
+// Only a file that genuinely does not exist yet counts as "pending" (null). A file
+// that exists but fails to load — a syntax error, a bad import, a throw at module
+// scope — is a BROKEN track and must fail the suite, never read as "not built yet".
 async function tryImport(path) {
-  try { return await import(path); } catch { return null; }
+  if (!existsSync(path)) return null;
+  return import(path);
 }
 
 // Discover the declared track table STRUCTURALLY rather than by guessing an
@@ -79,11 +84,7 @@ async function discoverStations() {
   const stationsMod = await tryImport(STATIONS_PATH);
   if (stationsMod) rows.push(...rowsFromModule(stationsMod));
   if (!rows.length) {
-    let files = [];
-    try {
-      const { readdir } = await import('node:fs/promises');
-      files = (await readdir(TRACKS_DIR)).filter((f) => f.endsWith('.js'));
-    } catch { files = []; }
+    const files = existsSync(TRACKS_DIR) ? readdirSync(TRACKS_DIR).filter((f) => f.endsWith('.js')) : [];
     for (const f of files) rows.push(...rowsFromModule(await tryImport(join(TRACKS_DIR, f))));
   }
   // De-duplicate by id: a row re-exported from two places is one track.

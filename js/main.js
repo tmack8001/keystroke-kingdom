@@ -11,7 +11,7 @@ import * as Basement from './basement.js';
 import * as CommandCenter from './commandcenter.js';
 import * as FullCircle from './fullcircle.js';
 import { FREEPLAY_KEYS, buildFreePlayPatterns } from './freeplay.js';
-import { TOTAL_CARDS, ACT_CARD_UNLOCK_LEVEL, bankOf, bankProgress, actOfLevel, actCardsUnlocked, pickGuaranteedActCard, wordToTokens, patternMatchesCard, cardsForLevel, cardById, pickGuaranteedCard, KEY_CARDS, keyCardForLevel } from './history-cards.js';
+import { TOTAL_CARDS, ACT_CARD_UNLOCK_LEVEL, bankOf, bankProgress, actOfLevel, actLayerEarned, pickGuaranteedActCard, wordToTokens, patternMatchesCard, cardsForLevel, cardById, pickGuaranteedCard, KEY_CARDS, keyCardForLevel } from './history-cards.js';
 import { assembleCoda, pickKeyboardStory, buildStoryPool } from './keyboard-story.js';
 import { prefetchKeyboardStories, takeKeyboardStories } from './keyboard-story-gen.js';
 import { addGeneratedStories } from './keyboard-story-cache.js';
@@ -727,9 +727,20 @@ function startSurvivalPatternTimer(pattern) {
   }
   const duration = survivalPatternDuration(pattern);
   state.survival.patternDuration = duration;
-  state.survival.patternDeadline = Date.now() + duration;
   const track = $('survival-timer-track');
   if (track) track.classList.remove('hidden');
+  if (state.paused) {
+    // The between-pattern beat fired while the pause menu was up, so this prompt is
+    // drawn under the overlay. Its clock must not run — and must not inherit what the
+    // PREVIOUS prompt had left: park the full allowance and let resume start it.
+    stopSurvivalTimer();
+    state.survival.patternDeadline = null;
+    state.survival.remainingAtPause = duration;
+    const bar = $('survival-timer-bar');
+    if (bar) { bar.style.width = '100%'; bar.classList.remove('low'); }
+    return;
+  }
+  state.survival.patternDeadline = Date.now() + duration;
   updateSurvivalBar();
   stopSurvivalTimer();
   state.survival.rafId = requestAnimationFrame(survivalTick);
@@ -1051,6 +1062,9 @@ function handleGameKey(e) {
       // SURVIVAL: timer stops between patterns — no clock runs during the
       // brief transition, exactly like the base engine has no penalty here.
       stopSurvivalTimer();
+      // No pattern is live in the beat: forget the finished one's deadline, so a pause
+      // taken now has no clock to freeze (and nothing stale to hand the next prompt).
+      state.survival.patternDeadline = null;
       const track = $('survival-timer-track');
       if (track) track.classList.add('hidden');
 
@@ -1881,7 +1895,7 @@ function startGame() {
   // Latent since the layer shipped (2026-09-14) only because ACT_CARDS was empty;
   // found by authoring the first act card and reading the two splices together.
   let actCardSpliced = false;
-  if (state.freePlay && actCardsUnlocked(getProgress().furthestLevel)) {
+  if (state.freePlay && actLayerEarned(getProgress().furthestLevel)) {
     const act = actOfLevel(state.level);
     const key = `act:${act}`;
     const chosenAct = act
@@ -2927,11 +2941,40 @@ function ensureGameForBypass() {
     // is gone. Not a punishment in the One Rule sense, but a silent progress fork
     // a family could neither explain nor undo. Compare against null explicitly.
     if (Slots.getActive() !== null) return;
-    Slots.createSlot(settings.playerName || 'Player One');
+    // ⚠️ "no ACTIVE game" is not "no game". Saves can exist with none active — right
+    // after the one-time legacy migration (`ensureMigrated` writes active:null on
+    // purpose), or after the picker erased the active game, then Escape on the
+    // ＋ NEW GAME row. Creating a game there forked the family's progress into a
+    // second, empty one (and the secret card went into the orphan). So a game is
+    // created ONLY on a machine with no saved game at all. With exactly one save
+    // there is no ambiguity about whose bypass it is, so adopt it; with several we
+    // refuse to guess (crediting the wrong family member is its own bug — see the
+    // picker's Escape rule) and persist nothing: the bypass still works for the
+    // session, exactly as when storage is refused.
+    const n = Slots.count();
+    if (n === 0) {
+      Slots.createSlot(settings.playerName || 'Player One');
+    } else if (n === 1) {
+      Slots.setActive(0);
+    }
   } catch { /* storage refused — the bypass still works, it just won't persist */ }
 }
 
+// A held Space/Enter is ONE press on every screen a child advances with the thumb
+// (product.md §3, INV-135 — the typed-token and cinematic paths already ignore
+// `e.repeat`). Without this a held Space raced title -> picker -> ready -> preview ->
+// straight into play, skipping the screens in between. Only the CONFIRM keys are
+// dropped: arrows keep auto-repeating to scroll the picker/arcade, and the name
+// field (where Space is typeable content) is not in this set.
+const HELD_CONFIRM_SCREENS = new Set(['title', 'slots', 'ready', 'keyboard-preview', 'select']);
+function isHeldConfirmRepeat(e) {
+  if (!e.repeat || (e.key !== ' ' && e.key !== 'Enter')) return false;
+  if (!HELD_CONFIRM_SCREENS.has(state.screen)) return false;
+  return !(state.screen === 'title' && state.coinInserted);   // name entry types freely
+}
+
 document.addEventListener('keydown', (e) => {
+  if (isHeldConfirmRepeat(e)) { e.preventDefault(); return; }
   switch (state.screen) {
     case 'slots': {
       // Slot picker ("CHOOSE YOUR GAME") — the returning-player front door.
@@ -3092,6 +3135,9 @@ document.addEventListener('keydown', (e) => {
       } else {
         if (e.key === 'Enter') {
           e.preventDefault();
+          // Return is never content here, so an auto-repeated one is the held key that
+          // opened this field — not the child confirming a name they have not seen.
+          if (e.repeat) break;
           const input = $('player-name-input').value.trim().toUpperCase();
           let name = input || 'PLAYER ONE';
           // The picker's labelled RENAME: the ONLY path that changes a saved
