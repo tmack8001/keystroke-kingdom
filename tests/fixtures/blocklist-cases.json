@@ -49,7 +49,11 @@
   "weeds",
   "slave",
   "corpse",
-  "strangle"
+  "strangle",
+  "knives",
+  "drunken",
+  "slavery",
+  "terrorism"
  ],
  "allowed": [
   "hello",
