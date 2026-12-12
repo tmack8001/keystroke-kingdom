@@ -13,7 +13,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
-  PROJECT, COMPONENTS, GROUPS, groupedComponents, licenseLabel, bomRef,
+  PROJECT, TRADEMARK_NOTICE, COMPONENTS, GROUPS, groupedComponents, licenseLabel, bomRef,
 } from '../js/credits.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -115,6 +115,18 @@ export function renderNotices() {
   out.push('plugins above are listed for completeness and credit; they are tools for the people who');
   out.push('write the notes and are not part of the game a player runs. Each is the property of its authors and');
   out.push('is used under its own licence, which is not changed by this project\'s MIT License.');
+  out.push('');
+  out.push('## Research images');
+  out.push('');
+  out.push('The images under `research/wiki/media/` illustrate the research notes and are not part of the game');
+  out.push('a player runs. Each one is freely licensed (CC BY, CC BY-SA, GFDL, CC0 or public domain), and the');
+  out.push('per-file source and licence (with the author, where the source names one) are recorded in the credit block of the wiki page that embeds it');
+  out.push('(`research/wiki/**/<page>.md`, checked by `node scripts/wiki-search.mjs --lint`). Screenshots of');
+  out.push('copyrighted software are not stored in this repository.');
+  out.push('');
+  out.push('## Trademarks');
+  out.push('');
+  out.push(TRADEMARK_NOTICE);
   out.push('');
   return out.join('\n');
 }

@@ -87,10 +87,13 @@ static-host-check:
 	@if [ -n "$(URL)" ]; then \
 		node scripts/static-host-check.mjs --url=$(URL); \
 	else \
-		PFX=$$(mktemp -d); \
+		PFX=$$(mktemp -d) || exit 1; \
+		SRV=; \
+		trap 'if [ -n "$$SRV" ]; then kill $$SRV >/dev/null 2>&1 || true; wait $$SRV >/dev/null 2>&1 || true; fi; rm -rf "$$PFX"' EXIT; \
+		trap 'exit 130' INT TERM; \
 		if [ -n "$(STATIC_HOST_HEAD)" ]; then \
 			echo "  serving a clean export of HEAD (committed files only)"; \
-			mkdir -p "$$PFX/keystroke-kingdom" && git archive -o "$$PFX/head.tar" HEAD && tar -x -f "$$PFX/head.tar" -C "$$PFX/keystroke-kingdom" && rm -f "$$PFX/head.tar" || { rm -rf "$$PFX"; exit 1; }; \
+			mkdir -p "$$PFX/keystroke-kingdom" && git archive -o "$$PFX/head.tar" HEAD && tar -x -f "$$PFX/head.tar" -C "$$PFX/keystroke-kingdom" && rm -f "$$PFX/head.tar" || exit 1; \
 		else \
 			ln -sfn "$$PWD" "$$PFX/keystroke-kingdom"; \
 			UNTRACKED=$$(git ls-files --others --exclude-standard -- index.html js css 2>/dev/null); \
@@ -104,7 +107,6 @@ static-host-check:
 		SRV=$$!; \
 		node scripts/static-host-check.mjs --wait=30 --url=http://127.0.0.1:$(STATIC_HOST_PORT)/keystroke-kingdom/; \
 		RC=$$?; \
-		{ kill $$SRV; wait $$SRV; } >/dev/null 2>&1 || true; rm -rf "$$PFX"; \
 		exit $$RC; \
 	fi
 
@@ -149,6 +151,15 @@ wordgen-check:
 wordgen-static-check:
 	node scripts/wordgen-static-check.mjs
 
+## test-browser-smoke: the browser checks CI runs (.github/workflows/browser-smoke.yml)
+# A small subset of the integration suite chosen for stability (real key events, no timing
+# thresholds), plus the static-host boot check. The full suite is `make test-integration`.
+BROWSER_SMOKE_TESTS := tests/integration/smoke.test.mjs tests/integration/input-contract.test.mjs \
+	tests/integration/saved-game-routes.test.mjs tests/integration/name-field-and-prompts.test.mjs
+test-browser-smoke: wordgen-static-check
+	@echo "→ node --test (browser smoke subset, serial)"
+	@node --test --test-concurrency=1 $(BROWSER_SMOKE_TESTS)
+
 ## setup: install brew deps and pull the Ollama model ($(OLLAMA_MODEL))
 setup:
 	brew bundle
@@ -166,7 +177,7 @@ docker-run:
 docker-compose-up:
 	docker compose --profile $(or $(PROFILE),game) up --build
 
-.PHONY: help gen build run lint test test-static test-unit test-go test-integration test-fast \
+.PHONY: help gen build run lint test test-static test-unit test-go test-integration test-fast test-browser-smoke \
 	static-host-check \
 	screenshots film wordgen-check wordgen-static-check setup \
 	docker-build docker-run docker-compose-up

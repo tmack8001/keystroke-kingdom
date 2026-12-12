@@ -636,7 +636,12 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  /* `safe`: if the column is ever taller than the window, overflow DOWN from
+     the top instead of splitting it above and below — plain `center` pushed the
+     "TYPE THE LETTER" label above the viewport top, where nothing can scroll to
+     it (body is overflow:hidden). Identical to `center` whenever it fits. */
+  justify-content: center;       /* fallback where `safe` is unsupported */
+  justify-content: safe center;
   height: 100%;
   gap: 40px;
 }
@@ -649,6 +654,10 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   padding: 24px 48px 16px;
   position: relative;
+  /* Never wider than the window (INV-311): a long pattern (an L25 story line,
+     a long word under MAX WORD LENGTH) wraps onto a second row instead of
+     running off both edges. Only binds when the panel would not fit anyway. */
+  max-width: calc(100vw - 16px);
 }
 
 /* SURVIVAL: countdown bar along the bottom edge of the scrim panel.
@@ -684,6 +693,7 @@
 
 .prompt-sequence {
   display: flex;
+  flex-wrap: wrap; /* see .prompt-area max-width — wraps only when it cannot fit */
   gap: 12px;
   justify-content: center;
   align-items: center;
@@ -897,6 +907,35 @@
 
 .key-box.active-key.key-box-glyph {
   font-size: 13px;
+}
+
+/* ── Short and narrow windows (INV-311) ──
+   The game screen was laid out for ~1280×800. A shorter window (800×500, or a
+   1280×800 window at 200% zoom = 640×400) stacked the prompt panel, the 40px gap
+   and the keyboard guide taller than the window: the label and letter rose above
+   the top edge and the guide was cut off at the bottom. A child must always see
+   the letter they are asked for and the keys under it.
+   Below 591px of height the same layout is compacted — spacing only, never a
+   font size, so every glyph keeps its normal size. The keyboard guide's key size
+   is height-aware in js/ui/hud.js renderKeyboard() (KEY_HEIGHT_BUDGET there is
+   the vertical room this compact panel + gaps need; change the two together).
+   600px-tall windows and taller (1366×600, 1280×800) are untouched. */
+@media (max-height: 590px) {
+  .game-area { gap: 14px; }
+  .prompt-area { padding: 10px 28px 8px; }
+  .prompt-label { margin-bottom: 10px; }
+  .prompt-sequence { min-height: 48px; }
+  .finger-hint { margin-top: 8px; min-height: 18px; }
+  .survival-timer-track { margin-top: 8px; }
+  .keyboard-guide { margin-top: 4px; padding: 6px 10px; }
+}
+
+/* A phone-width window (390px) had the guide's key rows wider than its scrim
+   panel: the keys spilled past the panel to the window edge. Give the guide
+   most of the width back; hud.js lets the key unit drop to 20px below ~480px. */
+@media (max-width: 480px) {
+  .keyboard-guide { max-width: calc(100vw - 16px); padding: 10px 6px; }
+  .prompt-area { padding-left: 12px; padding-right: 12px; }
 }
 
 /* The opposite problem to .key-box-glyph, on the same four keys the prompt
@@ -1870,6 +1909,9 @@
 
 /* THANK YOU — the credits screen (Settings → THANKS AND CREDITS). One grid row per project:
    name, what it does, who made it and under what licence. Built in js/main.js renderCredits(). */
+/* Short or narrow windows: the list scrolls (wheel/touch) instead of running off the bottom,
+   so the licence and trademark lines stay reachable. At roomy sizes nothing overflows. */
+#credits-screen { max-height: 100vh; overflow-y: auto; }
 .credits-intro {
   font-size: 7px;
   color: #999;

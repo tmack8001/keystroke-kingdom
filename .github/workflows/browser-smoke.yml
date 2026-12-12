@@ -1,0 +1,73 @@
+# Browser smoke: the two checks that need a real Chromium and that no other
+# workflow runs: the static-host boot check with wordgen silent, and a small,
+# stable subset of the integration suite.
+#
+# STATUS: NEW AND NOT YET SEEN GREEN ON A RUNNER. The Playwright install step
+# could not be tried where this file was written. The job is therefore
+# `continue-on-error: true` (a red run does not block a merge) and runs on
+# pull requests that touch the game, plus by hand. After one green run, the owner
+# removes `continue-on-error` and may add the job to the required checks.
+#
+# The full integration suite stays local (`make test-integration`): it is serial and
+# long.
+name: browser-smoke
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'js/**'
+      - 'css/**'
+      - 'scripts/kk-playwright.js'
+      - 'scripts/wordgen-static-check.mjs'
+      - 'tests/integration/**'
+      - 'tests/helpers/**'
+      - '.github/workflows/browser-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The Playwright version the suite was last run with locally. scripts/kk-playwright.js
+  # finds it through PLAYWRIGHT_DIR. Dependabot does not see this pin (it is not in a
+  # manifest): bump it by hand together with a local `make test-integration`.
+  PLAYWRIGHT_VERSION: '1.63.0'
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true   # first runs only; see STATUS above
+    steps:
+      # Pinned to full commit SHAs; tags and SHAs read with `git ls-remote --tags` on 2026-12-12.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      # Playwright goes into a temp directory, never into the repo (the repo has no
+      # package.json). `--with-deps` installs the system libraries Chromium needs (apt).
+      - name: Install Playwright and Chromium
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pw"
+          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" "playwright@${PLAYWRIGHT_VERSION}"
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+          echo "PLAYWRIGHT_DIR=$RUNNER_TEMP/pw/node_modules/playwright" >> "$GITHUB_ENV"
+
+      # `make test-browser-smoke` = the static-host boot check with wordgen silent
+      # (`make wordgen-static-check`) plus a small integration subset chosen for stability:
+      # each file drives real key events and asserts observable state with no timing
+      # thresholds, and passed serially and under CPU load locally (list: BROWSER_SMOKE_TESTS).
+      - name: Browser smoke
+        run: make test-browser-smoke

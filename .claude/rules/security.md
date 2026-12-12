@@ -240,7 +240,18 @@ HTML, shell, or JavaScript.
    `chatOutputOK` rejects everything, so every path lands on the always-available static
    content. **The safety floor and the One Rule floor never fight:** refusing an unsafe
    blocklist can never make a level unwinnable.
-   `BASE_WORDS` is the immovable FLOOR every consumer (coda + chat + wordgen) enforces. A parent MAY extend it via `settings.blockedWords` (an ADDITIVE layer,
+   `BASE_WORDS` is the immovable FLOOR every consumer (coda + chat + wordgen) enforces.
+   *Matching policy (2026-12-12):* a listed word is matched as a whole word plus its ordinary
+   endings and compound tails, never as a substring (only the JSON's `substrings`, which have no
+   innocent use, match inside a word). Generated text is folded first (lookalike, accented,
+   fullwidth and decorated letters to a-z; invisible marks dropped) and is also read as
+   leetspeak, as letters split by spaces, dots or dashes, as a star mask and as a stretched
+   spelling; a web, email or phone address, or an ask for a child's private details (rules 6
+   and 8), is rejected the same way. The tables live in the same JSON, and both languages run
+   `tests/fixtures/blocklist-cases.json` (blocked and allowed words and text; INV-190/191). It
+   only ever REJECTS generated content: it never rewrites what a child types, and static
+   content meets it only where a static bank is linted against it.
+   A parent MAY extend it via `settings.blockedWords` (an ADDITIVE layer,
    `setUserBlockedWords`) but can NEVER remove a floor word — matching the house law that
    a setting only ever makes play safer (Survival opt-in, additive difficulty, the
    unremovable server safety prompt). Those user words are untrusted free text (rule 7):

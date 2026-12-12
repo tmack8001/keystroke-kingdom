@@ -309,7 +309,7 @@ async function navigateToLevelGameScreen(page, lvl) {
 
 // ── Main ─────────────────────────────────────────────────────────────────
 (async () => {
-  const { browser, page, consoleErrors } = await launchPage(VIEWPORT);
+  const { browser, page, consoleErrors } = await launchPage(VIEWPORT, { bypassCSP: true }); // audit injects a <style>; the page CSP (INV-300) forbids that
 
   const results = {
     generatedAt: new Date().toISOString(),

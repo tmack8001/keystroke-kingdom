@@ -1,6 +1,6 @@
 import * as Audio from './audio.js';
 import { LEVELS, FINGER_MAP } from './levels.js';
-import { PROJECT, groupedComponents, licenseLabel } from './credits.js';
+import { PROJECT, TRADEMARK_NOTICE, groupedComponents, licenseLabel } from './credits.js';
 import { updateHUD, showFingerHint, showHomeRowDiagram, displayKey, renderKeyboard, renderPrompt, computeWPM, renderQuarters, flashBonusQuarter, showKeyNameCaption, hideKeyNameCaption, glowGuideKey } from './ui/hud.js';
 import { showScreen as showScreenRaw, applyLevelTheme, renderReadyScreen, renderSlotsScreen, renderCollectionScreen, collectionShelves, scrollCollection, revealCollection, createStars } from './ui/screens.js';
 import { renderSelectScreen, updateSelectHighlight, navigateAct, navigateWithinAct, selectByPosition, isLevelLocked, focusedDoor, focusedWingEntry, focusDoor, clearDoorFocus } from './ui/cabinet-art.js';
@@ -2489,6 +2489,7 @@ function renderCredits() {
   }
   $('credits-license').textContent =
     `${PROJECT.name} IS ${PROJECT.license} LICENSED · ${PROJECT.year} ${PROJECT.holder}`.toUpperCase();
+  $('credits-trademark').textContent = TRADEMARK_NOTICE.toUpperCase();
 }
 
 function openCredits() {

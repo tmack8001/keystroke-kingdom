@@ -15,7 +15,21 @@ const PORT = 8231;
 const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1', '--directory', REPO], {
   stdio: 'ignore',
 });
-await new Promise((r) => setTimeout(r, 800));
+// Wait until the server ANSWERS (up to ~15s) instead of a fixed sleep: a slow CI runner
+// starts python later than a laptop does.
+for (let i = 0; ; i += 1) {
+  try {
+    await fetch(`http://127.0.0.1:${PORT}/index.html`);
+    break;
+  } catch (err) {
+    if (i >= 60) {
+      spawnSync('kill', [String(server.pid)]);
+      console.error('FAIL: the static server never came up:', String(err));
+      process.exit(1);
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });

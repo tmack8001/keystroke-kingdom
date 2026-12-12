@@ -231,6 +231,23 @@ function state() {
   return readState() || { v: SCHEMA_VERSION, active: null, slots: [] };
 }
 
+// READ-ONLY view for the accessors that hand back primitives or copies (the picker
+// asks one of these per row). It re-parses only when the stored text changed, so
+// listing N games costs N, not N² — a store tampered into a huge list still gives a
+// responsive picker (security.md rule 4). Never return its objects to a caller that
+// could mutate them; mutators keep using state(), which is always a fresh parse.
+let peekRaw = null;
+let peekState = null;
+function peek() {
+  let raw = null;
+  try { raw = localStorage.getItem(SLOTS_KEY); } catch (e) { raw = null; }
+  if (raw === null || raw !== peekRaw) {
+    peekState = state();
+    peekRaw = raw;
+  }
+  return peekState;
+}
+
 function writeState(st) {
   try {
     localStorage.setItem(SLOTS_KEY, JSON.stringify(st));
@@ -290,16 +307,16 @@ export function ensureMigrated(legacyName) {
 
 // ── Game lifecycle ────────────────────────────────────────────────────────
 export function count() {
-  return state().slots.length;
+  return peek().slots.length;
 }
 
 export function anySlotExists() {
-  return state().slots.length > 0;
+  return peek().slots.length > 0;
 }
 
 // Lightweight view for the picker UI: one entry per existing game (dense array).
 export function listSlots() {
-  return state().slots.map((s) => ({
+  return peek().slots.map((s) => ({
     name: s.name,
     furthestLevel: s.furthestLevel,
     cardsFound: s.cards.length,
@@ -307,7 +324,7 @@ export function listSlots() {
 }
 
 export function getActive() {
-  return state().active;
+  return peek().active;
 }
 
 export function setActive(i) {
@@ -373,7 +390,7 @@ export function renameSlot(i, name) {
 }
 
 export function activeName() {
-  const st = state();
+  const st = peek();
   return st.active !== null && st.slots[st.active] ? st.slots[st.active].name : null;
 }
 
@@ -432,7 +449,7 @@ export function collectCardId(id) {
 // The collected set of ANY game (the picker's collection view can peek at a
 // highlighted-but-not-active game without switching the active pointer).
 export function slotCards(i) {
-  const st = state();
+  const st = peek();
   return (i >= 0 && i < st.slots.length) ? [...st.slots[i].cards] : [];
 }
 

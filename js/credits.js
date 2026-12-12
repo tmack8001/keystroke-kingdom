@@ -23,6 +23,12 @@ export const PROJECT = {
   url: 'https://github.com/tmack8001/keystroke-kingdom',
 };
 
+// One non-affiliation line, shown on the credits screen and printed in README.md and
+// THIRD-PARTY-NOTICES.md (generated from here). The game names real games, products and
+// companies as history; it owns none of them.
+export const TRADEMARK_NOTICE =
+  'All product, game and company names are trademarks of their owners. This is a non-commercial educational project, not affiliated with or endorsed by them.';
+
 // Reading order on the screen. `ships` = it reaches a player's browser (the SBOM's "required"
 // scope); `server` = optional, only when someone runs the game's own server; `workshop` and
 // `notes` = used to build, test and research the game, never delivered with it.

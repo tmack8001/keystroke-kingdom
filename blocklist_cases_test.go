@@ -15,12 +15,34 @@ func TestSharedBlocklistCases(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var cases struct{ Blocked, Allowed []string }
+	var cases struct {
+		Blocked, Allowed         []string
+		BlockedText, AllowedText []string
+	}
 	if err := json.Unmarshal(raw, &cases); err != nil {
 		t.Fatal(err)
 	}
-	if len(cases.Blocked) == 0 || len(cases.Allowed) == 0 {
+	if len(cases.Blocked) == 0 || len(cases.Allowed) == 0 || len(cases.BlockedText) == 0 || len(cases.AllowedText) == 0 {
 		t.Fatal("empty fixture")
+	}
+	// Enforces: INV-190 — generated text is rejected however a blocked word, a web,
+	// email or phone address, or an ask for private details is spelled.
+	for _, s := range cases.BlockedText {
+		if !isBlocked(s) {
+			t.Errorf("wordgen lets %q through", s)
+		}
+		if chatOutputOK(s) {
+			t.Errorf("chat/story lets %q through", s)
+		}
+	}
+	// Enforces: INV-191 — ordinary text, numbers, dates and markup still pass.
+	for _, s := range cases.AllowedText {
+		if isBlocked(s) {
+			t.Errorf("wordgen blocks ordinary text %q", s)
+		}
+		if !chatOutputOK(s) {
+			t.Errorf("chat/story blocks ordinary text %q", s)
+		}
 	}
 	for _, w := range cases.Blocked {
 		if !isBlocked(w) {
