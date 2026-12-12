@@ -185,8 +185,8 @@ earned by the curriculum level that teaches their keys, and handing them out in 
 Play would cheapen that. **⚠️ Amended 2026-09-14: ACT cards are the one exception.**
 Free Play is the *only* surface `ACT_CARDS` ever reveals on
 (`card = state.freePlay ? (bankOf(state.currentCard.id) === 'act' ? state.currentCard :
-null) : state.currentCard` — js/main.js), so a Free Play session on a save with
-`furthestLevel >= 15` shows a `FREE PLAY COMPLETE` panel carrying the same `#history-
+null) : state.currentCard` — js/main.js), so a Free Play session on a save that has completed Level 15
+(`furthestLevel > 15`) shows a `FREE PLAY COMPLETE` panel carrying the same `#history-
 card` element as a curriculum win, title-barred `"CARD n OF 4"` (the act bank). See
 [[free-play]] and the act-card section below.
 
@@ -217,10 +217,10 @@ a `???` silhouette. Secret cards render in green when owned. Header shows
 
 **Superseded 2026-10-19:** the gallery is no longer one grid over `allCards()` and has **no
 single headline total**. `collectionShelves()` (`js/ui/screens.js`) builds one SHELF per bank,
-each counting only its own bank: **THE CABINETS** (`★`, the whole 76-card arcade bank, via
+each counting only its own bank: **THE CABINETS** (`★`, the whole arcade bank, via
 `bankProgress('arcade')`), **THE HARDWARE** (`◼`, 4 wing cards, shown once the browsed game's
 `furthestLevel >= 20` or it already holds one), and **ACT n · <room>** (`♦`, one per act that has
-cards — today only Act 1, 4 cards — shown once `actCardsUnlocked` (Level 15) and the act's first
+cards — today only Act 1 — shown once Level 15 is complete (`actLayerEarned`, the same gate Free Play deals on) and the act's first
 cabinet is reached, or the save holds one). `bypass` (WOPR) opens all shelves. The shelves scroll
 as one column with ↑↓/PgUp/PgDn/Home/End (`scrollCollection`), with `▲ MORE ABOVE` / `▼ MORE
 BELOW` markers; Escape/Space/Enter return to the picker. The heading is THE CABINETS, not "THE
@@ -281,9 +281,9 @@ level whose keys spell the word" rule has no number to compute (every key is alr
 unlocked by the time a wing opens) — station cards instead attach to `{wing, station}`.
 
 - **Paired by design (Trevor, 2026-09-14):** every built station yields a MACHINE card
-  and a COMPONENT card — "the part you could have held." Currently 4 cards across the
-  wing's 2 built stations (`apple-iie`: `hw-disk-ii` + `hw-apple-iie`; `msdos-pc`:
-  `hw-cd-rom` + `hw-mpc-badge`). The wing's other 5 planned stations have no cards yet —
+  and a COMPONENT card — "the part you could have held." Currently each built station
+  has its pair: `apple-iie` holds `hw-disk-ii` + `hw-apple-iie`, and `msdos-pc` holds
+  `hw-cd-rom` + `hw-mpc-badge`. The wing's other planned stations have no cards yet —
   `cardsForStation()` tolerates an empty pool, so an unbuilt station stays inert rather
   than half-broken.
 - **`STATION_CROSS_REFS`** points a station at arcade cards that tell an adjacent part
@@ -317,8 +317,9 @@ keyboard is unlocked… so it stays next to typing the card title."* Level 15 is
 where the curriculum calls FULL KEYBOARD UNLOCKED (26 letters + `; , . /` — verified
 against `js/levels.js`, not assumed) — so every act word is guaranteed typeable and the
 spelling constraint is *abolished*, not evaded. `ACT_CARD_UNLOCK_LEVEL = 15`;
-`actCardsUnlocked(furthestLevel)` is the gate (`furthestLevel >= 15`, derived from
-existing progress — no new save field).
+`actLayerEarned(furthestLevel)` is the gate (`furthestLevel > 15`: Level 15 COMPLETE, derived from
+existing progress — no new save field). `actCardsUnlocked` (`>= 15`) only says the key set is reached;
+neither Free Play nor the gallery uses it as the gate.
 
 - **Content rule:** every act-card word must be spellable from the Level-15 key set —
   lowercase letters plus `; , . /` only. No digits, capitals, spaces, hyphens or
@@ -327,15 +328,15 @@ existing progress — no new save field).
   that moves a key fails the check loudly instead of silently).
 - **`actOfLevel(level)`** maps any of the 25 levels to its act (1-5, five levels each) —
   the one place this mapping is written down for the card layer.
-- **Current content: Act 1 only, 4 cards** (`act1-quarter`, `act1-marquee`,
+- **Current content: Act 1 only** (`act1-quarter`, `act1-marquee`,
   `act1-attract`, `act1-initials` — the coin door, the marquee, attract mode, and
   three-letter high-score initials), all sourced to Atari's own service manuals for
   the exact machine THIS game's Level 1 depicts (Breakout). Acts 2-5 are unwritten —
-  the spec wants 4 per act (20 total, so every shelf reads "n / 4" uniformly) and
+  the spec wants an equal number per act (so every shelf reads "n / m" uniformly) and
   `cardsForAct()` tolerates an empty act, so the layer stays inert rather than
   half-broken where it hasn't been authored yet. Tracked in `docs/ROADMAP.md`.
 - **Where an act card is chosen and injected:** `startGame()` in `js/main.js`, gated
-  on `state.freePlay && actCardsUnlocked(getProgress().furthestLevel)`. The chosen
+  on `state.freePlay && actLayerEarned(getProgress().furthestLevel)`. The chosen
   act's card is spliced into the Free Play sentence pool near the front
   (`Math.min(2, state.patterns.length)`), and a flag (`actCardSpliced`) suppresses the
   *generic* curriculum card-injection block further down so the same word is never

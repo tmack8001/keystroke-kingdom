@@ -180,7 +180,7 @@ budget is run-wide.
 - **`scripts/playtest.mjs` is now the fast way in** — `--at=speedway:monaco-gp` (defaults
   to 2 laps, because lap 1 has no ghost), `--at=cinematic:mystery` (reached by actually
   winning Level 5), `--at=complete:13 --laps=3` (the card rotation on screen),
-  `--fresh` for a brand-new machine. `node scripts/playtest.mjs --list` for all 13.
+  `--fresh` for a brand-new machine. `node scripts/playtest.mjs --list` for the full set.
   See `scripts/README-playtest.md` and `.claude/rules/playtest.md`.
 - **Act 7 has no recorder mode.** `record-playthrough.js` has no `--wing=` and the act
   draws entirely on canvas with no DOM prompt, so there is no exit-code win-gate for a

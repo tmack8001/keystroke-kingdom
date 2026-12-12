@@ -138,7 +138,7 @@ See [[history-cards]] for the full three-bank model (`HISTORY_CARDS` / `WING_CAR
   one flat id list), but the level-complete panel used to compare that flat count against
   `TOTAL_CARDS` — the ARCADE bank's size alone — so a save with any wing card would read
   **"CARD 63 OF 60."** `bankOf`/`bankProgress` scope the displayed count to the SAME bank as
-  the card being revealed. Confirmed live in the captures above (`CARD 1 OF 4`, never the arcade's `OF 76`).
+  the card being revealed. Confirmed live in the captures above (`CARD 1 OF 4`, never the arcade bank's total).
 - **Two stations built ⇒ a pool of one MACHINE and one COMPONENT card per station ⇒ two
   visits fully collect a station's own pool** (the rotation "rotates" between exactly two).
   The remaining five stations the spec names (§5.1) are not yet built and have no cards.

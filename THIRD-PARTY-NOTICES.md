@@ -58,3 +58,15 @@ a separate, free, proprietary application and is **not** part of this project. T
 plugins above are listed for completeness and credit; they are tools for the people who
 write the notes and are not part of the game a player runs. Each is the property of its authors and
 is used under its own licence, which is not changed by this project's MIT License.
+
+## Research images
+
+The images under `research/wiki/media/` illustrate the research notes and are not part of the game
+a player runs. Each one is freely licensed (CC BY, CC BY-SA, GFDL, CC0 or public domain), and the
+per-file source and licence (with the author, where the source names one) are recorded in the credit block of the wiki page that embeds it
+(`research/wiki/**/<page>.md`, checked by `node scripts/wiki-search.mjs --lint`). Screenshots of
+copyrighted software are not stored in this repository.
+
+## Trademarks
+
+All product, game and company names are trademarks of their owners. This is a non-commercial educational project, not affiliated with or endorsed by them.

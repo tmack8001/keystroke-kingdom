@@ -321,7 +321,7 @@ This wing spans surfaces with very different risk profiles. They get separate ve
 |---|---|---|
 | **The card data model** (`wing`/`station` axis, scoped denominators) | **BUILD FIRST, alone, before any station** | It is the only change that touches shipped, invariant-covered, per-slot player data. It is independently testable with zero new art |
 | **The shared station loop** (`station.js` — boot prompt → plaque → optional vignette) | **BUILD** | One module, every station. Where the sacred contracts get re-honored (§5.3) |
-| **The Apple IIe / Stickybear Typing station** | **BUILD FIRST of the stations** | Art already drawn and committed; photo in the vault; wiki page + a contact sheet of its next-key highlight; and it is the game's own ancestor, which is the best single moment available in this wing |
+| **The Apple IIe / Stickybear Typing station** | **BUILD FIRST of the stations** | Art already drawn and committed; photo in the vault; wiki page describing its next-key highlight (the source frames are viewed, not stored); and it is the game's own ancestor, which is the best single moment available in this wing |
 | **The beige MS-DOS PC / Gizmos & Gadgets station** | **BUILD** | Same: art committed, photo in vault, wiki page. Trevor named it |
 | **Per-station lit/dark gating by key closure** | **BUILD**, but only if the L20 unlock is approved | If the wing stays gated at 25, every station is lit on arrival and this mechanism is unnecessary. It exists *because* of the early unlock, not independently (§5.5) |
 | **The RTS station (Warcraft II)** | **BUILD, Phase 2** | Needs an arcade-historian pass first; needs a photograph; content-rating check is genuine, not a formality (§5.6) |
@@ -681,7 +681,7 @@ Candidate subjects per station, with the grounding that already exists:
 | Station | Candidate card subjects | Grounding today |
 |---|---|---|
 | Commodore 64 | the disk drive; the sound chip | [[commodore-64]] ✓ (note: the `c64` card at L17 already tells the "best-selling computer" story — **the wing's cards must not repeat it**) |
-| Apple IIe | the machine a generation learned to type on; the keyboard-on-screen idea Stickybear used and this game reuses | [[apple-computer]] ✓, [[stickybear-typing]] ✓, media ✓ (incl. a next-key-highlight contact sheet) |
+| Apple IIe | the machine a generation learned to type on; the keyboard-on-screen idea Stickybear used and this game reuses | [[apple-computer]] ✓, [[stickybear-typing]] ✓, media ✓ (hardware photo; the Stickybear frames are not stored) |
 | Beige PC 1993 | the CD-ROM; VGA colour | [[intel-486]] ✓, [[console-hardware-silhouettes]] ✓ + photo; CD-ROM **needs a historian pass** |
 | Multimedia PC 1995 | the sound card; the game that shipped with the machine | **needs a historian pass** |
 | Two PCs + a cable | the null-modem/LAN cable; the first time two machines played one game | **needs a historian pass** (adjacent: [[dialup-modem]] ✓, [[56k-modem]] ✓) |

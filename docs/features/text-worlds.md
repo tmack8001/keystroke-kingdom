@@ -155,9 +155,9 @@ riddle system is scoped to the three story worlds.
   worlds this is a proven invariant, not just a design intent: an
   engine-equivalent BFS over each world's own screens/exits/glyphs data, with
   **every gate closed and every riddle-creature tile blocked**, still reaches
-  the goal (`INV-55`, `tests/integration/textworld.test.mjs`, all green as of
-  this page's `verified:` date — 28/28 tests pass including INV-42/45/46/47/
-  53/55). In THE GREEN DRAGON, every riddle lives behind an `ask:` field on a
+  the goal (`INV-55`, `tests/integration/textworld.test.mjs`, green as of
+  this page's `verified:` date, with INV-42/45/46/47/
+  53/55 in the same suite). In THE GREEN DRAGON, every riddle lives behind an `ask:` field on a
   command that runs independently of the room's plain navigation commands —
   the win path (`take lamp → go north → talk to the badger → go north → go
   north → light lamp → go in → greet the dragon`) never touches a riddle.

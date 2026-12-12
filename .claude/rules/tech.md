@@ -51,7 +51,7 @@ platform until a deliberate decision says otherwise (see Future Considerations).
     main.js             # Engine: state machine, input contract, survival wrapper
     levels.js           # Curriculum data: FINGER_MAP, KEY_REACH, LEVELS 1-25
     freeplay.js         # Free Play sentences + full-keyboard session builder
-    history-cards.js    # 4 banks: HISTORY_CARDS 76 (75 pooled + 1 secret = TOTAL_CARDS), WING_CARDS 4, ACT_CARDS 4, KEY_CARDS (key-cards.js); flat/id model, rotating-pool picker
+    history-cards.js    # the card banks: HISTORY_CARDS (pooled + the secret card = TOTAL_CARDS), WING_CARDS, ACT_CARDS, KEY_CARDS (key-cards.js); flat/id model, rotating-pool picker
     finale-quote.js     # L25 finale: EXPERIENCE-tier Hacker Manifesto excerpt (the coda capstone)
     keyboard-story.js   # L25 "MY STORY" coda: static all-26-letter story bank + assembleCoda/rotation/typo-beats
     keyboard-story-gen.js # async client for the local-Ollama /api/keyboard-story generator (static fallback)
@@ -293,7 +293,7 @@ defaultSettings = {
 
 ### Phase 4 — Current focus
 - [x] Returning-player persistence (docs/ROADMAP.md §1.2 — built 2026-07-11)
-- [x] Behavior-first test suite — 323 test cases over documented intent (2026-07-12/13; docs/testing/STRATEGY.md; all 6 inaugural TF findings resolved — FINDINGS.md)
+- [x] Behavior-first test suite — a suite over documented intent (2026-07-12/13; docs/testing/STRATEGY.md; the inaugural TF findings resolved — FINDINGS.md)
 - [x] Word-length difficulty lever (2026-07-13) — MIN/MAX WORD LENGTH settings (getWordLengthRange), engine pool filter with a winnability fallback, wordgen [2,12] window, full-spectrum word-bank expansion. The game ages with the player (product.md §Word Length; INV-38..41)
 - [ ] Lyria music · Stats Cabinet · Level 25 free-type finale
 - [ ] Accessibility: maintained via docs/a11y/audit.js (scrim-panel system in place)

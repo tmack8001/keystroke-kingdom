@@ -44,6 +44,10 @@ import {
   MAKE_STEPS,
   KIND_CHOICES,
   TEMPERAMENT_CHOICES,
+  FRIEND_COLORS,
+  sanitizeField,
+  validateName,
+  validateLoves,
   assembleFriend,
   greetingFor,
   offlineReply,
@@ -175,14 +179,17 @@ function sanitizePersona(p, id) {
     if (!c) return null;
     return { id, name: c.name, kind: c.kind, color: c.color, spec: { curated: c.id } };
   }
-  // player-made: keep only string fields, bounded
-  const name = typeof p.name === 'string' && p.name ? p.name.slice(0, 16) : 'Buddy';
-  const kind = typeof p.kind === 'string' && p.kind ? p.kind.slice(0, 24) : 'friend';
-  const color = typeof p.color === 'string' ? p.color : PAL.accent;
+  // player-made: a stored field is as untrusted as a typed one (security.md rules 4
+  // and 8), so it passes the SAME allowlist the make flow applied (personas.js) —
+  // letters + spaces, capped — before it is drawn or sent to /api/chat.
+  const str = (v) => (typeof v === 'string' ? v : '');
+  const name = validateName(str(p.name));
+  const kind = sanitizeField(str(p.kind), 24) || 'friend';
+  const color = FRIEND_COLORS.includes(p.color) ? p.color : PAL.accent;
   const cleanSpec = {
-    name: typeof spec.name === 'string' ? spec.name.slice(0, 16) : name,
-    kind: typeof spec.kind === 'string' ? spec.kind.slice(0, 24) : kind,
-    loves: typeof spec.loves === 'string' ? spec.loves.slice(0, 24) : '',
+    name: typeof spec.name === 'string' ? validateName(spec.name) : name,
+    kind: (typeof spec.kind === 'string' && sanitizeField(spec.kind, 24)) || kind,
+    loves: validateLoves(str(spec.loves)),
     temperament: TEMPERAMENT_CHOICES.some((t) => t.id === spec.temperament) ? spec.temperament : 'gentle',
   };
   return { id, name, kind, color, spec: cleanSpec };

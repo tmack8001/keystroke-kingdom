@@ -382,7 +382,17 @@ export function renderKeyboard(level, activeKey, wrongKey, state) {
   const available = Math.min((window.innerWidth || 1280) - 96, 820);
   // 15 units per row; a multi-unit key spans (unit*w + GAP*(w-1)) so all
   // row widths stay equal and columns line up across rows.
-  const unit = Math.max(22, Math.min(42, Math.floor((available - GAP * 14) / 15)));
+  // Height cap (INV-311): the guide's five rows must fit under the prompt panel
+  // in a short window (800×500; 1280×800 at 200% zoom = 640×400). The budget is
+  // the vertical room the compact panel + gaps take (css/screens.css
+  // "Short and narrow windows"; change the two together). At 470px and taller it
+  // is ≥ 42 — the existing cap — so normal windows render exactly as before.
+  const KEY_HEIGHT_BUDGET = 260;
+  const byHeight = Math.floor(((window.innerHeight || 800) - KEY_HEIGHT_BUDGET) / 5);
+  // Floor 20 (was 22) so a 390px phone-width row fits inside the guide's panel;
+  // the width formula only goes below 22 under ~482px wide, so wider windows
+  // are unchanged.
+  const unit = Math.max(20, Math.min(42, byHeight, Math.floor((available - GAP * 14) / 15)));
   const px = (w) => Math.round(unit * w + GAP * (w - 1));
   guide.style.setProperty('--key-size', unit + 'px');
   guide.style.setProperty('--key-gap', GAP + 'px');

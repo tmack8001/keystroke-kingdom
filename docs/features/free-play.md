@@ -18,7 +18,7 @@ Full-keyboard, real-sentence typing on any unlocked cabinet, with live WPM. Togg
 - `FREEPLAY_KEYS` — the entire keyboard: all 26 letters, `; , . /`, digits 0-9,
   `- = [ ] \ ` '`, plus `Shift`, `' '` (space), `Backspace`.
 - `SENTENCES` — ~40 shared early-reader sentences.
-- `THEMED` — 4 cabinet-flavored sentences per level, for all 25 levels.
+- `THEMED` — cabinet-flavored sentences per level, for all 25 levels.
 - `buildFreePlayPatterns(level)` returns `[...shuffled themed, ...shuffled shared]`,
   each sentence tokenized one engine-token per character (spaces become `' '` tokens,
   uppercase letters preserved for Shift matching).
@@ -65,7 +65,7 @@ history card (`HISTORY_CARDS` stays curriculum-only). Level-complete overlay rea
 screen (never advances to "next level").
 
 **⚠️ Amended 2026-09-14 — Free Play is no longer card-free.** Once a save has
-`furthestLevel >= 15` (the whole keyboard unlocked), the "FREE PLAY COMPLETE" panel
+Level 15 complete (`actLayerEarned`, the whole keyboard unlocked), the "FREE PLAY COMPLETE" panel
 CAN carry an **act card** — the one bank ([[history-cards]]'s `ACT_CARDS`) that reveals
 *only* in Free Play and nowhere else. `startGame()` splices the chosen act's word into
 the sentence pool near the front (before the shuffled themed/shared sentences), and the

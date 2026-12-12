@@ -1,5 +1,6 @@
 # Lint, static, unit and Go tests on every change to main and every pull request.
-# The browser suite stays local: it is long and needs Playwright.
+# The browser checks live in browser-smoke.yml; the full browser suite stays local
+# (it is long and needs Playwright).
 name: test-fast
 
 on:
@@ -12,20 +13,37 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same ref supersedes the run in flight.
+concurrency:
+  group: test-fast-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test-fast:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      # Actions are pinned to full commit SHAs (the tag is in the comment).
+      # Tags and SHAs read with `git ls-remote --tags` on 2026-12-12.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      # Node 24 = LTS (same as static-host-check.yml). `make test-fast` uses `node --test`
+      # with quoted globs, which needs Node 21 or newer.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
+          package-manager-cache: false   # no package.json / lockfile here; never auto-cache
 
-      - uses: actions/setup-go@v5
+      # setup-go v7 reads the `go` (or `toolchain`) line of go.mod. The module has no
+      # dependencies and no go.sum, so there is nothing to cache: cache is off, which
+      # also avoids a "dependency file not found" warning.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          cache: false
 
+      # jq, python3 and bash are preinstalled on ubuntu-latest; `make test-fast`
+      # (lint, static, unit, go) needs nothing else.
       - run: make test-fast

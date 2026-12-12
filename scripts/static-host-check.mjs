@@ -23,6 +23,8 @@
 //   node scripts/static-host-check.mjs                      # live Pages site
 //   node scripts/static-host-check.mjs --url=http://127.0.0.1:8801/keystroke-kingdom/
 //   node scripts/static-host-check.mjs --url=http://127.0.0.1:8801/   # root-served
+//   node scripts/static-host-check.mjs --url=… --wait=30   # a server was JUST started:
+//                                    poll index.html up to 30s before the first real check
 //
 // Zero dependencies, no browser, no child processes (security.md rules 13-15
 // are vacuously satisfied — if that ever changes, use execFileSync with ARRAY
@@ -36,12 +38,40 @@ const verbose = args.includes('--verbose');
 let base = (urlArg ? urlArg.slice('--url='.length) : DEFAULT_URL).trim();
 if (!base.endsWith('/')) base += '/';
 
+const waitArg = args.find((a) => a.startsWith('--wait='));
+const waitSeconds = waitArg ? Number(waitArg.slice('--wait='.length)) : 0;
+if (!Number.isFinite(waitSeconds) || waitSeconds < 0) {
+  console.error(`FAIL  --wait must be a number of seconds >= 0: ${waitArg}`);
+  process.exit(2);
+}
+
 let BASE;
 try {
   BASE = new URL(base);
 } catch (_) {
   console.error(`FAIL  --url is not a valid URL: ${base}`);
   process.exit(2);
+}
+
+// ── readiness (--wait) ───────────────────────────────────────────────────
+// A caller that has just spawned the static server (make static-host-check) cannot
+// know when it is listening; a fixed `sleep` is flaky on a slow machine. Poll
+// index.html until it answers (any HTTP response means the socket is up) or the
+// budget runs out, then let the normal checks report the real state.
+async function waitForServer(url, seconds) {
+  const deadline = Date.now() + seconds * 1000;
+  for (;;) {
+    try {
+      const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+      return true;   // ANY answer (a 404 index included) means the socket is up; the checks report the status
+    } catch (_) { /* not listening yet */ }
+    if (Date.now() >= deadline) return false;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+}
+if (waitSeconds > 0) {
+  const up = await waitForServer(new URL('index.html', BASE).href, waitSeconds);
+  if (!up) console.error(`WARN  server did not answer within ${waitSeconds}s; checking anyway`);
 }
 
 const failures = [];

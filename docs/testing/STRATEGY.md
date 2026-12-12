@@ -171,6 +171,10 @@ climbing; never hardcode a count, always derive it from `HISTORY_CARDS.length`.)
 - **INV-31** (L0) Security greps hold: no `eval`/`new Function`/string timers; `playerName` (and any user-influenced value) never meets `innerHTML`/`insertAdjacentHTML`/`document.write`; no external network calls in js/ (only same-origin `/api/*`).
 - **INV-32** (L1) Free-text → pattern-stream boundary allowlists (`buildPlayerNamePattern` strips to `[a-zA-Z]`; wordgen chain: charset ⊆ level keys, length caps, blocklist, lowercase, dedup; structurally bad batches dropped whole).
 - **INV-33** (L3) Server-side wordgen mirrors the same chain (exists; keep green and extend).
+- **INV-190** (L1/L3) **Generated text is checked however it is spelled.** Every generated surface (wordgen words, coda story sentences, IM-friend replies) rejects a blocked word written with lookalike or accented letters, invisible marks, leetspeak, letters split by spaces, dots or dashes, a star mask, a stretched or doubled vowel, an ordinary ending or a compound tail; and rejects a web, email or phone address or an ask for the child's private details (age, address, last name, school, secrecy from parents). Go and JS give the same answer on the shared cases in `tests/fixtures/blocklist-cases.json` (`blockedText`). The check only rejects: it never rewrites what a child types. (security.md rules 6, 7, 8; journal L41.)
+- **INV-191** (L1/L3) **No ordinary text is newly caught.** The shared `allowed` words and `allowedText` lines (contractions such as "he'll", numbers with units, years, dates, code, markdown, `\o/`, "1 2 3") pass both languages; the static story bank passes the generated-story check. (security.md rule 7: exact-word semantics where substring matching would hurt.)
+- **INV-192** (L3) **Hostile model output never reaches a child unchecked.** With a fake Ollama returning unsafe, malformed, oversized, slow or markup-laden output, `/api/chat` answers 200 with a capped reply that passes the check or an empty reply (the friend naps); `/api/keyboard-story` drops a bad sentence alone (class A) and returns no stories for a structurally bad reply (class B); `/api/wordgen` drops wrong-charset, duplicate and unsafe words one by one and keeps nothing from an unparseable or oversized reply. (security.md rule 7.)
+- **INV-193** (L3) **The system prompt is the server's.** Whatever roles, persona fields or extra fields a chat request carries, the model receives exactly one system message, first, starting with the unremovable safety block; a client "system" or "assistant" turn arrives as the child's words; a stored friend line replayed from the transcript must pass the same check as a fresh reply or it is dropped (localStorage is untrusted, security.md rules 4, 7, 8).
 
 ### Theme contract — theme-authoring.md
 - **INV-34** (L0) Every `js/themes/*.js` (except `index.js`) exports the full module contract: `start`, `stop`, `keystroke`, `miss`, `patternComplete`, `victory`.
@@ -971,6 +975,49 @@ takes a fresh contiguous block at 130+ rather than racing them.)*
   appeared"; §The Name Moment; act5.md §Level 24; AGENTS.md One Rule. RESOLVED 2026-10-31 as
   TF-V1: the displaced word is re-queued as the next pattern and the clock is kept; all cases in
   survival-guaranteed-word.test.mjs are live.)
+- **INV-171** (L2) **The WOPR/`joshua` bypass never forks a saved game.** With saves present but none active
+  (right after the one-time legacy migration, or after the picker erased the active game and Escape was taken
+  on the ＋ NEW GAME row) typing `joshua`/`wopr` creates no game: a lone save is adopted (the secret card lands
+  in it), several saves are left untouched (no guessing whose it is), and only a machine with no saved game at
+  all gets the one game the cold open has always created. (js/slots.js header "no returning player ever
+  loses their game"; onboarding.md §Which game is playing; INV-94 is the index-0 sibling.)
+- **INV-172** (L2) **A pause taken in the beat between patterns is free.** Escape pressed after a prompt is
+  finished and before the next is drawn freezes no clock, and the next prompt (drawn under the pause overlay)
+  starts with its own full allowance on resume, never the finished prompt's leftover; no quarter is lost.
+  (product.md §Survival "challenging, never cruel"; main.js "no clock runs during the brief transition".)
+- **INV-173** (L1+L2) **The act-card layer is earned when Level 15 is COMPLETE.** `furthestLevel` is the
+  furthest unlocked level, so Level 14 cleared (furthest 15) has not earned it; Free Play hands out no act
+  card until Level 15 is complete, and does after; the collection gallery agrees — no act shelf renders for a
+  save that merely reached Level 15 (unless it already holds an act card, or the WOPR bypass is on).
+  (act-exclusive-cards.md §5.2, §5.6 — the layer announces itself at the Level 15 completion.)
+- **INV-174** (L2) **A held Space/Enter is one press on the advance-by-Space screens.** Auto-repeat
+  (`repeat=true`) on the attract title, the picker, READY, the keyboard preview and the arcade select screen
+  advances exactly one screen, never a chain into play; discrete presses still advance. The name field is
+  covered too: Return is never name content, so an auto-repeated Return (the held key that opened the field on a
+  machine with no saves) confirms nothing, while Space and letters repeat normally. (product.md §3
+  "Holding a key down is ONE press", INV-135, extended from typed tokens to confirm screens.)
+- **INV-175** (L1) **An unreadable saved game never moves the active pointer onto its neighbour.** Dropping a
+  garbage slot while reading `kk-slots` remaps `active` to the same game's new index, or to none when the
+  active game itself was the garbage. (js/slots.js header; security.md rule 4.)
+- **INV-176** (L1) **A speedway best keeps its lap length.** `normalizeBest` retains an optional integer
+  `keys` within the ghost's own keystroke bound; absent (old save) or tampered values are omitted and never
+  cost the best. (security.md rule 4; ghost.js lap-length-fair NEW BEST.)
+- **INV-177** (L2) **A riddle never eats or mangles the child's letters around an alias arrival.** (Extends
+  INV-53/INV-55.) After a one-letter compass alias walks the player up to a creature, the rest of that compass
+  word is not eaten from the riddle ANSWER (an answer `egg` after `w` reads `egg`), typing the whole word and
+  Return is not scored as a guess, and the leftover tail dies with the riddle: once it is solved, stepped back
+  from, or answered wrongly and left, the next alias still moves the player and no letters are swallowed.
+  (product.md §3 "Reinforce, Don't Punish"; tileworld.js header; the One Rule.)
+- **INV-178** (L1) **The static-host gate waits for a socket, not for a good page.** `--wait` polls until the
+  host ANSWERS at all (any HTTP status); a 404 index is then reported by the checks themselves rather than
+  burning the whole wait budget. (scripts/static-host-check.mjs header "a server was JUST started".)
+- **INV-306** (L0) **CI is pinned, bounded and read-only.** Every workflow in `.github/workflows` pins each remote
+  action to a full 40-character commit SHA, gives every job a `timeout-minutes`, declares top-level
+  `permissions: contents: read`, a concurrency group with `cancel-in-progress`, and `persist-credentials: false` on
+  every checkout; none uses `pull_request_target`, reads `secrets`, or interpolates `github.event.*` /
+  `github.head_ref`. Dependabot lists `github-actions` and `docker` weekly, and every Makefile target is `.PHONY`.
+  The checker's own rejection cases are tested. (tests/static/workflow-hygiene.test.mjs; the playbook's pin-actions
+  decision and end-of-life rule.)
 
 - **INV-153** (L1) **A keyboard card's level is derived, and pinned.** For every `KEY_CARDS` record, `level ===
   max(L_key, L_name)` and `codeLevel === max(level, terminal)`, recomputed from the real `LEVELS` `newKeys`
@@ -1027,6 +1074,77 @@ takes a fresh contiguous block at 130+ rather than racing them.)*
   easter-eggs.md §The eighth-key confession.)
 - **INV-167** is spec-numbered for the Survival guaranteed-word defect; it landed in this catalog as **INV-170**
   (TF-V1), which already holds it.
+
+### Web hardening — Content-Security-Policy, response headers, stored free text — security.md rules 4-8
+*(Added 2026-12-12 before the repository goes public. Numbered as a block above the high-water
+mark, per the reservation rule below.)*
+- **INV-300** (L0/L2) `index.html` carries exactly one Content-Security-Policy `<meta>`, before any
+  stylesheet or script, because GitHub Pages cannot send headers. It is same-origin only
+  (`default-src`, `script-src`, `connect-src` `'self'`; `object-src 'none'`; `base-uri` and
+  `form-action` `'self'`), names no other origin or scheme, never allows `'unsafe-eval'`, and allows
+  `'unsafe-inline'` for styles only. Plus `<meta name="referrer" content="no-referrer">`. In the
+  browser the policy is live: an injected inline `<script>` and an injected inline event handler do
+  not run. (security.md rule 5 "No dynamic code", rule 6 "No EXTERNAL network calls".)
+- **INV-301** (L2) The policy never costs the player anything: the first-time cold open and name
+  entry, a won level with its card, the slot picker and card gallery, Settings, Free Play, Levels 20
+  and 25 and the bonus wings run with zero `securitypolicyviolation` events and zero console errors.
+  (product.md One Rule: a silently blocked style or fetch is a broken game.)
+- **INV-302** (L0) Every `<style>` block the game injects at runtime is static and pinned in
+  `style-src-elem` by its sha256, with no stale hash left behind, so editing one cannot silently drop
+  its styling.
+- **INV-303** (L3) The Go server sends the same policy as a header, read from the `index.html` meta
+  (one source), plus `frame-ancestors 'none'`, the themed 404 page's own style hash,
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`,
+  same-origin `Cross-Origin-Opener-Policy`/`-Resource-Policy` and a `Permissions-Policy`, on every
+  response: page, assets, 404 page and `/api/*`.
+- **INV-304** (L2) A made IM-friend read back from `kk-friends` passes the same letters-and-spaces
+  allowlist and caps as one typed in the make flow (INV-49) before it is drawn or sent: a tampered
+  store never puts a non-letter into the `/api/chat` persona. (security.md rule 4 "localStorage is
+  untrusted input"; rule 8 IM-friend exception: persona fields allowlisted "on BOTH sides".)
+- **INV-305** (L2) A `kk-slots` tampered into a list of games far longer than any family still
+  boots to the slot picker, and every keypress there is answered, in bounded time (seconds: the
+  bound separates "answers" from "freezes"); the real games in the list keep their progress and
+  cards. Listing the games costs the length of the list, never its square. (security.md rule 4: a
+  malformed store "never crashes the picker"; product.md One Rule.)
+
+- **INV-310** (L0) The research wiki ships no screenshot of copyrighted software: no file under
+  `research/wiki/media/` is on the denylist of known non-free images (the Stickybear screenshots and
+  frame sheets, removed before the public release), and every markdown image a wiki page embeds from
+  `media/` points at a file that exists, so removing an image can never leave a dangling embed.
+  (Licensing: the public release may only carry images the wiki pages record a free licence for;
+  THIRD-PARTY-NOTICES.md §Research images.) Test: `tests/static/research-media-licensing.test.mjs`.
+
+### Boot failure is visible — product.md One Rule, security.md rules 1, 5, 6
+*(Added 2026-12-12. Number assigned by the session lead for this lane.)*
+- **INV-312** (L0/L2) A game that cannot start says so instead of showing a dead title card. If the
+  `js/main.js` module graph fails to load (a 404), to parse, or throws while it evaluates, the title
+  screen hides its "press a key" prompt and shows a calm, fixed-text message
+  (`js/boot-guard.js`, a classic script loaded before the module, text set via `textContent`). The
+  message never shows on a healthy boot, never while a module is still loading (decided by the
+  module script's own `load`/`error` events, never by a timer), and never for an error later in
+  play. A JS-disabled visitor gets a `<noscript>` message in the same style. Neither message names
+  an address to retype, and `index.html` keeps no inline script or inline handler (INV-300).
+
+### Small windows — the prompt and the keyboard guide stay on screen — visual-validation.md checks 1–2, product.md One Rule
+*(Added 2026-12-12 after QA found the game screen cut off in short windows, e.g. a 1280×800 window
+at 200% zoom.)*
+- **INV-314** (L0) Dev tooling that injects page content (`addStyleTag`, `addScriptTag`) runs with
+  `bypassCSP`, so the strict page CSP (INV-300) cannot silently break the accessibility audit.
+  (AGENTS.md names `docs/a11y/audit.js` as the contrast gate.) Test:
+  `tests/static/tooling-csp.test.mjs`.
+- **INV-313** (L2) The credits screen never cuts off its licence and trademark lines: in a short
+  or narrow window (800×500, 640×400) the screen scrolls so its last line can be brought fully into the
+  window, and at 1280×800 nothing overflows. (product.md One Rule: no screen is a dead end.) Test:
+  `tests/integration/credits-short-window.test.mjs`.
+
+- **INV-311** (L2) In a level's game screen, in a short window (800×500, 640×400) the prompt (its
+  "TYPE THE LETTER" label and the active letter) and the keyboard guide lie wholly inside the
+  window, and in a phone-width window (390×844) the page is never wider than the window, even with a
+  long prompt (a Level 13 comma phrase, a Level 25 story line). The body never scrolls, so anything
+  outside the window cannot be reached at all. (visual-validation.md "a passing screenshot": the
+  letter prompt and the keyboard guide are visible; product.md One Rule: a letter the child cannot
+  see stops their flow with nothing.) Scope: level prompts up to the lengths tested; a long Free
+  Play sentence in a very short window (640×400) can still run past the edges (a follow-up).
 
 ### ⚠️ Reserving INV numbers while a spec is unbuilt
 

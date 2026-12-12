@@ -8,6 +8,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Content-Security-Policy (security.md rules 5-6). GitHub Pages cannot send response
+     headers, so the policy lives here; the Go server derives its header from THIS tag
+     (security_headers.go) and adds what a meta tag cannot carry (frame-ancestors).
+     Scripts, fetches, fonts and images are same-origin only; no inline script, no eval.
+     Styles: the one injected <style> block (js/ui/hud.js ensureSmallGlyphStyles) is
+     pinned by its sha256 in style-src-elem; tests/static/csp-meta.test.mjs recomputes it,
+     so editing that block without updating the hash fails `make test-static`. The
+     style="" attributes that js/ui/hud.js + js/ui/screens.js write via innerHTML need
+     style-src-attr 'unsafe-inline' (inline styles cannot run script).
+     style-src keeps 'unsafe-inline' only as the fallback for browsers without
+     style-src-elem/-attr support. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; font-src 'self'; media-src 'self'; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'sha256-XO+2voti6oiRG1w+IaUEKYQuzjF2j4LEbNhTg2TtJGQ='; style-src-attr 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'">
+<meta name="referrer" content="no-referrer">
 <title>Keystroke Kingdom</title>
 <!-- Favicon: crowned arcade keycap (favicon.svg crisp; favicon.ico for the bare
      favicon.ico probe & legacy; apple-touch-icon for iOS home-screen/bookmarks).
@@ -35,6 +48,22 @@
   <div class="title-marquee">
     <h1>KEYSTROKE<span class="kingdom">KINGDOM</span></h1>
   </div>
+  <!-- JS-disabled visitors: the whole game is JavaScript, so say so in the cabinet's own
+       voice instead of showing a title card that never answers. No address to retype
+       (security.md rule 6). Reuses the touch-notice styling (css/screens.css). -->
+  <noscript>
+    <div class="keyboard-notice" id="noscript-notice">
+      <div class="keyboard-notice-title">THIS ARCADE RUNS ON JAVASCRIPT</div>
+      <div class="keyboard-notice-body">
+        THE KEYS CANNOT WAKE THE CABINETS YET.<br>
+        ASK A GROWN-UP TO TURN ON JAVASCRIPT<br>
+        IN THIS BROWSER, THEN RELOAD THE PAGE.
+      </div>
+    </div>
+  </noscript>
+  <!-- Filled (textContent, fixed text) and shown by js/boot-guard.js only when the game's
+       module graph fails to load or throws during boot (INV-312). -->
+  <div class="keyboard-notice hidden" id="boot-failure" role="alert"></div>
   <div class="insert-coin" id="insert-coin">INSERT COIN<br><span class="coin-hint">PRESS SPACE OR <span data-enter-key>ENTER</span></span></div>
   <!-- Shown only on a touch-primary device (no physical keyboard detected). It never
        blocks: the player can still start, and it self-dismisses on the first real keydown,
@@ -241,6 +270,7 @@
   <div class="credits-intro">THIS GAME STANDS ON THE WORK OF PEOPLE WHO SHARE THEIR TOOLS FOR FREE.</div>
   <div class="credits-list" id="credits-list"></div>
   <div class="credits-license" id="credits-license"></div>
+  <div class="credits-license" id="credits-trademark"></div>
   <div class="settings-hint-bottom">ESC BACK</div>
 </div>
 
@@ -313,6 +343,9 @@
   </div>
 </div>
 
+<!-- Classic (non-module) script BEFORE the module: it still runs when the module graph
+     cannot, and turns a dead title card into a readable message (INV-312). -->
+<script src="js/boot-guard.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

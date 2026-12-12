@@ -207,7 +207,10 @@ function wireConsoleCapture(page, sink, notify = console.log) {
 // whole class of problem.
 async function launchPage(viewport = { width: 1280, height: 800 }, opts = {}) {
   const browser = await chromium.launch({ headless: opts.headless !== false });
-  const page = await browser.newPage();
+  // bypassCSP is for trusted dev tooling only (e.g. the contrast audit injects a <style>);
+  // the game's own meta CSP (INV-300) is otherwise enforced exactly as a player's browser does.
+  const context = await browser.newContext({ bypassCSP: opts.bypassCSP === true });
+  const page = await context.newPage();
   await page.setViewportSize(viewport);
 
   const consoleErrors = [];

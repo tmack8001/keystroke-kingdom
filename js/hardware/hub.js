@@ -47,8 +47,12 @@ const DIM = '#2f6b42';
 function sizeCanvas() {
   if (!canvas) return;
   const r = canvas.getBoundingClientRect();
-  canvas.width = Math.max(320, Math.floor(r.width || 960));
-  canvas.height = Math.max(240, Math.floor(r.height || 600));
+  const w = Math.max(320, Math.floor(r.width || 960));
+  const h = Math.max(240, Math.floor(r.height || 600));
+  // Assigning width/height clears the canvas, so only touch them when they changed:
+  // checked every frame so a resized window never leaves the wing drawn stretched.
+  if (canvas.width !== w) canvas.width = w;
+  if (canvas.height !== h) canvas.height = h;
 }
 
 export function isActive() { return active; }
@@ -238,6 +242,7 @@ function returnToMenu() {
 function frame() {
   if (!active || !ctx) return;
   t += 1;
+  sizeCanvas();
   if (nudge > 0) nudge -= 1;
   if (awake) awakeT += 1;
   if (mode === 'card') cardT += 1;

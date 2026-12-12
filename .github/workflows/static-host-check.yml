@@ -27,17 +27,30 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same ref supersedes the run in flight (the check is idempotent).
+concurrency:
+  group: static-host-check-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   static-host-check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      # Actions are pinned to full commit SHAs (the tag is in the comment).
+      # Tags and SHAs read with `git ls-remote --tags` on 2026-12-11.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      # Node 24 = LTS (supported until 2028-04); Node 20 is End-of-Life. Verified in
+      # nodejs/node CHANGELOG.md, 2026-12-11. The script uses only global fetch.
+      # Node 26 is the newest LTS as of 2026-12-11 (nodejs/Release schedule, read by a reviewer, not re-checked here); 24 was kept because 26 could not be
+      # tested here (decision for the owner: move to 26 once a run on it has been seen green).
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '20'
+          node-version: '24'
+          package-manager-cache: false   # no package.json / lockfile here; never auto-cache
 
       - name: Serve the repo under the Pages project-page sub-path
         run: |

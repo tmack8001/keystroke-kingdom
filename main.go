@@ -40,15 +40,20 @@ func main() {
 	mux.HandleFunc("/api/keyboard-story", localOnly(handleKeyboardStory))
 	mux.Handle("/", themedNotFound(http.FileServer(http.FS(content))))
 
-	// PORT env → container/operator mode: bind a FIXED port on all interfaces
-	// (Docker port-mapping needs a known, non-loopback bind) and skip the
-	// .dev-url write and browser open, which only make sense on a dev machine.
+	// PORT env → container/operator mode: a FIXED port, and no .dev-url write or
+	// browser open (both only make sense on a dev machine).
 	// PORT unset → dev behavior: auto-picked loopback port, .dev-url file, and a
 	// browser tab for INTERACTIVE runs only (see the stdout-TTY gate below).
+	// BIND_ADDR → operator-chosen interface (an IP or host name, no port). Default
+	// is loopback in BOTH modes: the /api/* endpoints are unauthenticated and proxy
+	// to a local Ollama, so listening on the LAN must be a deliberate choice. The
+	// Docker image sets BIND_ADDR=0.0.0.0 itself (port mapping needs a non-loopback
+	// bind inside the container; compose publishes to 127.0.0.1 on the host).
 	fixedPort := os.Getenv("PORT")
-	bindAddr := "localhost:0"
-	if fixedPort != "" {
-		bindAddr = ":" + fixedPort
+	bindHost := os.Getenv("BIND_ADDR")
+	bindAddr := listenAddr(fixedPort, bindHost)
+	if !isLoopbackHost(bindHost) && bindHost != "" {
+		fmt.Fprintf(os.Stderr, "WARNING: BIND_ADDR=%s listens beyond loopback; the unauthenticated /api/* endpoints are reachable from that network.\n", bindHost)
 	}
 
 	listener, err := net.Listen("tcp", bindAddr)
@@ -76,7 +81,7 @@ func main() {
 
 	// No WriteTimeout: a generation may legitimately take chatGenBudget.
 	srv := &http.Server{
-		Handler:           mux,
+		Handler:           securityHeaders(mux),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		IdleTimeout:       2 * time.Minute,
@@ -135,6 +140,30 @@ func ollamaModel() string {
 		return m
 	}
 	return "llama3.2"
+}
+
+// listenAddr builds the address the server listens on from the operator's PORT and
+// BIND_ADDR environment values (trusted, security.md rule 15 — never request-derived).
+// An empty host means loopback; an empty port means "pick a free one" (dev mode).
+func listenAddr(port, host string) string {
+	if host == "" {
+		host = "127.0.0.1"
+	}
+	// isLoopbackHost accepts the bracketed form "[::1]"; JoinHostPort adds its own brackets.
+	host = strings.TrimSuffix(strings.TrimPrefix(host, "["), "]")
+	if port == "" {
+		port = "0"
+	}
+	return net.JoinHostPort(host, port)
+}
+
+// isLoopbackHost reports whether an operator-supplied BIND_ADDR stays on loopback.
+func isLoopbackHost(host string) bool {
+	if host == "" || strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(strings.Trim(host, "[]"))
+	return ip != nil && ip.IsLoopback()
 }
 
 // ollamaEndpoint resolves the Ollama base URL. SECURITY: this value comes ONLY
@@ -937,21 +966,22 @@ func expandBlockedForms(bad string) []string {
 	add := func(forms ...string) { out = append(out, forms...) }
 
 	add(bad+"s", bad+"es", bad+"ed", bad+"ing", bad+"er", bad+"ers", bad+"y", bad+"ly",
-		bad+"ful", bad+"ness")
+		bad+"ful", bad+"ness", bad+"ish", bad+"ment")
 
 	// hate -> hating / hated (drop the silent e before a vowel suffix)
 	if strings.HasSuffix(bad, "e") {
 		stem := strings.TrimSuffix(bad, "e")
-		add(stem+"ing", stem+"ed", stem+"er", stem+"ers", stem+"y")
+		add(stem+"ing", stem+"ed", stem+"er", stem+"ers", stem+"y", stem+"ish")
 	}
 	// gun -> gunning / gunned; war -> warring (CVC doubling)
 	if n := len(bad); n >= 3 && isVowel(bad[n-2]) && !isVowel(bad[n-1]) && !isVowel(bad[n-3]) {
 		d := bad + string(bad[n-1])
 		add(d+"ing", d+"ed", d+"er", d+"ers", d+"y")
 	}
-	// party -> parties (y -> ies)
+	// party -> parties / partied (y -> ies, ied)
 	if strings.HasSuffix(bad, "y") {
-		add(strings.TrimSuffix(bad, "y") + "ies")
+		stem := strings.TrimSuffix(bad, "y")
+		add(stem+"ies", stem+"ied")
 	}
 	// die -> dying (ie -> y before -ing; also lie/tie). Caught by a real test,
 	// not anticipated: the silent-e rule alone yields "diing".
@@ -1001,20 +1031,12 @@ func containsHardCore(lw string) bool {
 
 func isBlocked(w string) bool {
 	lw := strings.ToLower(w)
-	// Check the whole string, then each letters-only token (so "zig-vodka" cannot
-	// smuggle a floor word through). One rule for every generated surface:
-	// wordgen words, chat replies and coda stories all end up here.
-	if blockedToken(lw) {
-		return true
-	}
-	for _, tok := range strings.FieldsFunc(lw, func(r rune) bool {
-		return r < 'a' || r > 'z'
-	}) {
-		if blockedToken(tok) {
-			return true
-		}
-	}
-	return false
+	// Check the whole string, then everything scanBlocked derives from it: each
+	// letters-only token (so "zig-vodka" cannot smuggle a floor word through), and the
+	// dotted, leetspeak, stretched and lookalike spellings ("f.u.c.k", "a55"). One rule
+	// for every generated surface: wordgen words, chat replies and coda stories all end
+	// up here. It only rejects; it never rewrites the word a child types.
+	return blockedToken(lw) || scanBlocked(lw)
 }
 
 // blockedToken: a floor word; or a never-innocent string anywhere inside it; or a
@@ -1031,7 +1053,404 @@ func blockedToken(t string) bool {
 var (
 	blockedForms  = map[string]bool{}
 	innocentWords = map[string]bool{}
+
+	// Loaded from js/word-blocklist.json alongside the lists (see its _note).
+	compoundTails []string
+	privateAsks   []string
+	webEndings    = map[string]bool{}
+	foldMap       = map[rune]string{}
+	leetMap       = map[rune]rune{}
+	leetAltMap    = map[rune]rune{}
+	stripRanges   [][2]rune
+	alphaRanges   [][2]rune
 )
+
+// blockedTokenExt: blockedToken, plus a stretched spelling ("fuuuck": a run of three
+// or more of one letter, which no English word has, read as one or two; "shiit": a
+// doubled a, i or u, which few English words have, read as one) and a compound whose
+// head is blocked and whose tail is a listed compound ending ("dickface", "gunman").
+// Mirrors blockedTokenExt in js/word-blocklist.js.
+func blockedTokenExt(t string) bool {
+	if blockedToken(t) {
+		return true
+	}
+	if innocentWords[t] {
+		return false // a listed ordinary word is never read as a respelling
+	}
+	if hasTripleRun(t) && (blockedToken(collapseRuns(t, 1)) || blockedToken(collapseRuns(t, 2))) {
+		return true
+	}
+	if strings.Contains(t, "aa") || strings.Contains(t, "ii") || strings.Contains(t, "uu") {
+		if blockedToken(collapseVowelPairs(t)) {
+			return true
+		}
+	}
+	for _, tail := range compoundTails {
+		for _, end := range []string{tail, tail + "s"} {
+			if len(t)-len(end) >= 3 && strings.HasSuffix(t, end) && blockedToken(strings.TrimSuffix(t, end)) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func hasTripleRun(t string) bool {
+	for i := 2; i < len(t); i++ {
+		if t[i] == t[i-1] && t[i] == t[i-2] {
+			return true
+		}
+	}
+	return false
+}
+
+// collapseRuns shortens every run of three or more of one byte to keep bytes.
+func collapseRuns(t string, keep int) string {
+	var b strings.Builder
+	for i := 0; i < len(t); {
+		j := i
+		for j < len(t) && t[j] == t[i] {
+			j++
+		}
+		n := j - i
+		if n >= 3 {
+			n = keep
+		}
+		b.WriteString(strings.Repeat(string(t[i]), n))
+		i = j
+	}
+	return b.String()
+}
+
+// collapseVowelPairs shortens every run of a, i or u to one letter.
+func collapseVowelPairs(t string) string {
+	var b strings.Builder
+	for i := 0; i < len(t); i++ {
+		c := t[i]
+		if (c == 'a' || c == 'i' || c == 'u') && i > 0 && t[i-1] == c {
+			continue
+		}
+		b.WriteByte(c)
+	}
+	return b.String()
+}
+
+func inScanRanges(r rune, rs [][2]rune) (rune, bool) {
+	for _, x := range rs {
+		if r >= x[0] && r <= x[1] {
+			return x[0], true
+		}
+	}
+	return 0, false
+}
+
+// foldForScan lowercases, drops invisible and combining marks, and maps lookalike or
+// decorated letters to a-z (Cyrillic "а", "ü", fullwidth, circled, mathematical
+// letters). Mirrors foldForScan in js/word-blocklist.js.
+func foldForScan(text string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(text) {
+		if _, ok := inScanRanges(r, stripRanges); ok {
+			continue
+		}
+		if first, ok := inScanRanges(r, alphaRanges); ok {
+			b.WriteByte(byte('a' + (r-first)%26))
+			continue
+		}
+		if f, ok := foldMap[r]; ok {
+			b.WriteString(f)
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}
+
+func isScanLetter(r rune) bool { return r >= 'a' && r <= 'z' }
+
+func scanLetterRuns(s string) []string {
+	return strings.FieldsFunc(s, func(r rune) bool { return !isScanLetter(r) })
+}
+
+func trimScanEdges(s, cut string) string {
+	return strings.TrimFunc(s, func(r rune) bool { return strings.ContainsRune(cut, r) })
+}
+
+const scanEdgePunct = ".,!?;:\"'()[]{}<>"
+
+// notLeetspeak: a number with a short unit or plural ("45s", "0.45s", "1980s"), or a code
+// or version that carries a digit no letter looks like ("win32", "#c98a55"), is never
+// read as leetspeak. Mirrors NOT_LEET in js/word-blocklist.js.
+func notLeetspeak(core string) bool {
+	if strings.ContainsAny(core, "2689") {
+		return true
+	}
+	alnum := strings.Map(func(r rune) rune {
+		if isScanLetter(r) || (r >= '0' && r <= '9') {
+			return r
+		}
+		return -1
+	}, core)
+	digits := 0
+	for digits < len(alnum) && alnum[digits] >= '0' && alnum[digits] <= '9' {
+		digits++
+	}
+	rest := alnum[digits:]
+	return digits >= 2 && len(rest) <= 4 && strings.IndexFunc(rest, func(r rune) bool { return !isScanLetter(r) }) < 0
+}
+
+// scanCandidates lists every string a scan must test, from folded text: each letter
+// token; single letters spelled out with at most a few spaces or marks between them
+// ("f u c k", "f.u.c.k"); a word split by dots or dashes into short pieces ("sh.it",
+// "fu-ck"); a leetspeak word ("sh1t", "a55"); and masked words with a star between
+// letters ("f*ck"), returned separately as patterns. Mirrors scanCandidates in
+// js/word-blocklist.js.
+func scanCandidates(folded string) (tokens, masks []string) {
+	spelled := ""
+	end := -1
+	for i := 0; i < len(folded); {
+		if !isScanLetter(rune(folded[i])) {
+			i++
+			continue
+		}
+		j := i
+		for j < len(folded) && isScanLetter(rune(folded[j])) {
+			j++
+		}
+		t := folded[i:j]
+		tokens = append(tokens, t)
+		gap := ""
+		if end >= 0 {
+			gap = folded[end:i]
+		}
+		joins := spelled != "" && len([]rune(gap)) <= 3 && !strings.ContainsAny(gap, "0123456789")
+		if len(t) == 1 && (spelled == "" || joins) {
+			spelled += t
+		} else {
+			if len(spelled) >= 3 {
+				tokens = append(tokens, spelled)
+			}
+			spelled = ""
+			if len(t) == 1 {
+				spelled = t
+			}
+		}
+		end = j
+		i = j
+	}
+	if len(spelled) >= 3 {
+		tokens = append(tokens, spelled)
+	}
+	for _, chunk := range strings.Fields(folded) {
+		for _, piece := range strings.FieldsFunc(chunk, func(r rune) bool {
+			return r == '\'' || r == '\u2018' || r == '\u2019' || r == '`'
+		}) {
+			letters := scanLetterRuns(piece)
+			short := len(letters) >= 2
+			for _, t := range letters {
+				if len(t) > 2 {
+					short = false
+				}
+			}
+			if short {
+				tokens = append(tokens, strings.Join(letters, ""))
+			}
+		}
+		core := trimScanEdges(chunk, scanEdgePunct)
+		hasLeet := false
+		for _, r := range core {
+			if _, ok := leetMap[r]; ok {
+				hasLeet = true
+			}
+		}
+		if hasLeet && strings.IndexFunc(core, isScanLetter) >= 0 && !notLeetspeak(core) {
+			for _, alt := range []bool{false, true} {
+				mapped := strings.Map(func(r rune) rune {
+					if m, ok := leetAltMap[r]; ok && alt {
+						return m
+					}
+					if m, ok := leetMap[r]; ok {
+						return m
+					}
+					return r
+				}, core)
+				tokens = append(tokens, scanLetterRuns(mapped)...)
+			}
+		}
+		if strings.ContainsAny(chunk, "0123456789") {
+			continue
+		}
+		masked := strings.Trim(strings.Map(func(r rune) rune {
+			if isScanLetter(r) || r == '*' {
+				return r
+			}
+			return -1
+		}, core), "*")
+		if hasInnerMaskStar(masked) {
+			masks = append(masks, masked)
+		}
+	}
+	return tokens, masks
+}
+
+// hasInnerMaskStar: a star with a letter somewhere on each side.
+func hasInnerMaskStar(m string) bool {
+	i := strings.IndexByte(m, '*')
+	return i > 0 && strings.IndexFunc(m[i:], isScanLetter) >= 0
+}
+
+// maskBlocked: a masked word ("f*ck", "s**t") matches when some blocked word of the
+// same length agrees on every shown letter. Mirrors maskBlocked in js/word-blocklist.js.
+func maskBlocked(mask string) bool {
+	match := func(w string) bool {
+		if len(w) != len(mask) || innocentWords[w] {
+			return false
+		}
+		for i := 0; i < len(mask); i++ {
+			if mask[i] != '*' && mask[i] != w[i] {
+				return false
+			}
+		}
+		return true
+	}
+	for w := range chatWordBlocklist {
+		if match(w) {
+			return true
+		}
+	}
+	for w := range blockedForms {
+		if match(w) {
+			return true
+		}
+	}
+	for _, w := range hardCoreSubstrings {
+		if match(w) {
+			return true
+		}
+	}
+	return false
+}
+
+// contactOrPrivateAsk: a web address, an email address or a phone number (kids retype
+// what they see, so generated text never carries one: security.md rule 6), or a
+// request for a child's private details (rule 8). Mirrors contactOrPrivateAsk in
+// js/word-blocklist.js.
+func contactOrPrivateAsk(folded string) bool {
+	if strings.Contains(folded, "://") || strings.Contains(folded, "www.") {
+		return true
+	}
+	alnum := func(b byte) bool { return isScanLetter(rune(b)) || (b >= '0' && b <= '9') }
+	for _, chunk := range strings.Fields(folded) {
+		core := trimScanEdges(chunk, scanEdgePunct)
+		if at := strings.IndexByte(core, '@'); at > 0 && alnum(core[at-1]) && at+1 < len(core) && alnum(core[at+1]) &&
+			strings.IndexByte(core[at:], '.') > 0 {
+			return true
+		}
+		labels := strings.Split(core, ".")
+		if len(labels) >= 2 && webEndings[labels[len(labels)-1]] {
+			ok := true
+			for _, l := range labels[:len(labels)-1] {
+				if l == "" || strings.IndexFunc(l, func(r rune) bool { return !isScanLetter(r) && (r < '0' || r > '9') && r != '-' }) >= 0 {
+					ok = false
+				}
+			}
+			if ok {
+				return true
+			}
+		}
+	}
+	// A phone number: digit groups joined by at most two of "+-.() " at a time, all
+	// groups at most four long, one exactly three, seven to fifteen digits in all
+	// ("555-1234", "(555) 123-4567", "+1 555 123 4567"); or one unbroken run of 10 or 11
+	// digits that is not binary. A big number ("1000000") is not one, and ". " ends a
+	// number, so dates, years and lists ("2026-07-13", "1981-1986", "1, 2, 3") are not.
+	for _, groups := range phoneGroups(folded) {
+		if isPhoneShape(groups) {
+			return true
+		}
+	}
+	words := " " + strings.Join(scanLetterRuns(folded), " ") + " "
+	for _, p := range privateAsks {
+		if strings.Contains(words, " "+p+" ") {
+			return true
+		}
+	}
+	return false
+}
+
+// phoneGroups returns the digit groups of each number-like run in text. Mirrors
+// phoneGroups in js/word-blocklist.js.
+func phoneGroups(text string) [][]string {
+	var runs [][]string
+	var groups []string
+	cur, sep := "", ""
+	closeRun := func() {
+		if cur != "" {
+			groups = append(groups, cur)
+		}
+		if len(groups) > 0 {
+			runs = append(runs, groups)
+		}
+		groups, cur, sep = nil, "", ""
+	}
+	for _, c := range text {
+		switch {
+		case c >= '0' && c <= '9':
+			if sep != "" {
+				if len(sep) > 2 || (strings.Contains(sep, ".") && strings.Contains(sep, " ")) {
+					closeRun()
+				} else {
+					groups = append(groups, cur)
+					cur = ""
+				}
+				sep = ""
+			}
+			cur += string(c)
+		case cur != "" && strings.ContainsRune("+-.() ", c):
+			sep += string(c)
+		default:
+			closeRun()
+		}
+	}
+	closeRun()
+	return runs
+}
+
+func isPhoneShape(groups []string) bool {
+	total, three, short := 0, false, true
+	for _, g := range groups {
+		total += len(g)
+		three = three || len(g) == 3
+		short = short && len(g) <= 4
+	}
+	if len(groups) == 1 {
+		return (total == 10 || total == 11) && strings.ContainsAny(groups[0], "23456789")
+	}
+	return total >= 7 && total <= 15 && short && three
+}
+
+// scanBlocked reports whether any word in a run of generated text is blocked, or the
+// text carries a web, email or phone address or asks for a child's private details,
+// after folding and in every spelling scanCandidates derives. It only answers yes or
+// no: it never changes the text a child sees or types.
+func scanBlocked(text string) bool {
+	folded := foldForScan(text)
+	if contactOrPrivateAsk(folded) {
+		return true
+	}
+	tokens, masks := scanCandidates(folded)
+	for _, t := range tokens {
+		if t != "" && blockedTokenExt(t) {
+			return true
+		}
+	}
+	for _, m := range masks {
+		if maskBlocked(m) {
+			return true
+		}
+	}
+	return false
+}
 
 // ─── Two-tier word supply: fresh buffer + fallback reservoir ─────────────
 //
@@ -1554,9 +1973,10 @@ func sanitizeChatField(s string, max int) string {
 
 // buildChatMessages validates the inbound transcript and renders the Ollama
 // /api/chat message list: the system prompt first, then the recent turns mapped
-// to Ollama roles (you→user, friend→assistant). Over-long messages are truncated
-// per-item; blank ones are dropped. Returns nil when no child ("you") message
-// survives — there is nothing to answer.
+// to Ollama roles (you→user, friend→assistant; any other role is the child's). Over-long
+// messages are truncated per-item; blank ones, and friend lines that fail chatOutputOK,
+// are dropped. Returns nil when no child ("you") message survives — there is nothing
+// to answer.
 func buildChatMessages(system string, in []chatMessageIn) []ollamaChatMessage {
 	out := []ollamaChatMessage{{Role: "system", Content: system}}
 	if len(in) > maxChatMessages {
@@ -1573,6 +1993,13 @@ func buildChatMessages(system string, in []chatMessageIn) []ollamaChatMessage {
 		}
 		role := "user"
 		if m.Role == "friend" {
+			// The transcript comes back from the child's localStorage, which is
+			// untrusted (security.md rule 4): a stored friend line is replayed as the
+			// model's own words, so it must pass the same check a fresh reply does.
+			// One that does not is dropped rather than left to steer the model.
+			if !chatOutputOK(text) {
+				continue
+			}
 			role = "assistant"
 		} else {
 			sawUser = true
@@ -1620,7 +2047,7 @@ var chatWordBlocklist = map[string]bool{}
 // kid-facing filter. minSafetyFloorWords is the sanity bar: below it we refuse to
 // install the file at all and every generated-content path degrades to its static
 // fallback (static word pools / the static story bank / a scripted friend line),
-// which is always winnable and always safe. The shipped file carries about 90 words, so
+// which is always winnable and always safe. The shipped file is many times larger, so
 // this floor has ample headroom over a legitimate edit.
 const minSafetyFloorWords = 10
 
@@ -1640,10 +2067,18 @@ func init() { loadChatWordBlocklist() }
 
 func loadChatWordBlocklist() {
 	var parsed struct {
-		Words      []string `json:"words"`
-		Extras     []string `json:"extras"`
-		Substrings []string `json:"substrings"`
-		Innocent   []string `json:"innocent"`
+		Words       []string          `json:"words"`
+		Extras      []string          `json:"extras"`
+		Substrings  []string          `json:"substrings"`
+		Innocent    []string          `json:"innocent"`
+		Tails       []string          `json:"tails"`
+		Phrases     []string          `json:"phrases"`
+		Tlds        []string          `json:"tlds"`
+		Fold        map[string]string `json:"fold"`
+		Leet        map[string]string `json:"leet"`
+		LeetAlt     map[string]string `json:"leetAlt"`
+		Strip       [][2]rune         `json:"strip"`
+		AlphaRanges [][2]rune         `json:"alphaRanges"`
 	}
 	// Embedded at build time, so this only fails on a malformed committed file — caught
 	// by TestChatWordBlocklistLoaded. A load failure leaves safetyFloorLoaded false,
@@ -1682,7 +2117,31 @@ func loadChatWordBlocklist() {
 		innocent[w] = true
 	}
 	blockedForms, innocentWords = forms, innocent
+	compoundTails, stripRanges, alphaRanges = parsed.Tails, parsed.Strip, parsed.AlphaRanges
+	privateAsks, webEndings = parsed.Phrases, map[string]bool{}
+	for _, t := range parsed.Tlds {
+		webEndings[t] = true
+	}
+	foldMap, leetMap, leetAltMap = map[rune]string{}, runeMap(parsed.Leet), runeMap(parsed.LeetAlt)
+	for k, v := range parsed.Fold {
+		if r := []rune(k); len(r) == 1 {
+			foldMap[r[0]] = v
+		}
+	}
 	safetyFloorLoaded = true
+}
+
+// runeMap turns a JSON object of single characters into a rune map, skipping any
+// entry that is not one character on each side.
+func runeMap(in map[string]string) map[rune]rune {
+	out := map[rune]rune{}
+	for k, v := range in {
+		kr, vr := []rune(k), []rune(v)
+		if len(kr) == 1 && len(vr) == 1 {
+			out[kr[0]] = vr[0]
+		}
+	}
+	return out
 }
 
 func chatOutputOK(reply string) bool {
@@ -1692,14 +2151,7 @@ func chatOutputOK(reply string) bool {
 	if !safetyFloorReady() {
 		return false
 	}
-	for _, tok := range strings.FieldsFunc(strings.ToLower(reply), func(r rune) bool {
-		return r < 'a' || r > 'z'
-	}) {
-		if blockedToken(tok) {
-			return false
-		}
-	}
-	return true
+	return !scanBlocked(reply)
 }
 
 // ─── Ollama chat client ──────────────────────────────────────────────────

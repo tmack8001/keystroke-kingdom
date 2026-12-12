@@ -63,7 +63,7 @@ HTML, shell, or JavaScript.
    detected and silently falling back to static pools. **General principle (Trevor,
    2026-07-12): never assume where any external service is hosted.** Every external
    endpoint gets a sane loopback default plus an operator-controlled env override
-   (`OLLAMA_HOST` is the model; `PORT` likewise) — never a hardcoded remote host,
+   (`OLLAMA_HOST` is the model; `PORT` and `BIND_ADDR` likewise — `BIND_ADDR` defaults to loopback) — never a hardcoded remote host,
    never a request-derived address. Nothing user-identifying ever leaves
    the page — the request carries act/level/characters context only, NEVER
    the player name.
@@ -213,7 +213,7 @@ HTML, shell, or JavaScript.
    - **Everything else** — `ass`, `hell`, `tit`, `pee`, `war`, `die`, `gun`, `cock`, `dick` —
      stays exact-word + inflections, with its compounds **enumerated in the floor**
      (`asshole`, `dumbass`, `jackass`, `badass`, `smartass`, `dickhead`, `hellhole`, `warzone`,
-     `shotgun`, `bloodbath`, `sexual`). Floor: 41 → 53 words.
+     `shotgun`, `bloodbath`, `sexual`). The floor grew by those words.
    `TestBlocklistCompoundsAndFalsePositives` pins **both directions**, because either alone is
    exactly how this bug happened twice.
    **The rule is now: a word is blocked if it IS a blocked word, or is a blocked word's
@@ -240,7 +240,18 @@ HTML, shell, or JavaScript.
    `chatOutputOK` rejects everything, so every path lands on the always-available static
    content. **The safety floor and the One Rule floor never fight:** refusing an unsafe
    blocklist can never make a level unwinnable.
-   `BASE_WORDS` is the immovable FLOOR every consumer (coda + chat + wordgen) enforces. A parent MAY extend it via `settings.blockedWords` (an ADDITIVE layer,
+   `BASE_WORDS` is the immovable FLOOR every consumer (coda + chat + wordgen) enforces.
+   *Matching policy (2026-12-12):* a listed word is matched as a whole word plus its ordinary
+   endings and compound tails, never as a substring (only the JSON's `substrings`, which have no
+   innocent use, match inside a word). Generated text is folded first (lookalike, accented,
+   fullwidth and decorated letters to a-z; invisible marks dropped) and is also read as
+   leetspeak, as letters split by spaces, dots or dashes, as a star mask and as a stretched
+   spelling; a web, email or phone address, or an ask for a child's private details (rules 6
+   and 8), is rejected the same way. The tables live in the same JSON, and both languages run
+   `tests/fixtures/blocklist-cases.json` (blocked and allowed words and text; INV-190/191). It
+   only ever REJECTS generated content: it never rewrites what a child types, and static
+   content meets it only where a static bank is linted against it.
+   A parent MAY extend it via `settings.blockedWords` (an ADDITIVE layer,
    `setUserBlockedWords`) but can NEVER remove a floor word — matching the house law that
    a setting only ever makes play safer (Survival opt-in, additive difficulty, the
    unremovable server safety prompt). Those user words are untrusted free text (rule 7):

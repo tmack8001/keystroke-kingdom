@@ -25,7 +25,7 @@
 
 ### 1.1 ⚠️ Merge `static-hosting-2026-09` → `main` — the highest-stakes item on this board
 
-`main` has not moved since **2026-07-28** (`797c95c`). **83 commits** sit unmerged (counted 2026-11-26; recount with `git rev-list --count main..static-hosting-2026-09`).
+`main` has not moved since **2026-07-28** (`797c95c`). Commits sit unmerged; count them with `git rev-list --count main..static-hosting-2026-09`.
 
 Pages serves the repo root of `main` with no build step, so **every push to `main` is a deploy** — which
 means everything built since July is invisible to actual players: Act 7 THE SPEEDWAY, THE HARDWARE wing,
@@ -70,7 +70,7 @@ is no way to re-watch one.
 
 ### 1.3 Lyria music — zero tracks
 Audio is procedural WebAudio only; there is no `assets/` directory and no audio file in the repo.
-- ⚠️ **Only 15 of 25 levels have a prompt draft.** They live in `.claude/rules/levels/act1.md`,
+- ⚠️ **Only some levels have a prompt draft.** They live in `.claude/rules/levels/act1.md`,
   `act2.md`, `act3.md` — **Acts 4 and 5 have none.** (§2 lists this as a hard blocker for the proposed
   rhythm act, on the assumption the prompts were done.)
 - Write the ten missing Act 4/5 prompts, then the full prompt document.
@@ -95,7 +95,7 @@ Proposals and specs with no implementation. Detail for each is in `roadmap-histo
 | **PINBALL ALLEY** | Named by Trevor, unspecced | `arcade-historian` era pass, then a spec |
 | **Act 9 — learn to program** | Named by Trevor, unspecced | `product-manager` spec |
 | **THE SERVER ROOM ARC / THE FEED** | Named, unspecced | — |
-| **Acts 2–5 act cards** (16 cards) | Act 1's four shipped | One `arcade-historian` pass per act; §5.5's "every shelf reads ◆ n / 4" does not hold until they land |
+| **Acts 2–5 act cards** (a few cards per act) | Act 1's four shipped | One `arcade-historian` pass per act; §5.5's "every shelf reads ◆ n / 4" does not hold until they land |
 | **Act 6 / Act 7 exclusive card sets** | THE HARDWARE has cards; the others have none | Blocked on deciding each wing's attachment axis (a text world is not a station) |
 | **A `moth` card at Level 11** | Decided 2026-09-18; research in flight | Nudges toward the select-screen moth egg. ⚠️ **Two traps:** the moth did NOT coin "bug" (predates 1947, per CHM) — the logbook says *"first actual case of bug being found"*, i.e. the first bug FOUND, not the first use of the word; and it must not retell L13's `grace` card, which is about Hopper's popularising role |
 | **Keyboard cards, Phase 2a** — `, . / - [ ] \ ` '` (`docs/specs/semicolon-teaching-beat.md` §5.9) | The mechanism and the semicolon shipped (see `roadmap-history.md`) | **Each symbol needs its own arcade-historian pass BEFORE any player text.** Open question Q-P2a: how the comma/period/slash code lessons reach the Level 20 terminal (default: one quiet extra line under the couplet, only when the save owns the card). `=` gets no card (`1=1`/`1==1` already teach it) |

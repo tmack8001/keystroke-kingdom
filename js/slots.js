@@ -119,13 +119,17 @@ function normalizeGhost(raw) {
 
 // The keepsake best: a time and when it happened, never raced on track — so it
 // deliberately carries NO split table (that is what keeps "2 ghosts per track"
-// cheap). A full ghost handed in here is normalized DOWN to { ms, at }.
+// cheap). A full ghost handed in here is normalized DOWN to { ms, at[, keys] }.
 function normalizeBest(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const ms = strictInt(raw.ms, 0, MAX_MS);          // mandatory
   const at = optInt(raw.at, 0, MAX_AT);
   if (ms === null || at === null) return null;
-  return { ms, at };
+  // Optional lap length in keystrokes (lets a NEW BEST compare like with like). Absent
+  // or tampered (non-numeric / out of the ghost's own 0..MAX_KEYS bound) is simply
+  // omitted — it never rejects the best, so a pre-`keys` save loads unchanged.
+  const keys = strictInt(raw.keys, 0, MAX_KEYS);
+  return keys === null ? { ms, at } : { ms, at, keys };
 }
 
 function normalizeTrackRecord(raw) {
@@ -203,8 +207,18 @@ function readState() {
   try { raw = JSON.parse(localStorage.getItem(SLOTS_KEY)); } catch (e) { raw = null; }
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.slots)) return null;
   // Compact to a dense array of valid games (garbage/nulls dropped).
-  const slots = raw.slots.map(normalizeSlot).filter(Boolean);
+  const normalized = raw.slots.map(normalizeSlot);
+  const slots = normalized.filter(Boolean);
   let active = Number.isInteger(raw.active) ? raw.active : null;
+  // The stored pointer indexes the RAW list. Compacting shifts every game that sat
+  // after a dropped one, so remap it to the same game's new index — and if the
+  // active game itself was the unreadable one, there is no active game (never its
+  // neighbour: that would silently hand one family member's progress to another).
+  if (active !== null) {
+    active = (active >= 0 && active < normalized.length && normalized[active])
+      ? normalized.slice(0, active).filter(Boolean).length
+      : null;
+  }
   // An active pointer is only valid if it names a real game in range.
   if (active === null || active < 0 || active >= slots.length) active = null;
   return { v: SCHEMA_VERSION, active, slots };
@@ -215,6 +229,23 @@ function readState() {
 // keeps a genuine first-timer on the untouched cold-open path.
 function state() {
   return readState() || { v: SCHEMA_VERSION, active: null, slots: [] };
+}
+
+// READ-ONLY view for the accessors that hand back primitives or copies (the picker
+// asks one of these per row). It re-parses only when the stored text changed, so
+// listing N games costs N, not N² — a store tampered into a huge list still gives a
+// responsive picker (security.md rule 4). Never return its objects to a caller that
+// could mutate them; mutators keep using state(), which is always a fresh parse.
+let peekRaw = null;
+let peekState = null;
+function peek() {
+  let raw = null;
+  try { raw = localStorage.getItem(SLOTS_KEY); } catch (e) { raw = null; }
+  if (raw === null || raw !== peekRaw) {
+    peekState = state();
+    peekRaw = raw;
+  }
+  return peekState;
 }
 
 function writeState(st) {
@@ -276,16 +307,16 @@ export function ensureMigrated(legacyName) {
 
 // ── Game lifecycle ────────────────────────────────────────────────────────
 export function count() {
-  return state().slots.length;
+  return peek().slots.length;
 }
 
 export function anySlotExists() {
-  return state().slots.length > 0;
+  return peek().slots.length > 0;
 }
 
 // Lightweight view for the picker UI: one entry per existing game (dense array).
 export function listSlots() {
-  return state().slots.map((s) => ({
+  return peek().slots.map((s) => ({
     name: s.name,
     furthestLevel: s.furthestLevel,
     cardsFound: s.cards.length,
@@ -293,7 +324,7 @@ export function listSlots() {
 }
 
 export function getActive() {
-  return state().active;
+  return peek().active;
 }
 
 export function setActive(i) {
@@ -359,7 +390,7 @@ export function renameSlot(i, name) {
 }
 
 export function activeName() {
-  const st = state();
+  const st = peek();
   return st.active !== null && st.slots[st.active] ? st.slots[st.active].name : null;
 }
 
@@ -418,7 +449,7 @@ export function collectCardId(id) {
 // The collected set of ANY game (the picker's collection view can peek at a
 // highlighted-but-not-active game without switching the active pointer).
 export function slotCards(i) {
-  const st = state();
+  const st = peek();
   return (i >= 0 && i < st.slots.length) ? [...st.slots[i].cards] : [];
 }
 

@@ -31,6 +31,10 @@
 // padded to a rectangle with the world's wallChar, so a short row just grows more
 // wall on its right — never place a walkable EDGE-exit tile past the intended width.
 
+// The palette keys tileworld.js reads (PAL.<key>) — every world's `palette` must define
+// each one, so a world can never silently fall back to a hard-coded colour.
+export const TILE_PALETTE_KEYS = ['bg', 'you', 'glint', 'accent', 'dim', 'hint', 'title', 'floor', 'wall', 'friend'];
+
 // ── THE GLIMMER DEEP — a dark cave that opens into a cavern of crystals ──────
 export const GlimmerDeep = {
   id: 'cave',
@@ -39,7 +43,9 @@ export const GlimmerDeep = {
   gates: 'G',
   palette: {
     bg: '#05080e', you: '#ffd23f', glint: '#8fe3ff', accent: '#ffd23f',
-    dim: '#4a6a8a', hint: '#6f90b6', title: '#8fe3ff',   // hint: readable cues, 6.0:1 on bg floor: '#2a3a4e', wall: '#3a4a5e', friend: '#7fffbf',
+    dim: '#4a6a8a', hint: '#6f90b6', title: '#8fe3ff',
+    // hint: readable cues, 6.0:1 on bg
+    floor: '#2a3a4e', wall: '#3a4a5e', friend: '#7fffbf',
   },
   glyphs: {
     '#': { ch: '#', color: '#3a4a5e', walkable: false, opaque: true },
@@ -224,7 +230,9 @@ export const Whisperwood = {
   gates: 'G',
   palette: {
     bg: '#040a06', you: '#ffd23f', glint: '#eaff8f', accent: '#eaff8f',
-    dim: '#5a7a4a', hint: '#7a9c66', title: '#a3e08f',   // hint: readable cues, 6.4:1 on bg floor: '#16281a', wall: '#1e3a22', friend: '#ffb84d',
+    dim: '#5a7a4a', hint: '#7a9c66', title: '#a3e08f',
+    // hint: readable cues, 6.4:1 on bg
+    floor: '#16281a', wall: '#1e3a22', friend: '#ffb84d',
   },
   glyphs: {
     'T': { ch: 'T', color: '#2f6b3a', walkable: false, opaque: true },
