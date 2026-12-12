@@ -41,9 +41,9 @@ wrong keys cost nothing.)
 - **Act-transition cinematics** — the Mystery Cabinet reveal, the Basement trapdoor,
   the Command Center staircase, Full Circle
 - **Free Play** — any cabinet, full keyboard, real sentences, live WPM
-- **History cards** — 55 computing-history moments (Ada Lovelace to `hello world`, plus a
-  1970s–90s hacker-culture layer and one secret card): 54 hidden across the levels and
-  picked up off the arcade floor as you type their names, 1 findable only by knowing the
+- **History cards** — computing-history moments (Ada Lovelace to `hello world`, plus a
+  1970s–90s hacker-culture layer and a secret card): hidden across the levels and
+  picked up off the arcade floor as you type their names, with the secret ones findable only by knowing the
   magic word. Each play guarantees one — a collect-them-all loop with a browsable gallery
 - **Save slots** — a separate saved game (and name, and card collection) per player, as
   many as your family needs
@@ -85,19 +85,26 @@ On a static host the two optional, LLM-backed extras quietly step aside:
 - **Word generation** falls back to the curated static word pools. Those pools are the
   winnability floor by design — generation only ever *augments* them, so nothing about a
   level changes except that you may see a repeated word sooner.
-- **Level 25's "MY STORY" coda** uses its mandatory static story bank (six stories that
+- **Level 25's "MY STORY" coda** uses its mandatory static story bank (a bank of stories that
   each use all 26 letters), so the finale — the typo→Backspace beat and the Hacker
   Manifesto capstone — plays in full.
 - **Act 6's "A Friend to Talk To"** naps: the friend answers in its scripted offline mode,
   the child can keep typing, and the transcript still persists.
 
-No errors, no loading pause, no dead ends. This degradation is verified on every push by
-`node scripts/static-host-check.mjs` (see `.claude/rules/visual-validation.md` and
-`.github/workflows/static-host-check.yml`), which asserts every asset and ES module the
-page needs returns 200 under the project-page sub-path and treats missing `/api/*`
-endpoints as expected.
+The design goal is no errors, no loading pause and no dead ends. What is checked, and by what:
 
-*Honest limits:* the published build is verified headless, which cannot hear. Audio, the
+- **On every push to and pull request against `main`** (`.github/workflows/static-host-check.yml`
+  runs `node scripts/static-host-check.mjs`, no browser involved): every local asset
+  `index.html` references and every ES module in the import graph returns 200 with a
+  module-capable content type, no root-absolute path escapes the site, and a missing
+  `/api/*` endpoint is reported as expected INFO rather than a failure. The workflow checks
+  both the project-page sub-path and the site root, and asserts `.nojekyll` is present.
+- **Not in CI, run by hand:** `make wordgen-static-check` (`scripts/wordgen-static-check.mjs`)
+  loads the page in a real headless browser with no backend and checks for console errors
+  and repeated wordgen requests. That is the check behind the "no errors" claim; it needs a
+  local Playwright install (see `CONTRIBUTING.md`).
+
+*Honest limits:* the automated gates cannot hear and do not drive the whole game. Audio, the
 Act 2→3 and Act 3→4 cinematics, the natural level-by-level unlock ladder (test runs use the
 `wopr` shortcut), and mobile/small-viewport layouts are **not** covered by the automated
 gate — a human should spot-check those on the live site.
@@ -118,7 +125,7 @@ A `Makefile` wraps the everyday commands (run `make` or `make help` to list them
 | `make wordgen-check` | curl + pretty-print the `/api/wordgen` endpoints |
 
 Before publishing, also run the static-host gate against a prefix-simulated server (CI runs
-it for you on every push and PR):
+it for you on pushes to and PRs against `main`):
 
 ```bash
 python3 -m http.server 8809 --bind 127.0.0.1 --directory /path/holding/a/keystroke-kingdom/symlink

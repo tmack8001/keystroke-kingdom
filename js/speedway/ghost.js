@@ -180,6 +180,47 @@ export function newRecorder() {
   };
 }
 
+// ─── Comparing laps of different lengths ────────────────────────────────────
+//
+// A lap is N CHARACTERS, never N seconds, and N is not constant: EXPERIENCE scales
+// the road (a longer lap is MORE play, INV-88) and the word draw varies a lap by a few
+// characters. Comparing absolute milliseconds across laps of different lengths would
+// call a 3.5x-longer lap "slower" for being long, and never let a child at a higher
+// tier beat a lap she drove at the first one. So laps are compared AT THE SAME LENGTH:
+// the earlier lap's time is projected linearly onto this lap's character count
+// (ms-per-character is the pace). The ghost's `keys` is the lap's real length. A lap
+// with no recorded length (an old save, or `keys: 0`) is compared as it always was,
+// in absolute time — the comparison only ever gets MORE fair, never newly punishing.
+const MAX_SCALE = 50;
+
+function lapLength(g) {
+  const k = g && Number(g.keys);
+  return Number.isFinite(k) && k > 0 ? k : 0;
+}
+
+// `ghost` re-timed to a lap of `keys` characters (same fractions, same pace). A ghost
+// or target with no known length comes back untouched; the ratio is clamped so a
+// tampered `keys` can never produce a runaway or zero-length ghost.
+export function scaleGhostToLength(ghost, keys) {
+  const from = lapLength(ghost);
+  const to = Number(keys);
+  if (!ghost || !from || !Number.isFinite(to) || to <= 0 || to === from) return ghost;
+  const r = Math.min(MAX_SCALE, Math.max(1 / MAX_SCALE, to / from));
+  return {
+    ...ghost,
+    ms: Math.round(ghost.ms * r),
+    splits: Array.isArray(ghost.splits) ? ghost.splits.map((v) => Math.round(v * r)) : ghost.splits,
+    keys: Math.round(to),
+  };
+}
+
+// `ms` of an earlier lap expressed at a lap of `keys` characters.
+function msAtLength(ms, fromKeys, keys) {
+  const to = Number(keys);
+  if (!fromKeys || !Number.isFinite(to) || to <= 0) return ms;
+  return ms * Math.min(MAX_SCALE, Math.max(1 / MAX_SCALE, to / fromKeys));
+}
+
 // Commit a finished lap and hand back everything the pit board needs, so the caller
 // never compares ghosts itself:
 //
@@ -210,11 +251,16 @@ export function commitLap(trackId, ghost, stats) {
   let isBest = false;
   if (ghost && Number.isFinite(ghost.ms)) {
     patch.last = ghost;                                   // you always race your LAST run
-    if (!before.best || ghost.ms < before.best.ms) {
-      // The keepsake is stored as { ms, at } only — slots.js drops a split table here
-      // deliberately, because best is never raced and that is what keeps two ghosts
-      // per track inside the byte budget.
-      patch.best = { ms: ghost.ms, at: ghost.at };
+    // The keepsake's own length: carried on the best when the store keeps it, else
+    // recoverable when the best IS the previous lap (same timestamp); else unknown.
+    const bestKeys = before.best
+      ? (lapLength(before.best) || (prevLast && before.best.at === prevLast.at ? lapLength(prevLast) : 0))
+      : 0;
+    if (!before.best || ghost.ms < msAtLength(before.best.ms, bestKeys, ghost.keys)) {
+      // The keepsake is stored as { ms, at } (+ its length) only — slots.js drops a
+      // split table here deliberately, because best is never raced and that is what
+      // keeps two ghosts per track inside the byte budget.
+      patch.best = { ms: ghost.ms, at: ghost.at, keys: lapLength(ghost) };
       isBest = true;
     }
   }
@@ -249,7 +295,9 @@ export function commitLap(trackId, ghost, stats) {
   if (persisted) forgetSessionRecord(trackId);
   else rememberSessionRecord(trackId, record);
 
-  const improvedMs = (ghost && prevLast && prevLast.ms > ghost.ms) ? (prevLast.ms - ghost.ms) : 0;
+  // Compared at THIS lap's length (see "Comparing laps of different lengths").
+  const prevAtLength = prevLast && ghost ? msAtLength(prevLast.ms, lapLength(prevLast), ghost.keys) : 0;
+  const improvedMs = (ghost && prevLast && prevAtLength > ghost.ms) ? Math.round(prevAtLength - ghost.ms) : 0;
   return {
     record,
     previous: prevLast,

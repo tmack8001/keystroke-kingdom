@@ -219,7 +219,10 @@ export function startTrack(cvs, trackModule, opts = {}) {
   result = null;
 
   record = Ghost.readRecord(track.id);
-  ghostLap = record.last;                 // LAST run, never best (§5.5)
+  // LAST run, never best (§5.5) — re-timed to THIS lap's length at the same pace, so
+  // a ghost recorded on a shorter (or longer) lap still races sensibly: at a longer
+  // EXPERIENCE tier it is not a car that finished long ago and parked.
+  ghostLap = Ghost.scaleGhostToLength(record.last, lapChars);
   recorder = Ghost.newRecorder();
   recorder.sample(0, 0);
 
@@ -712,9 +715,7 @@ function draw() {
 
   const s = sceneState();
   if (track && typeof track.drawScene === 'function') {
-    ctx.save();
-    try { track.drawScene(ctx, W, H, s); } catch { /* a renderer must never break the lap */ }
-    ctx.restore();
+    drawTrackScene(W, H, s);
   } else {
     drawPlaceholderRoad(W, H, s);
   }
@@ -734,6 +735,29 @@ function draw() {
   else drawPitBoard(W, H);
 
   drawScanlines(W, H);
+}
+
+// Run a track's own renderer inside a balanced save()/restore(). A renderer may call
+// save() itself and then throw; the lap must survive that (it is swallowed), and the
+// canvas state stack must not grow by the saves the renderer left open, frame after
+// frame. The count is taken on this context only, for the duration of the call.
+function drawTrackScene(W, H, s) {
+  const c = ctx;
+  let open = 0;
+  const hadSave = Object.prototype.hasOwnProperty.call(c, 'save');
+  const hadRestore = Object.prototype.hasOwnProperty.call(c, 'restore');
+  const origSave = c.save;
+  const origRestore = c.restore;
+  c.save = function () { open++; return origSave.call(c); };
+  c.restore = function () { open--; return origRestore.call(c); };
+  try {
+    c.save();
+    try { track.drawScene(c, W, H, s); } catch { /* a renderer must never break the lap */ }
+  } finally {
+    if (hadSave) c.save = origSave; else delete c.save;
+    if (hadRestore) c.restore = origRestore; else delete c.restore;
+    for (let i = 0; i < open && i < 1000; i++) c.restore();   // ours, plus any the renderer left open
+  }
 }
 
 // A plain, era-neutral road, drawn only when a track module has no renderer yet.

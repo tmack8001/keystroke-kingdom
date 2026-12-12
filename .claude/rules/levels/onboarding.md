@@ -73,8 +73,8 @@ replaced the old single continue screen). It lists every game plus an always-pre
 - **Escape** returns to the attract title (settings via Tab, WOPR/`joshua` magic words).
   Leaving the picker this way makes the **highlighted** game the active one — see *Which game
   is playing* below.
-- **★ found / total** counts the **arcade** card bank only (`TOTAL_CARDS` — 76 on 2026-10-30,
-  including the secret WarGames card; read it from the code, never from this line). Wing and act cards have their own shelves in the collection
+- **★ found / total** counts the **arcade** card bank only (`TOTAL_CARDS`,
+  including the secret WarGames card; read it from the code). Wing and act cards have their own shelves in the collection
   gallery and never inflate this line — a blended count is the `CARD 63 OF 60` defect (INV-100).
 
 #### The arcade from READY, and why name entry no longer appears for a saved game *(Trevor, 2026-10-30)*

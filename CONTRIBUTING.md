@@ -33,6 +33,12 @@ make test                                     # everything, including real-brows
 node scripts/static-host-check.mjs --url=http://127.0.0.1:8000/   # the no-backend gate
 ```
 
+The real-browser tests, the screenshot and audit scripts and `make wordgen-static-check` all
+resolve Playwright through `scripts/kk-playwright.js`. If it cannot find a usable install, run
+`npx playwright install chromium`, or point `PLAYWRIGHT_DIR` at your
+`node_modules/playwright` directory. CI runs only the static-host gate above (on pushes to and
+PRs against `main`); everything else here is run by you before you open a PR.
+
 New behavior comes with a test of the documented intent (see `docs/testing/STRATEGY.md`), and
 player-facing changes are **played**, twice, before they are called done
 (`.claude/rules/playtest.md`).

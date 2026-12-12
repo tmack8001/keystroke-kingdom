@@ -553,6 +553,17 @@ export function actCardsUnlocked(furthestLevel) {
   return Number.isFinite(n) && n >= ACT_CARD_UNLOCK_LEVEL;
 }
 
+// Whether the layer has been EARNED, i.e. Level 15 is COMPLETE (act-exclusive-cards.md
+// §5.2: "available once Level 15 is recorded complete"). `furthestLevel` is the furthest
+// UNLOCKED level — completing Level n moves it to n+1 — so Level 15 is complete exactly
+// when it is past ACT_CARD_UNLOCK_LEVEL. `actCardsUnlocked` above answers the weaker
+// question "has the player REACHED Level 15" (the key set is theirs); the Free Play
+// guarantee waits for the milestone that announces the layer, so it uses this.
+export function actLayerEarned(furthestLevel) {
+  const n = Number(furthestLevel);
+  return Number.isFinite(n) && n > ACT_CARD_UNLOCK_LEVEL;
+}
+
 export function pickGuaranteedActCard(act, collectedIds, rotation) {
   return pickFromPool(cardsForAct(act), collectedIds, rotation);
 }

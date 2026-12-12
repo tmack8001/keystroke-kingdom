@@ -153,13 +153,13 @@ Level 25 exception and its own guaranteed-completion gate.
 harmless by omission** (`state.currentCard` was structurally always `null` in Free Play,
 since only curriculum levels had cards). The [[history-cards]] act-card layer made Free
 Play the one surface that serves a card (`startGame()`'s `actCardSpliced` branch, gated
-on `actCardsUnlocked(furthestLevel)`), which meant the mid-play detection latch's OLD
+on `actLayerEarned(furthestLevel)`), which meant the mid-play detection latch's OLD
 `!state.freePlay` guard (removed in the same fix) would have kept `cardPending` true
 forever in a Free Play session with an act card active — no timer, no failure message,
 just a session that could never end. **Found and fixed 2026-09-15** — see `docs/testing/
 FINDINGS.md` **TF-A1** and `docs/testing/STRATEGY.md` **INV-102** ("an act card can
 never hang a session"), and `tests/integration/act-cards.test.mjs`. Verified live: a
-Free Play session on an ACT_CARDS-unlocked save (`furthestLevel >= 15`) now completes
+Free Play session on an ACT_CARDS-earned save (Level 15 complete, `actLayerEarned`) now completes
 normally and reveals its act card (`FREE PLAY COMPLETE` panel, e.g. `QUARTER · THE COIN
 DOOR · CARD 1 OF 4`) — see [[hardware-wing]]'s sibling capture for the same reveal shape
 in the wing, and [[free-play]] for the panel itself.

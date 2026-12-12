@@ -549,14 +549,10 @@ function openRiddle(npc) {
 // entry, length-capped, compared locally, never stored, never a DOM sink.
 function handleRiddleKey(e) {
   const k = e.key;
-  // The rest of a compass word whose first letter (the alias) walked you up to
-  // this creature is still the WORD, not an answer — eat it, as move mode would.
-  if (swallow && !answer && k.length === 1 && k.toLowerCase() === swallow[0]) {
-    swallow = swallow.slice(1);
-    return;
-  }
-  swallow = '';
-  swallowDir = '';
+  // The rest of a compass word whose first letter (the alias) walked you up to this
+  // creature ('w' then 'est') is NOT eaten here: a real answer may begin with that
+  // very letter ('egg' after 'w'), and eating it would silently mangle a correct
+  // answer. The leftover tail is dealt with on submit instead (see submitAnswer).
   if (k === ' ') { closeRiddle(); return; }               // Space steps back out (never stuck)
   if (k === 'Backspace') { if (answer) { answer = answer.slice(0, -1); Audio.correct(); } return; }
   if (k === 'Enter') { submitAnswer(); return; }
@@ -569,6 +565,16 @@ function handleRiddleKey(e) {
 function submitAnswer() {
   if (!answer) return;                    // an empty Return is not a guess
   if (answerMatches(activeRiddle, answer)) { solveNpc(activeNpc); return; }
+  // Still the word the arrival letter began ('west' typed in full)? Then it was never
+  // a guess: drop the tail (and any answer typed after it), with no try counted.
+  if (swallow) {
+    if (swallow.startsWith(answer)) { answer = ''; swallow = ''; swallowDir = ''; return; }
+    if (answer.startsWith(swallow)) {
+      const rest = answer.slice(swallow.length);
+      swallow = ''; swallowDir = '';
+      if (answerMatches(activeRiddle, rest)) { answer = rest; solveNpc(activeNpc); return; }
+    }
+  }
   Audio.wrong();
   nudgeT = 12;
   riddleNoteT = 300;
@@ -596,6 +602,8 @@ function solveNpc(npc) {
     computeFog();
   }
   mode = 'move';
+  swallow = '';       // the arrival word's leftover tail dies with the riddle — it must
+  swallowDir = '';    // never wait in move mode to eat the child's next letters
   activeNpc = null;
   answer = '';
   message = (activeRiddle && activeRiddle.reward)
@@ -607,6 +615,8 @@ function solveNpc(npc) {
 function closeRiddle() {
   dismissedNpc = activeNpc;
   mode = 'move';
+  swallow = '';       // as in solveNpc: leaving riddle mode drops the arrival tail
+  swallowDir = '';
   activeNpc = null;
   activeRiddle = null;
   answer = '';

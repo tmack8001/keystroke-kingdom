@@ -1,6 +1,7 @@
 // The collection gallery's SHELVES — one per card bank.
 //
-// Enforces: INV-101 (proposed) — "every collectable card is displayable": no card
+// Enforces: INV-173 (the act shelf waits for Level 15 COMPLETE, as Free Play does) and
+//           the collection gallery shows every collectable card (INV-101 in STRATEGY.md is the act-card gate; this test is not under it): no card
 // exists in any bank that the gallery cannot show on some shelf. That is the general
 // form of the defect this file was written for — the gallery rendered `allCards()`
 // (the arcade bank only) while `Slots.collectCardId` happily stored wing and act card
@@ -95,13 +96,34 @@ describe('a shelf is never shown for cards the player cannot reach', () => {
       'below both gates (act layer L15, THE HARDWARE L20) nothing else may be advertised');
   });
 
-  test('the act layer appears at its own declared gate, not before', () => {
-    const below = collectionShelves({ furthestLevel: cards.ACT_CARD_UNLOCK_LEVEL - 1, collectedIds: [] });
-    const at = collectionShelves({ furthestLevel: cards.ACT_CARD_UNLOCK_LEVEL, collectedIds: [] });
-    assert.ok(!below.some(s => s.id.startsWith('act:')), 'an act shelf showed before the layer unlocked');
+  test('the act layer appears once Level 15 is COMPLETE, not merely reached (INV-173)', () => {
+    // furthestLevel is the furthest UNLOCKED level: 15 means Level 14 is cleared and Level 15 is
+    // still to play, so Free Play deals no act card yet and the gallery must not advertise a shelf.
+    const reachedOnly = collectionShelves({ furthestLevel: cards.ACT_CARD_UNLOCK_LEVEL, collectedIds: [] });
+    const earned = collectionShelves({ furthestLevel: cards.ACT_CARD_UNLOCK_LEVEL + 1, collectedIds: [] });
+    assert.ok(!reachedOnly.some(s => s.id.startsWith('act:')), 'an act shelf showed before Level 15 was complete');
     if (cards.ACT_CARDS.length) {
-      assert.ok(at.some(s => s.id.startsWith('act:')), 'the act layer did not open at its gate');
+      assert.ok(earned.some(s => s.id.startsWith('act:')), 'the act layer did not open once Level 15 was complete');
     }
+  });
+
+  test('the gallery and Free Play agree on when the act layer is earned (INV-173)', () => {
+    for (let lvl = 1; lvl <= 25; lvl++) {
+      const shelf = collectionShelves({ furthestLevel: lvl, collectedIds: [] }).some(s => s.id.startsWith('act:'));
+      assert.equal(shelf, cards.actLayerEarned(lvl) && cards.ACT_CARDS.length > 0, `furthestLevel ${lvl}`);
+    }
+  });
+
+  test('a save that already holds an act card still sees its shelf (never hide what you own)', () => {
+    if (!cards.ACT_CARDS.length) return;
+    const held = collectionShelves({ furthestLevel: 3, collectedIds: [cards.ACT_CARDS[0].id] });
+    assert.ok(held.some(s => s.id === 'act:' + cards.ACT_CARDS[0].act));
+  });
+
+  test('WOPR bypass still opens every act shelf', () => {
+    if (!cards.ACT_CARDS.length) return;
+    const shelves = collectionShelves({ furthestLevel: 1, collectedIds: [], bypass: true });
+    assert.ok(shelves.some(s => s.id.startsWith('act:')));
   });
 
   test('THE HARDWARE shelf appears at level 20 and not at 19', () => {
@@ -112,9 +134,9 @@ describe('a shelf is never shown for cards the player cannot reach', () => {
   });
 
   test('an act shelf needs its OWN first cabinet unlocked, not just the layer', () => {
-    // Act 5 starts at level 21. At level 15 the layer is open but Act 5 is not.
-    const at15 = collectionShelves({ furthestLevel: 15, collectedIds: [] });
-    assert.ok(!at15.some(s => s.id === 'act:5'), 'act 5 advertised before its cabinets exist');
+    // Act 5 starts at level 21. At level 16 the layer is earned but Act 5 is not.
+    const at16 = collectionShelves({ furthestLevel: 16, collectedIds: [] });
+    assert.ok(!at16.some(s => s.id === 'act:5'), 'act 5 advertised before its cabinets exist');
   });
 
   test('an act with no cards written yet gets no shelf at all', () => {

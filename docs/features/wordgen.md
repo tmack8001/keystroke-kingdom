@@ -192,9 +192,8 @@ servable to a child as typing prompts — `whiskey` (from Level 9's keys onward)
 security.md rule 7 and journal L41 exist to prevent, and it is why the floor lives in
 ONE file.
 
-- **One source of truth.** `js/word-blocklist.json` (**53 words** as of 2026-09-13 —
-  31 → 41 when the substring removal forced compounds to be enumerated, 41 → 53 when
-  the compound-profanity gap was closed) is read by BOTH languages: Go embeds and
+- **One source of truth.** `js/word-blocklist.json` (the floor grew when the substring removal forced compounds to be enumerated, and again when
+  the compound-profanity gap was closed; the file is the only source of its size) is read by BOTH languages: Go embeds and
   unmarshals it (`loadChatWordBlocklist` → `chatWordBlocklist`), and the client imports
   it via `js/word-blocklist.js` (`BASE_WORDS`). Neither language carries a hard-coded
   copy. `wordgenExtraBlocked` + `hardCoreSubstrings` are the permitted ADDITIONS on the
@@ -421,10 +420,14 @@ declaring a different one), and the fallback reservoir + warmup surface
 - **`OLLAMA_MODEL` env var** — defaults to `llama3.2`. `modelPresent` matches
   tolerating Ollama's automatic `:latest` suffix.
 - **`PORT` env var** — unrelated to Ollama, but shared plumbing: setting it switches
-  the whole server into "container mode" (fixed port, binds all interfaces, skips
+  the whole server into "container mode" (fixed port, skips
   writing `.dev-url` and skips auto-opening a browser — both dev-machine-only
   behaviors). Unset (normal local dev) keeps the existing auto-picked loopback port
   + `.dev-url` + browser-open behavior untouched.
+- **`BIND_ADDR` env var** — operator override for the listen host/IP (no port). The default
+  is loopback. The Docker image sets `BIND_ADDR=0.0.0.0` so the container flow is unchanged;
+  `BIND_ADDR=0.0.0.0` prints a startup WARNING that the unauthenticated `/api/*` endpoints
+  are reachable from the LAN.
 
 ### Docker / dev-loop tooling
 
@@ -440,7 +443,7 @@ declaring a different one), and the fallback reservoir + warmup surface
 - **`Dockerfile`** — multi-stage: `golang:1.26` builder produces a single static
   binary (`CGO_ENABLED=0`) with `index.html`/`css/`/`js/` (including the committed
   `wordgen-manifest.json`) embedded at compile time; runtime stage is
-  `distroless/static-debian12:nonroot` — no libc needed since the server only talks
+  `distroless/static-debian13:nonroot` — no libc needed since the server only talks
   plain HTTP to Ollama. `PORT=8080` is set by default in the image.
 - **`docker-compose.yml`** — two profiles: `game` (server alone, no Ollama
   configured → static-fallback mode, `{available:false}`) and `game-ollama` (server
@@ -588,10 +591,10 @@ prefetch without a page reload.
 of `main` with no build step and **no `/api/*` backend at all**, so wordgen is disabled
 there on every visit and the static pools are what every player actually gets. A 404
 from `/api/*` on a static host is EXPECTED and must degrade silently — verified
-end-to-end this session by a read-only static-build lane (11 levels won across all five
-acts, all 25 smoke-loaded, zero console errors) and gated in CI by
-`scripts/static-host-check.mjs` against both the `/keystroke-kingdom/` sub-path and the
-site root (`.claude/rules/visual-validation.md` §The Three Environments).
+end-to-end once by a read-only static-build lane (levels won across every act, every
+level smoke-loaded, zero console errors; a dated check, not re-run by CI) and the asset and
+module reachability is gated in CI by `scripts/static-host-check.mjs` against both the
+`/keystroke-kingdom/` sub-path and the site root (`.claude/rules/visual-validation.md` §The Three Environments).
 
 On any hosting setup without the Go server (plain static file server, a CDN, `file://`),
 the health probe's network error / 404 sets `status = 'disabled'` permanently on the

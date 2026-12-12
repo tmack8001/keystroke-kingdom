@@ -96,11 +96,11 @@ html>`, decoding byte-by-byte to `SHALL WE PLAY` (three words: SHALL, WE, PLAY).
 (5200ms since the 2026-10-30 re-stage: binary types back, resolves to letters, `RUN`, HELLO floods the screen) — see [[level-themes]].*
 
 No separate probability system — these are plain entries mixed into the existing
-`POOL_FRAGMENTS` array (20 entries total; the last 5 are the hacker-history whispers:
+`POOL_FRAGMENTS` array (the last few entries are the hacker-history whispers:
 `> XYZZY`, `> 2600 HZ`, `> ELIZA: HI`, `> MOTH: 1947`, `> 42`). Selection in
 `keystroke(key)` is **deterministic, not random**: every 3rd keystroke
 (`chars % 3 === 0`) pushes `POOL_FRAGMENTS[chars % POOL_FRAGMENTS.length]` — cycling
-through all 20 fragments in a fixed order every 60 keystrokes.
+through all the fragments in a fixed order every 60 keystrokes.
 
 ## The white rabbit (Act 4, Levels 16-20 — built 2026-09-11)
 

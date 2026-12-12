@@ -55,10 +55,28 @@ describe('INV-97 — a station card attaches to a wing+station and never leaks i
 });
 
 describe('INV-98 — station rotation is namespaced, so the save format does not change', () => {
-  test('a "hw:<station>" key can never collide with a level key', async () => {
-    const levelKeys = Array.from({ length: 25 }, (_, i) => String(i + 1));
-    const stationKey = 'hw:apple-iie';
-    assert.ok(!levelKeys.includes(stationKey));
+  test('a station rotates on its own "hw:<station>" key through the real save store, beside level keys, with no schema change', async () => {
+    const { installLocalStorageStub, resetStubs } = await import('../helpers/stubs.mjs');
+    const Slots = await import('../../js/slots.js');
+    const { STATIONS } = await import('../../js/hardware/stations.js');
+    installLocalStorageStub();
+    try {
+      Slots.createSlot('OONA');
+      const stationKey = `hw:${STATIONS[0].id}`;       // the namespace the wing documents (spec §5.4.2)
+      const before = JSON.parse(localStorage.getItem('kk-slots'));
+      Slots.bumpCardRotation('13');
+      Slots.bumpCardRotation(stationKey);
+      Slots.bumpCardRotation(stationKey);
+      assert.equal(Slots.getCardRotation('13'), 1, 'a level key is untouched by a station key');
+      assert.equal(Slots.getCardRotation(stationKey), 2, 'the station key counts on its own');
+      // It persists (the store accepts the namespaced key) and the save format is unchanged.
+      const raw = JSON.parse(localStorage.getItem('kk-slots'));
+      assert.equal(raw.v, before.v, 'no save-format version bump');
+      assert.deepEqual(Object.keys(raw.slots[0]).sort(), Object.keys(before.slots[0]).sort(), 'no new slot field');
+      assert.deepEqual(raw.slots[0].cardRotation, { 13: 1, [stationKey]: 2 });
+      // A different station's key never aliases this one.
+      assert.equal(Slots.getCardRotation(`hw:${STATIONS[1].id}`), 0);
+    } finally { resetStubs(); }
   });
 
   test('pickGuaranteedStationCard shares the level picker\'s policy over an empty pool', async () => {

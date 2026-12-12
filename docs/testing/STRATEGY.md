@@ -971,6 +971,42 @@ takes a fresh contiguous block at 130+ rather than racing them.)*
   appeared"; §The Name Moment; act5.md §Level 24; AGENTS.md One Rule. RESOLVED 2026-10-31 as
   TF-V1: the displaced word is re-queued as the next pattern and the clock is kept; all cases in
   survival-guaranteed-word.test.mjs are live.)
+- **INV-171** (L2) **The WOPR/`joshua` bypass never forks a saved game.** With saves present but none active
+  (right after the one-time legacy migration, or after the picker erased the active game and Escape was taken
+  on the ＋ NEW GAME row) typing `joshua`/`wopr` creates no game: a lone save is adopted (the secret card lands
+  in it), several saves are left untouched (no guessing whose it is), and only a machine with no saved game at
+  all gets the one game the cold open has always created. (js/slots.js header "no returning player ever
+  loses their game"; onboarding.md §Which game is playing; INV-94 is the index-0 sibling.)
+- **INV-172** (L2) **A pause taken in the beat between patterns is free.** Escape pressed after a prompt is
+  finished and before the next is drawn freezes no clock, and the next prompt (drawn under the pause overlay)
+  starts with its own full allowance on resume, never the finished prompt's leftover; no quarter is lost.
+  (product.md §Survival "challenging, never cruel"; main.js "no clock runs during the brief transition".)
+- **INV-173** (L1+L2) **The act-card layer is earned when Level 15 is COMPLETE.** `furthestLevel` is the
+  furthest unlocked level, so Level 14 cleared (furthest 15) has not earned it; Free Play hands out no act
+  card until Level 15 is complete, and does after; the collection gallery agrees — no act shelf renders for a
+  save that merely reached Level 15 (unless it already holds an act card, or the WOPR bypass is on).
+  (act-exclusive-cards.md §5.2, §5.6 — the layer announces itself at the Level 15 completion.)
+- **INV-174** (L2) **A held Space/Enter is one press on the advance-by-Space screens.** Auto-repeat
+  (`repeat=true`) on the attract title, the picker, READY, the keyboard preview and the arcade select screen
+  advances exactly one screen, never a chain into play; discrete presses still advance. The name field is
+  covered too: Return is never name content, so an auto-repeated Return (the held key that opened the field on a
+  machine with no saves) confirms nothing, while Space and letters repeat normally. (product.md §3
+  "Holding a key down is ONE press", INV-135, extended from typed tokens to confirm screens.)
+- **INV-175** (L1) **An unreadable saved game never moves the active pointer onto its neighbour.** Dropping a
+  garbage slot while reading `kk-slots` remaps `active` to the same game's new index, or to none when the
+  active game itself was the garbage. (js/slots.js header; security.md rule 4.)
+- **INV-176** (L1) **A speedway best keeps its lap length.** `normalizeBest` retains an optional integer
+  `keys` within the ghost's own keystroke bound; absent (old save) or tampered values are omitted and never
+  cost the best. (security.md rule 4; ghost.js lap-length-fair NEW BEST.)
+- **INV-177** (L2) **A riddle never eats or mangles the child's letters around an alias arrival.** (Extends
+  INV-53/INV-55.) After a one-letter compass alias walks the player up to a creature, the rest of that compass
+  word is not eaten from the riddle ANSWER (an answer `egg` after `w` reads `egg`), typing the whole word and
+  Return is not scored as a guess, and the leftover tail dies with the riddle: once it is solved, stepped back
+  from, or answered wrongly and left, the next alias still moves the player and no letters are swallowed.
+  (product.md §3 "Reinforce, Don't Punish"; tileworld.js header; the One Rule.)
+- **INV-178** (L1) **The static-host gate waits for a socket, not for a good page.** `--wait` polls until the
+  host ANSWERS at all (any HTTP status); a 404 index is then reported by the checks themselves rather than
+  burning the whole wait budget. (scripts/static-host-check.mjs header "a server was JUST started".)
 
 - **INV-153** (L1) **A keyboard card's level is derived, and pinned.** For every `KEY_CARDS` record, `level ===
   max(L_key, L_name)` and `codeLevel === max(level, terminal)`, recomputed from the real `LEVELS` `newKeys`
